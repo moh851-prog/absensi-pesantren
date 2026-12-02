@@ -230,6 +230,37 @@ footer{text-align:center;padding:20px;color:#64748b}
 <p id="pesanTambahGuru"></p>
 
 <hr style="border:0;border-top:1px solid #e2e8f0;margin:22px 0">
+<h3>🏫 Tambah Akun Kepala Lembaga</h3>
+<p>Setiap Kepala hanya mengelola satu lembaga. Akun hanya dapat dibuat oleh Admin Utama.</p>
+<label>Nama Lengkap Kepala</label>
+<input id="kepalaBaruNama" type="text" placeholder="Masukkan nama lengkap">
+<label>Email Kepala</label>
+<input id="kepalaBaruEmail" type="email" placeholder="Masukkan email aktif">
+<label>Password Awal</label>
+<input id="kepalaBaruPassword" type="password" placeholder="Minimal 8 karakter">
+<label>Lembaga yang Dikelola</label>
+<select id="kepalaBaruLembaga">
+<option value="">-- Pilih Lembaga --</option>
+<option value="PAUD">PAUD</option>
+<option value="MI">MI</option>
+<option value="SMP">SMP</option>
+<option value="Madrasah Diniyah">Madrasah Diniyah</option>
+<option value="TPQ">TPQ</option>
+</select>
+<button class="primary" onclick="tambahKepala()">BUAT AKUN KEPALA</button>
+<p id="pesanTambahKepala"></p>
+
+<h3>⚙️ Kelola Kepala Lembaga</h3>
+<p>Admin Utama dapat mengganti lembaga dan mengaktifkan atau menonaktifkan akun Kepala.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>No</th><th>Nama Kepala</th><th>Lembaga</th><th>Status</th><th>Tindakan</th></tr></thead>
+<tbody id="tabelKepala"></tbody>
+</table>
+</div>
+<p id="pesanKelolaKepala"></p>
+
+<hr style="border:0;border-top:1px solid #e2e8f0;margin:22px 0">
 <h3>🏫 Penempatan Guru per Lembaga</h3>
 <p>Centang semua lembaga tempat guru mengajar. Guru boleh memiliki lebih dari satu penempatan. Rekap hanya menghitung guru pada lembaga yang ditugaskan.</p>
 <div class="table-wrap">
@@ -337,6 +368,7 @@ let daftarGuru = [];
 let dataRekapBulanan = [];
 let dataRekapSemester = [];
 let penempatanGuru = [];
+let penempatanKepala = [];
  let daftarHariLibur = [];
  let idHariLiburEdit = null;
 const KUNCI_PENGINGAT_GURU = "du_absensi_pengingat_guru_v1";
@@ -442,6 +474,10 @@ async function muatData(){
   if(errPenempatan){alert("Gagal mengambil penempatan guru: "+errPenempatan.message);return;}
   penempatanGuru=penempatan||[];
   tampilPenempatanGuru();
+  const {data:penempatanHead,error:errHead}=await db.from("head_institutions").select("teacher_id,institution");
+  if(errHead){alert("Gagal mengambil penempatan Kepala: "+errHead.message);return;}
+  penempatanKepala=penempatanHead||[];
+  tampilKelolaKepala();
  }
  const namaGuru={};
  daftarGuru.forEach(t=>namaGuru[t.id]=t.full_name);
@@ -1260,6 +1296,81 @@ async function ubahStatusGuru(id,statusBaru){
  const {error}=await db.from("teachers").update({is_active:statusBaru}).eq("id",id).eq("role","guru");
  if(error){pesanEl.textContent="Gagal mengubah status: "+error.message;return;}
  pesanEl.textContent="Status akun "+guru.full_name+" berhasil diperbarui.";
+ await muatData();
+}
+
+function tampilKelolaKepala(){
+ const kepala=daftarGuru.filter(g=>g.role==="kepala").sort((a,b)=>a.full_name.localeCompare(b.full_name,"id"));
+ const tbody=document.getElementById("tabelKepala");
+ if(!tbody)return;
+ tbody.innerHTML=kepala.map((k,i)=>{
+  const penempatan=penempatanKepala.find(p=>p.teacher_id===k.id);
+  const pilihan=DAFTAR_LEMBAGA.map(l=>`<option value="${aman(l)}" ${penempatan?.institution===l?"selected":""}>${aman(l)}</option>`).join("");
+  return `<tr>
+   <td>${i+1}</td>
+   <td>${aman(k.full_name)}</td>
+   <td><select id="lembagaKepala-${k.id}">${pilihan}</select>
+       <button class="secondary" onclick="ubahLembagaKepala('${k.id}')">SIMPAN</button></td>
+   <td><span class="${k.is_active?'status-aktif':'status-nonaktif'}">${k.is_active?'AKTIF':'NONAKTIF'}</span></td>
+   <td><button class="${k.is_active?'danger':'activate'}" onclick="ubahStatusKepala('${k.id}',${!k.is_active})">${k.is_active?'NONAKTIFKAN':'AKTIFKAN'}</button></td>
+  </tr>`;
+ }).join("");
+ if(!kepala.length)tbody.innerHTML='<tr><td colspan="5">Belum ada akun Kepala Lembaga.</td></tr>';
+}
+
+async function tambahKepala(){
+ if(!profil || profil.role!=="admin"){alert("Hanya Admin Utama yang boleh membuat akun Kepala.");return;}
+ const nama=document.getElementById("kepalaBaruNama").value.trim();
+ const email=document.getElementById("kepalaBaruEmail").value.trim();
+ const password=document.getElementById("kepalaBaruPassword").value;
+ const institution=document.getElementById("kepalaBaruLembaga").value;
+ const pesanEl=document.getElementById("pesanTambahKepala");
+ if(!nama||!email||!password||!institution){pesanEl.textContent="Semua kolom wajib diisi.";return;}
+ if(password.length<8){pesanEl.textContent="Password minimal 8 karakter.";return;}
+ if(penempatanKepala.some(p=>p.institution===institution)){pesanEl.textContent="Lembaga ini sudah memiliki Kepala. Nonaktifkan atau pindahkan Kepala lama terlebih dahulu.";return;}
+ pesanEl.textContent="Sedang membuat akun Kepala...";
+ const {data,error}=await db.functions.invoke("buat-akun-guru",{body:{nama,email,password,role:"kepala",institution}});
+ if(error){
+  let detail=error.message||"Tidak dapat menghubungi fungsi.";
+  if(error.context&&typeof error.context.json==="function")try{const isi=await error.context.json();if(isi.error)detail=isi.error;}catch(_){}
+  pesanEl.textContent="Gagal: "+detail;return;
+ }
+ if(data?.error){pesanEl.textContent="Gagal: "+data.error;return;}
+ pesanEl.textContent=data?.message||"Akun Kepala berhasil dibuat.";
+ document.getElementById("kepalaBaruNama").value="";
+ document.getElementById("kepalaBaruEmail").value="";
+ document.getElementById("kepalaBaruPassword").value="";
+ document.getElementById("kepalaBaruLembaga").value="";
+ await muatData();
+}
+
+async function ubahLembagaKepala(id){
+ if(!profil||profil.role!=="admin")return;
+ const pesanEl=document.getElementById("pesanKelolaKepala");
+ const institution=document.getElementById("lembagaKepala-"+id)?.value;
+ if(!institution||!DAFTAR_LEMBAGA.includes(institution))return;
+ if(penempatanKepala.some(p=>p.teacher_id!==id&&p.institution===institution)){
+  pesanEl.textContent="Lembaga tersebut sudah memiliki Kepala lain.";return;
+ }
+ pesanEl.textContent="Menyimpan perubahan lembaga...";
+ const {error}=await db.from("head_institutions").update({institution}).eq("teacher_id",id);
+ if(error){pesanEl.textContent="Gagal mengubah lembaga: "+error.message;return;}
+ pesanEl.textContent="Penempatan Kepala berhasil diperbarui.";
+ const {data,error:err}=await db.from("head_institutions").select("teacher_id,institution");
+ if(err){pesanEl.textContent+=" Gagal memuat ulang data: "+err.message;return;}
+ penempatanKepala=data||[];tampilKelolaKepala();
+}
+
+async function ubahStatusKepala(id,statusBaru){
+ if(!profil||profil.role!=="admin")return;
+ const kepala=daftarGuru.find(g=>g.id===id&&g.role==="kepala");
+ if(!kepala)return;
+ const aksi=statusBaru?"mengaktifkan":"menonaktifkan";
+ if(!confirm("Yakin ingin "+aksi+" akun Kepala "+kepala.full_name+"?"))return;
+ const pesanEl=document.getElementById("pesanKelolaKepala");
+ const {error}=await db.from("teachers").update({is_active:statusBaru}).eq("id",id).eq("role","kepala");
+ if(error){pesanEl.textContent="Gagal mengubah status: "+error.message;return;}
+ pesanEl.textContent="Status akun Kepala berhasil diperbarui.";
  await muatData();
 }
 
