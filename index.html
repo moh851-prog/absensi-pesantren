@@ -167,10 +167,10 @@ async function mulaiAplikasi(){
  .single();
 
  if(error||!data){
-  await db.auth.signOut();
-  pesan("Profil pengguna belum terdaftar di tabel teachers.");
+  pesan("Kesalahan: "+(error?.message || "Profil tidak ditemukan"));
+  console.log(error);
   return;
- }
+}
 
  if(!data.is_active){
   await db.auth.signOut();
