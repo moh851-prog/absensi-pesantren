@@ -26,6 +26,7 @@ button{border:0;padding:12px 18px;border-radius:7px;cursor:pointer;font-weight:b
 .secondary{background:#2563eb;color:white}
 .export{background:#0f766e;color:white}
 .danger{background:#b91c1c;color:white}
+.activate{background:#0f766e;color:white}
 table{width:100%;border-collapse:collapse;min-width:650px}
 th,td{padding:12px;border-bottom:1px solid #e2e8f0;text-align:left;font-size:14px}
 th{background:#ecfdf5;color:#14532d}
@@ -33,6 +34,9 @@ th{background:#ecfdf5;color:#14532d}
 .hidden{display:none}
 .info{background:#ecfdf5;padding:12px;border-radius:8px;margin-bottom:15px}
 #pesan{font-weight:bold;margin:10px 0}
+.status-aktif{color:#166534;font-weight:bold}
+.status-nonaktif{color:#b91c1c;font-weight:bold}
+.nama-edit{min-width:180px;padding:9px}
 footer{text-align:center;padding:20px;color:#64748b}
 @media(max-width:600px){.cards{grid-template-columns:1fr}.panel{padding:15px}}
 </style>
@@ -94,6 +98,17 @@ footer{text-align:center;padding:20px;color:#64748b}
 <input id="guruBaruPassword" type="password" placeholder="Minimal 8 karakter">
 <button class="primary" onclick="tambahGuru()">TAMBAH GURU</button>
 <p id="pesanTambahGuru"></p>
+
+<hr style="border:0;border-top:1px solid #e2e8f0;margin:22px 0">
+<h3>⚙️ Kelola Data Guru</h3>
+<p>Admin dapat mengubah nama guru dan mengaktifkan atau menonaktifkan akun.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>No</th><th>Nama Guru</th><th>Status Akun</th><th>Tindakan</th></tr></thead>
+<tbody id="kelolaGuru"></tbody>
+</table>
+</div>
+<p id="pesanKelolaGuru"></p>
 </div>
 
 <div id="formGuru" class="panel hidden">
@@ -287,7 +302,50 @@ function tampil(){
    return `<tr><td>${i+1}</td><td>${aman(g.full_name)}</td><td>${aman(status)}</td>
    <td>${aman(a?a.masuk:"-")}</td><td>${aman(a?a.pulang:"-")}</td></tr>`;
   }).join("");
+  tampilKelolaGuru();
  }
+}
+
+function tampilKelolaGuru(){
+ const guru=daftarGuru.filter(g=>g.role==="guru");
+ document.getElementById("kelolaGuru").innerHTML=guru.map((g,i)=>`
+ <tr>
+  <td>${i+1}</td>
+  <td><input class="nama-edit" id="namaGuru-${g.id}" value="${aman(g.full_name)}" aria-label="Nama guru"></td>
+  <td><span class="${g.is_active?'status-aktif':'status-nonaktif'}">${g.is_active?'AKTIF':'NONAKTIF'}</span></td>
+  <td>
+   <button class="secondary" onclick="simpanNamaGuru('${g.id}')">SIMPAN NAMA</button>
+   <button class="${g.is_active?'danger':'activate'}" onclick="ubahStatusGuru('${g.id}',${!g.is_active})">${g.is_active?'NONAKTIFKAN':'AKTIFKAN'}</button>
+  </td>
+ </tr>`).join("");
+ if(!guru.length) document.getElementById("kelolaGuru").innerHTML='<tr><td colspan="4">Belum ada akun guru.</td></tr>';
+}
+
+async function simpanNamaGuru(id){
+ if(!profil || profil.role!=="admin")return;
+ const input=document.getElementById("namaGuru-"+id);
+ const nama=input.value.trim();
+ const pesanEl=document.getElementById("pesanKelolaGuru");
+ if(!nama){pesanEl.textContent="Nama guru tidak boleh kosong.";return;}
+ pesanEl.textContent="Menyimpan perubahan nama...";
+ const {error}=await db.from("teachers").update({full_name:nama}).eq("id",id).eq("role","guru");
+ if(error){pesanEl.textContent="Gagal mengubah nama: "+error.message;return;}
+ pesanEl.textContent="Nama guru berhasil diperbarui.";
+ await muatData();
+}
+
+async function ubahStatusGuru(id,statusBaru){
+ if(!profil || profil.role!=="admin")return;
+ const guru=daftarGuru.find(g=>g.id===id);
+ if(!guru)return;
+ const tindakan=statusBaru?"mengaktifkan":"menonaktifkan";
+ if(!confirm("Yakin ingin "+tindakan+" akun "+guru.full_name+"?"))return;
+ const pesanEl=document.getElementById("pesanKelolaGuru");
+ pesanEl.textContent="Memperbarui status akun...";
+ const {error}=await db.from("teachers").update({is_active:statusBaru}).eq("id",id).eq("role","guru");
+ if(error){pesanEl.textContent="Gagal mengubah status: "+error.message;return;}
+ pesanEl.textContent="Status akun "+guru.full_name+" berhasil diperbarui.";
+ await muatData();
 }
 
 async function tambahGuru(){
