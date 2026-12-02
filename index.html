@@ -84,6 +84,33 @@ footer{text-align:center;padding:20px;color:#64748b}
 </div>
 
 <div id="adminPanel" class="panel hidden">
+ <div class="panel">
+<h3>📅 Pengaturan Kalender Akademik</h3>
+<p>Admin dapat mengatur tanggal libur khusus pesantren.</p>
+
+<label>Tanggal Libur</label>
+<input type="date" id="tanggalLibur">
+
+<label>Nama Libur</label>
+<input type="text" id="namaLibur" placeholder="Contoh: Libur Hari Raya Idulfitri">
+
+<label>Keterangan</label>
+<input type="text" id="keteranganLibur" placeholder="Keterangan tambahan (opsional)">
+
+<button class="primary" onclick="simpanHariLibur()">SIMPAN TANGGAL LIBUR</button>
+
+<p id="pesanKalender"></p>
+
+<h3>Daftar Hari Libur</h3>
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>No</th><th>Tanggal</th><th>Nama Libur</th><th>Keterangan</th><th>Tindakan</th></tr>
+</thead>
+<tbody id="tabelHariLibur"></tbody>
+</table>
+</div>
+</div>
 <h3>📊 Dashboard Statistik Kehadiran</h3>
 <p>Pantau kehadiran berdasarkan tanggal dan lembaga. Jika memilih Semua Lembaga, guru yang mengajar di beberapa lembaga dihitung pada setiap penempatannya.</p>
 <div class="dashboard-filter">
@@ -288,6 +315,7 @@ let daftarGuru = [];
 let dataRekapBulanan = [];
 let dataRekapSemester = [];
 let penempatanGuru = [];
+ let daftarHariLibur = [];
 const DAFTAR_LEMBAGA = ["PAUD","MI","SMP","Madrasah Diniyah","TPQ"];
 
 function tanggalHariIni(){
@@ -379,10 +407,12 @@ async function muatData(){
  }));
  tampil();
  if(profil && profil.role==="admin"){
+  await muatHariLibur();
   buatDashboard();
   buatRekapBulanan();
+  buatRekapSemester();
   muatPilihanGuruDetail();
- }
+}
  if(profil && profil.role==="guru") tampilRiwayatGuru();
 }
 
@@ -473,7 +503,97 @@ async function absenIzin(){
 function aman(s){
  return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
+async function muatHariLibur(){
+ const {data,error}=await db.from("academic_holidays")
+ .select("id,holiday_date,holiday_name,description")
+ .order("holiday_date",{ascending:true});
 
+ if(error){
+  alert("Gagal memuat kalender libur: "+error.message);
+  return;
+ }
+
+ daftarHariLibur=data||[];
+ tampilHariLibur();
+}
+
+function tampilHariLibur(){
+ const tbody=document.getElementById("tabelHariLibur");
+ if(!tbody)return;
+
+ tbody.innerHTML=daftarHariLibur.map((h,i)=>`
+ <tr>
+ <td>${i+1}</td>
+ <td>${aman(h.holiday_date)}</td>
+ <td>${aman(h.holiday_name)}</td>
+ <td>${aman(h.description||"-")}</td>
+ <td><button class="danger" onclick="hapusHariLibur('${h.id}')">HAPUS</button></td>
+ </tr>
+ `).join("");
+
+ if(!daftarHariLibur.length){
+  tbody.innerHTML='<tr><td colspan="5">Belum ada tanggal libur.</td></tr>';
+ }
+}
+
+async function simpanHariLibur(){
+ if(!profil||profil.role!=="admin")return;
+
+ const tanggal=document.getElementById("tanggalLibur").value;
+ const nama=document.getElementById("namaLibur").value.trim();
+ const keterangan=document.getElementById("keteranganLibur").value.trim();
+ const pesanEl=document.getElementById("pesanKalender");
+
+ if(!tanggal||!nama){
+  pesanEl.textContent="Tanggal dan nama libur wajib diisi.";
+  return;
+ }
+
+ pesanEl.textContent="Menyimpan tanggal libur...";
+
+ const {error}=await db.from("academic_holidays").insert({
+  holiday_date:tanggal,
+  holiday_name:nama,
+  description:keterangan||null
+ });
+
+ if(error){
+  pesanEl.textContent="Gagal menyimpan: "+error.message;
+  return;
+ }
+
+ document.getElementById("tanggalLibur").value="";
+ document.getElementById("namaLibur").value="";
+ document.getElementById("keteranganLibur").value="";
+ pesanEl.textContent="Tanggal libur berhasil disimpan.";
+
+ await muatHariLibur();
+ buatRekapBulanan();
+ buatRekapSemester();
+ buatRekapPerGuru();
+}
+
+async function hapusHariLibur(id){
+ if(!profil||profil.role!=="admin")return;
+
+ if(!confirm("Yakin ingin menghapus tanggal libur ini?"))return;
+
+ const {error}=await db.from("academic_holidays").delete().eq("id",id);
+
+ if(error){
+  alert("Gagal menghapus: "+error.message);
+  return;
+ }
+
+ await muatHariLibur();
+ buatRekapBulanan();
+ buatRekapSemester();
+ buatRekapPerGuru();
+}
+
+function isHariLibur(tanggal){
+ return daftarHariLibur.some(x=>x.holiday_date===tanggal);
+}
 function tampil(){
  const today=tanggalHariIni();
  const harian=records.filter(x=>x.tanggal===today);
@@ -615,7 +735,8 @@ function buatRekapBulanan(){
  let hariKerja=0;
  for(let d=1;d<=batas;d++){
   const hari=new Date(tahun,bulanDipilih-1,d).getDay();
-  if(hari!==5) hariKerja++;
+ const tanggalLiburCek=`${tahun}-${String(bulanDipilih).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+if(hari!==5 && !isHariLibur(tanggalLiburCek)) hariKerja++;
  }
  document.getElementById("totalHariKerja").textContent=hariKerja;
  // Tampilkan hanya guru yang memang pernah tercatat mengajar di lembaga terpilih.
@@ -651,7 +772,11 @@ function buatRekapSemester(){
  if(batas){
   const d=new Date(awal+"T12:00:00");
   const last=new Date(batas+"T12:00:00");
-  while(d<=last){if(d.getDay()!==5)hariKerja++;d.setDate(d.getDate()+1);}
+  while(d<=last){
+ const t=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+ if(d.getDay()!==5 && !isHariLibur(t))hariKerja++;
+ d.setDate(d.getDate()+1);
+}
  }
  document.getElementById("totalHariKerjaSemester").textContent=hariKerja;
  const guru=daftarGuru.filter(g=>g.role==="guru" && g.is_active && penempatanGuru.some(p=>p.teacher_id===g.id && p.institution===lembaga))
@@ -740,7 +865,11 @@ function buatRekapPerGuru(){
  }
  let hariKerja=0;
  const d=new Date(awal+"T12:00:00"), last=new Date(akhir+"T12:00:00");
- while(d<=last){if(d.getDay()!==5)hariKerja++;d.setDate(d.getDate()+1);}
+ while(d<=last){
+ const t=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+ if(d.getDay()!==5 && !isHariLibur(t))hariKerja++;
+ d.setDate(d.getDate()+1);
+}
  dataDetailGuru=records.filter(r=>r.teacher_id===id && r.institution===lembaga && r.tanggal>=awal && r.tanggal<=akhir).sort((a,b)=>a.tanggal.localeCompare(b.tanggal));
  const hadir=dataDetailGuru.filter(r=>r.status==="hadir").length;
  const izin=dataDetailGuru.filter(r=>r.status==="izin").length;
