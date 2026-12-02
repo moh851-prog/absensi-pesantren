@@ -1,10 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Absensi Digital Pesantren Darul Ulum</title>
+<title>Absensi Digital Pesantren</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
@@ -39,22 +38,18 @@ footer{text-align:center;padding:20px;color:#64748b}
 </style>
 </head>
 <body>
-
 <header>
 <div style="font-size:35px">🏫</div>
 <h1>ABSENSI DIGITAL PESANTREN</h1>
 <p>DARUL ULUM SUMBER KUNING</p>
 <p>Sistem Kehadiran Guru dan Tenaga Pendidik</p>
 </header>
-
 <div class="container">
-
 <div class="clock">
 <div id="tanggal"></div>
 <div id="jam">00:00:00</div>
 <div>Waktu Indonesia Barat (WIB)</div>
 </div>
-
 <div id="loginPanel" class="panel">
 <h3>🔐 Login Pengguna</h3>
 <label>Email</label>
@@ -64,18 +59,30 @@ footer{text-align:center;padding:20px;color:#64748b}
 <button class="primary" onclick="login()">LOGIN</button>
 <div id="pesan"></div>
 </div>
-
 <div id="appPanel" class="hidden">
-
 <div class="info">
 <div id="identitas"></div>
 <button class="danger" onclick="logout()">KELUAR</button>
 </div>
-
 <div class="cards">
 <div class="card"><div>Jumlah Absensi</div><h2 id="total">0</h2></div>
 <div class="card"><div>Hadir Hari Ini</div><h2 id="hadir">0</h2></div>
 <div class="card"><div>Izin / Sakit</div><h2 id="izin">0</h2></div>
+</div>
+
+<div id="adminPanel" class="panel hidden">
+<h3>👥 Pemantauan Kehadiran Guru Hari Ini</h3>
+<div class="cards">
+<div class="card"><div>Jumlah Guru Aktif</div><h2 id="jumlahGuru">0</h2></div>
+<div class="card"><div>Sudah Mengisi Absensi</div><h2 id="sudahAbsen">0</h2></div>
+<div class="card"><div>Belum Mengisi Absensi</div><h2 id="belumAbsen">0</h2></div>
+</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th>No</th><th>Nama Guru</th><th>Status Hari Ini</th><th>Jam Masuk</th><th>Jam Pulang</th></tr></thead>
+<tbody id="rekapGuru"></tbody>
+</table>
+</div>
 </div>
 
 <div id="formGuru" class="panel hidden">
@@ -99,23 +106,14 @@ footer{text-align:center;padding:20px;color:#64748b}
 <button class="export" onclick="unduh()">⬇ Unduh Laporan CSV</button>
 <div class="table-wrap">
 <table>
-<thead>
-<tr>
-<th>No</th><th>Nama</th><th>Tanggal</th>
-<th>Jam Masuk</th><th>Jam Pulang</th><th>Status</th>
-</tr>
-</thead>
+<thead><tr><th>No</th><th>Nama</th><th>Tanggal</th><th>Jam Masuk</th><th>Jam Pulang</th><th>Status</th></tr></thead>
 <tbody id="data"></tbody>
 </table>
 </div>
 </div>
 </div>
 </div>
-
-<footer>
-Pesantren Darul Ulum Sumber Kuning<br>
-Sistem Absensi Digital
-</footer>
+<footer>Pesantren Darul Ulum Sumber Kuning<br>Sistem Absensi Digital</footer>
 
 <script>
 const SUPABASE_URL = "https://yszsrykvaypsjsqsiial.supabase.co";
@@ -125,16 +123,13 @@ const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let pengguna = null;
 let profil = null;
 let records = [];
+let daftarGuru = [];
 
 function tanggalHariIni(){
  const d=new Date();
  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 }
-
-function jamSekarang(){
- return new Date().toTimeString().slice(0,8);
-}
-
+function jamSekarang(){return new Date().toTimeString().slice(0,8);}
 function waktu(){
  const now=new Date();
  document.getElementById("jam").textContent=now.toLocaleTimeString("id-ID",{hour12:false});
@@ -143,56 +138,44 @@ function waktu(){
 setInterval(waktu,1000);
 waktu();
 
-function pesan(teks){
- document.getElementById("pesan").textContent=teks;
-}
+function pesan(teks){document.getElementById("pesan").textContent=teks;}
 
 async function login(){
  const email=document.getElementById("email").value.trim();
  const password=document.getElementById("password").value;
  if(!email||!password){pesan("Email dan password harus diisi.");return;}
-
  pesan("Sedang masuk...");
  const {data,error}=await db.auth.signInWithPassword({email,password});
  if(error){pesan("Login gagal: "+error.message);return;}
-
  pengguna=data.user;
  await mulaiAplikasi();
 }
 
 async function mulaiAplikasi(){
- const {data,error}=await db.from("teachers")
- .select("id,full_name,role,is_active")
- .eq("id",pengguna.id)
- .single();
-
+ const {data,error}=await db.from("teachers").select("id,full_name,role,is_active").eq("id",pengguna.id).single();
  if(error||!data){
   pesan("Kesalahan: "+(error?.message || "Profil tidak ditemukan"));
   console.log(error);
   return;
-}
-
+ }
  if(!data.is_active){
   await db.auth.signOut();
   pesan("Akun ini tidak aktif. Hubungi admin.");
   return;
  }
-
  profil=data;
  document.getElementById("loginPanel").classList.add("hidden");
  document.getElementById("appPanel").classList.remove("hidden");
  document.getElementById("identitas").textContent="Login: "+profil.full_name+" ("+profil.role+")";
-
  document.getElementById("formGuru").classList.toggle("hidden",profil.role!=="guru");
+ document.getElementById("adminPanel").classList.toggle("hidden",profil.role!=="admin");
  document.getElementById("namaGuru").textContent="Nama: "+profil.full_name;
-
  await muatData();
 }
 
 async function logout(){
  await db.auth.signOut();
- pengguna=null;
- profil=null;
+ pengguna=null; profil=null; records=[]; daftarGuru=[];
  document.getElementById("appPanel").classList.add("hidden");
  document.getElementById("loginPanel").classList.remove("hidden");
  document.getElementById("password").value="";
@@ -200,62 +183,37 @@ async function logout(){
 }
 
 async function muatData(){
- const {data:teachers,error:e1}=await db.from("teachers")
- .select("id,full_name");
-
+ const {data:teachers,error:e1}=await db.from("teachers").select("id,full_name,role,is_active");
  if(e1){alert("Gagal mengambil data guru: "+e1.message);return;}
-
+ daftarGuru=teachers||[];
  const namaGuru={};
- (teachers||[]).forEach(t=>namaGuru[t.id]=t.full_name);
+ daftarGuru.forEach(t=>namaGuru[t.id]=t.full_name);
 
- const {data,error}=await db.from("attendance")
- .select("*")
- .order("attendance_date",{ascending:false});
-
+ const {data,error}=await db.from("attendance").select("*").order("attendance_date",{ascending:false});
  if(error){alert("Gagal mengambil absensi: "+error.message);return;}
-
  records=(data||[]).map(x=>({
-  id:x.id,
-  nama:namaGuru[x.teacher_id]||"Guru",
-  tanggal:x.attendance_date,
-  masuk:x.check_in||"-",
-  pulang:x.check_out||"-",
-  status:x.status,
-  teacher_id:x.teacher_id
+  id:x.id,nama:namaGuru[x.teacher_id]||"Guru",tanggal:x.attendance_date,
+  masuk:x.check_in||"-",pulang:x.check_out||"-",status:x.status,teacher_id:x.teacher_id
  }));
-
  tampil();
 }
 
 async function cariAbsensiHariIni(){
- const {data,error}=await db.from("attendance")
- .select("*")
- .eq("teacher_id",pengguna.id)
- .eq("attendance_date",tanggalHariIni())
- .maybeSingle();
-
+ const {data,error}=await db.from("attendance").select("*")
+ .eq("teacher_id",pengguna.id).eq("attendance_date",tanggalHariIni()).maybeSingle();
  if(error)throw error;
  return data;
 }
 
 async function absenMasuk(){
- if(document.getElementById("status").value!=="hadir"){
-  alert("Pilih status Hadir untuk absensi masuk.");
-  return;
- }
-
+ if(document.getElementById("status").value!=="hadir"){alert("Pilih status Hadir untuk absensi masuk.");return;}
  try{
   const item=await cariAbsensiHariIni();
   if(item){alert("Absensi hari ini sudah tercatat.");return;}
-
   const {error}=await db.from("attendance").insert({
-   id:crypto.randomUUID(),
-   teacher_id:pengguna.id,
-   attendance_date:tanggalHariIni(),
-   check_in:jamSekarang(),
-   status:"hadir"
+   id:crypto.randomUUID(),teacher_id:pengguna.id,attendance_date:tanggalHariIni(),
+   check_in:jamSekarang(),status:"hadir"
   });
-
   if(error)throw error;
   alert("Absensi masuk berhasil disimpan.");
   await muatData();
@@ -268,11 +226,7 @@ async function absenPulang(){
   if(!item){alert("Silakan absensi masuk terlebih dahulu.");return;}
   if(item.status!=="hadir"){alert("Data sudah tercatat sebagai izin atau sakit.");return;}
   if(item.check_out){alert("Absensi pulang sudah tercatat.");return;}
-
-  const {error}=await db.from("attendance")
-  .update({check_out:jamSekarang()})
-  .eq("id",item.id);
-
+  const {error}=await db.from("attendance").update({check_out:jamSekarang()}).eq("id",item.id);
   if(error)throw error;
   alert("Absensi pulang berhasil disimpan.");
   await muatData();
@@ -282,18 +236,12 @@ async function absenPulang(){
 async function absenIzin(){
  const status=document.getElementById("status").value;
  if(status==="hadir"){alert("Pilih Izin atau Sakit terlebih dahulu.");return;}
-
  try{
   const item=await cariAbsensiHariIni();
   if(item){alert("Absensi hari ini sudah tercatat.");return;}
-
   const {error}=await db.from("attendance").insert({
-   id:crypto.randomUUID(),
-   teacher_id:pengguna.id,
-   attendance_date:tanggalHariIni(),
-   status:status
+   id:crypto.randomUUID(),teacher_id:pengguna.id,attendance_date:tanggalHariIni(),status:status
   });
-
   if(error)throw error;
   alert("Keterangan "+status+" berhasil disimpan.");
   await muatData();
@@ -301,9 +249,7 @@ async function absenIzin(){
 }
 
 function aman(s){
- return String(s??"").replace(/[&<>"']/g,c=>({
- "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
- }[c]));
+ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
 
 function tampil(){
@@ -314,35 +260,38 @@ function tampil(){
  document.getElementById("izin").textContent=harian.filter(x=>x.status==="izin"||x.status==="sakit").length;
 
  document.getElementById("data").innerHTML=records.map((x,i)=>`
- <tr>
- <td>${i+1}</td>
- <td>${aman(x.nama)}</td>
- <td>${aman(x.tanggal)}</td>
- <td>${aman(x.masuk)}</td>
- <td>${aman(x.pulang)}</td>
- <td>${aman(x.status)}</td>
- </tr>`).join("");
+ <tr><td>${i+1}</td><td>${aman(x.nama)}</td><td>${aman(x.tanggal)}</td>
+ <td>${aman(x.masuk)}</td><td>${aman(x.pulang)}</td><td>${aman(x.status)}</td></tr>`).join("");
+
+ if(profil && profil.role==="admin"){
+  const guruAktif=daftarGuru.filter(g=>g.role==="guru" && g.is_active);
+  const sudah=guruAktif.filter(g=>harian.some(a=>a.teacher_id===g.id));
+  const belum=guruAktif.filter(g=>!harian.some(a=>a.teacher_id===g.id));
+  document.getElementById("jumlahGuru").textContent=guruAktif.length;
+  document.getElementById("sudahAbsen").textContent=sudah.length;
+  document.getElementById("belumAbsen").textContent=belum.length;
+  document.getElementById("rekapGuru").innerHTML=guruAktif.map((g,i)=>{
+   const a=harian.find(x=>x.teacher_id===g.id);
+   const status=a ? a.status.toUpperCase() : "BELUM ABSEN";
+   return `<tr><td>${i+1}</td><td>${aman(g.full_name)}</td><td>${aman(status)}</td>
+   <td>${aman(a?a.masuk:"-")}</td><td>${aman(a?a.pulang:"-")}</td></tr>`;
+  }).join("");
+ }
 }
 
 function unduh(){
  if(!records.length){alert("Belum ada data absensi.");return;}
- const rows=[["Nama","Tanggal","Masuk","Pulang","Status"],
- ...records.map(x=>[x.nama,x.tanggal,x.masuk,x.pulang,x.status])];
+ const rows=[["Nama","Tanggal","Masuk","Pulang","Status"],...records.map(x=>[x.nama,x.tanggal,x.masuk,x.pulang,x.status])];
  const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");
  const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
  const a=document.createElement("a");
- a.href=URL.createObjectURL(blob);
- a.download="laporan-absensi-pesantren.csv";
- a.click();
+ a.href=URL.createObjectURL(blob);a.download="laporan-absensi-pesantren.csv";a.click();
  URL.revokeObjectURL(a.href);
 }
 
 async function periksaSesi(){
  const {data}=await db.auth.getSession();
- if(data.session){
-  pengguna=data.session.user;
-  await mulaiAplikasi();
- }
+ if(data.session){pengguna=data.session.user;await mulaiAplikasi();}
 }
 periksaSesi();
 </script>
