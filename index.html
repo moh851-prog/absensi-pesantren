@@ -87,6 +87,24 @@ footer{text-align:center;padding:20px;color:#64748b}
 <tbody id="rekapGuru"></tbody>
 </table>
 </div>
+
+<hr style="border:0;border-top:1px solid #e2e8f0;margin:22px 0">
+<h3>📅 Rekap Absensi Bulanan</h3>
+<p>Jadwal kerja: Sabtu sampai Kamis. Hari Jumat tidak dihitung sebagai hari kerja. Untuk bulan berjalan, hari setelah tanggal hari ini belum dihitung.</p>
+<div class="cards">
+<div class="card"><div>Bulan</div><select id="bulanRekap" onchange="buatRekapBulanan()"></select></div>
+<div class="card"><div>Tahun</div><select id="tahunRekap" onchange="buatRekapBulanan()"></select></div>
+<div class="card"><div>Total Hari Kerja</div><h2 id="totalHariKerja">0</h2></div>
+</div>
+<button class="export" onclick="unduhRekapBulanan()">⬇ Unduh Rekap Bulanan CSV</button>
+<div class="table-wrap">
+<table>
+<thead><tr><th>No</th><th>Nama Guru</th><th>Hari Kerja</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Tidak Hadir</th></tr></thead>
+<tbody id="tabelRekapBulanan"></tbody>
+</table>
+</div>
+<p id="pesanRekapBulanan"></p>
+
 <hr style="border:0;border-top:1px solid #e2e8f0;margin:22px 0">
 <h3>➕ Tambah Akun Guru</h3>
 <p>Admin dapat membuat akun login guru langsung dari halaman ini.</p>
@@ -150,6 +168,7 @@ let pengguna = null;
 let profil = null;
 let records = [];
 let daftarGuru = [];
+let dataRekapBulanan = [];
 
 function tanggalHariIni(){
  const d=new Date();
@@ -196,6 +215,7 @@ async function mulaiAplikasi(){
  document.getElementById("formGuru").classList.toggle("hidden",profil.role!=="guru");
  document.getElementById("adminPanel").classList.toggle("hidden",profil.role!=="admin");
  document.getElementById("namaGuru").textContent="Nama: "+profil.full_name;
+ if(profil.role==="admin") siapkanPilihanRekap();
  await muatData();
 }
 
@@ -222,6 +242,7 @@ async function muatData(){
   masuk:x.check_in||"-",pulang:x.check_out||"-",status:x.status,teacher_id:x.teacher_id
  }));
  tampil();
+ if(profil && profil.role==="admin") buatRekapBulanan();
 }
 
 async function cariAbsensiHariIni(){
@@ -306,6 +327,70 @@ function tampil(){
  }
 }
 
+function siapkanPilihanRekap(){
+ const bulan=document.getElementById("bulanRekap");
+ const tahun=document.getElementById("tahunRekap");
+ if(bulan.options.length) return;
+ const namaBulan=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+ const sekarang=new Date();
+ namaBulan.forEach((nama,i)=>{
+  const o=document.createElement("option");o.value=String(i+1).padStart(2,"0");o.textContent=nama;bulan.appendChild(o);
+ });
+ for(let y=sekarang.getFullYear()-2;y<=sekarang.getFullYear()+1;y++){
+  const o=document.createElement("option");o.value=y;o.textContent=y;tahun.appendChild(o);
+ }
+ bulan.value=String(sekarang.getMonth()+1).padStart(2,"0");
+ tahun.value=String(sekarang.getFullYear());
+}
+
+function buatRekapBulanan(){
+ if(!profil || profil.role!=="admin") return;
+ const bulan=document.getElementById("bulanRekap").value;
+ const tahun=Number(document.getElementById("tahunRekap").value);
+ if(!bulan || !tahun) return;
+ const awal=`${tahun}-${bulan}-01`;
+ const jumlahHari=new Date(tahun,Number(bulan),0).getDate();
+ const sekarang=new Date();
+ const bulanDipilih=Number(bulan);
+ const batas=(tahun===sekarang.getFullYear() && bulanDipilih===sekarang.getMonth()+1)
+  ? sekarang.getDate()
+  : (new Date(tahun,bulanDipilih-1,1)>new Date(sekarang.getFullYear(),sekarang.getMonth(),1) ? 0 : jumlahHari);
+ let hariKerja=0;
+ for(let d=1;d<=batas;d++){
+  const hari=new Date(tahun,bulanDipilih-1,d).getDay();
+  if(hari!==5) hariKerja++;
+ }
+ document.getElementById("totalHariKerja").textContent=hariKerja;
+ const guru=daftarGuru.filter(g=>g.role==="guru" && g.is_active).sort((a,b)=>a.full_name.localeCompare(b.full_name,"id"));
+ dataRekapBulanan=guru.map(g=>{
+  const abs=records.filter(r=>r.teacher_id===g.id && r.tanggal>=awal && r.tanggal<=`${tahun}-${bulan}-${String(batas).padStart(2,"0")}`);
+  const hadir=abs.filter(r=>r.status==="hadir").length;
+  const izin=abs.filter(r=>r.status==="izin").length;
+  const sakit=abs.filter(r=>r.status==="sakit").length;
+  const tidakHadir=Math.max(0,hariKerja-hadir-izin-sakit);
+  return {nama:g.full_name,hariKerja,hadir,izin,sakit,tidakHadir};
+ });
+ document.getElementById("tabelRekapBulanan").innerHTML=dataRekapBulanan.map((r,i)=>`
+ <tr><td>${i+1}</td><td>${aman(r.nama)}</td><td>${r.hariKerja}</td><td>${r.hadir}</td><td>${r.izin}</td><td>${r.sakit}</td><td>${r.tidakHadir}</td></tr>`).join("");
+ if(!dataRekapBulanan.length) document.getElementById("tabelRekapBulanan").innerHTML='<tr><td colspan="7">Belum ada guru aktif.</td></tr>';
+ document.getElementById("pesanRekapBulanan").textContent=`Periode ${namaBulanIndonesia(Number(bulan))} ${tahun}. Hari Jumat libur.`;
+}
+
+function namaBulanIndonesia(n){
+ return ["","Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"][n]||"";
+}
+
+function unduhRekapBulanan(){
+ if(!dataRekapBulanan.length){alert("Tidak ada data rekap untuk diunduh.");return;}
+ const bulan=document.getElementById("bulanRekap").value;
+ const tahun=document.getElementById("tahunRekap").value;
+ const rows=[["Nama Guru","Hari Kerja","Hadir","Izin","Sakit","Tidak Hadir"],...dataRekapBulanan.map(r=>[r.nama,r.hariKerja,r.hadir,r.izin,r.sakit,r.tidakHadir])];
+ const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");
+ const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+ a.download=`rekap-absensi-${bulan}-${tahun}.csv`;a.click();URL.revokeObjectURL(a.href);
+}
+
 function tampilKelolaGuru(){
  const guru=daftarGuru.filter(g=>g.role==="guru");
  document.getElementById("kelolaGuru").innerHTML=guru.map((g,i)=>`
@@ -353,42 +438,22 @@ async function tambahGuru(){
   alert("Hanya Admin yang boleh menambahkan guru.");
   return;
  }
-
  const nama=document.getElementById("guruBaruNama").value.trim();
  const email=document.getElementById("guruBaruEmail").value.trim();
  const password=document.getElementById("guruBaruPassword").value;
  const pesanEl=document.getElementById("pesanTambahGuru");
-
- if(!nama || !email || !password){
-  pesanEl.textContent="Nama, email, dan password wajib diisi.";
-  return;
- }
- if(password.length<8){
-  pesanEl.textContent="Password minimal 8 karakter.";
-  return;
- }
-
+ if(!nama || !email || !password){pesanEl.textContent="Nama, email, dan password wajib diisi.";return;}
+ if(password.length<8){pesanEl.textContent="Password minimal 8 karakter.";return;}
  pesanEl.textContent="Sedang membuat akun guru...";
- const {data,error}=await db.functions.invoke("buat-akun-guru",{
-  body:{nama,email,password}
- });
-
+ const {data,error}=await db.functions.invoke("buat-akun-guru",{body:{nama,email,password}});
  if(error){
   let detail=error.message || "Tidak dapat menghubungi fungsi.";
   if(error.context && typeof error.context.json==="function"){
-   try{
-    const isi=await error.context.json();
-    if(isi.error) detail=isi.error;
-   }catch(_){}
+   try{const isi=await error.context.json();if(isi.error) detail=isi.error;}catch(_){}
   }
-  pesanEl.textContent="Gagal: "+detail;
-  return;
+  pesanEl.textContent="Gagal: "+detail;return;
  }
- if(data && data.error){
-  pesanEl.textContent="Gagal: "+data.error;
-  return;
- }
-
+ if(data && data.error){pesanEl.textContent="Gagal: "+data.error;return;}
  pesanEl.textContent="Berhasil! Akun guru sudah dibuat.";
  document.getElementById("guruBaruNama").value="";
  document.getElementById("guruBaruEmail").value="";
