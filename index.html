@@ -657,15 +657,6 @@ function tampilNotifikasiLiburGuru(){
  document.getElementById("keteranganLiburGuru").textContent=
   hari.description||"Hari ini ditetapkan sebagai hari libur.";
 }
-  const box=document.getElementById("notifikasiLiburGuru");
-  const hari=daftarHariLibur.find(x=>x.holiday_date===tanggalHariIni());
-
-  if(!box)return;
-
-  if(!hari){
-    box.style.display="none";
-    return;
-  }
 
   box.style.display="block";
   document.getElementById("namaLiburGuru").textContent=hari.holiday_name;
