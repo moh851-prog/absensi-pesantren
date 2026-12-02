@@ -83,6 +83,17 @@ footer{text-align:center;padding:20px;color:#64748b}
 <tbody id="rekapGuru"></tbody>
 </table>
 </div>
+<hr style="border:0;border-top:1px solid #e2e8f0;margin:22px 0">
+<h3>➕ Tambah Akun Guru</h3>
+<p>Admin dapat membuat akun login guru langsung dari halaman ini.</p>
+<label>Nama Lengkap Guru</label>
+<input id="guruBaruNama" type="text" placeholder="Masukkan nama lengkap">
+<label>Email Guru</label>
+<input id="guruBaruEmail" type="email" placeholder="Masukkan email aktif">
+<label>Password Awal</label>
+<input id="guruBaruPassword" type="password" placeholder="Minimal 8 karakter">
+<button class="primary" onclick="tambahGuru()">TAMBAH GURU</button>
+<p id="pesanTambahGuru"></p>
 </div>
 
 <div id="formGuru" class="panel hidden">
@@ -277,6 +288,54 @@ function tampil(){
    <td>${aman(a?a.masuk:"-")}</td><td>${aman(a?a.pulang:"-")}</td></tr>`;
   }).join("");
  }
+}
+
+async function tambahGuru(){
+ if(!profil || profil.role!=="admin"){
+  alert("Hanya Admin yang boleh menambahkan guru.");
+  return;
+ }
+
+ const nama=document.getElementById("guruBaruNama").value.trim();
+ const email=document.getElementById("guruBaruEmail").value.trim();
+ const password=document.getElementById("guruBaruPassword").value;
+ const pesanEl=document.getElementById("pesanTambahGuru");
+
+ if(!nama || !email || !password){
+  pesanEl.textContent="Nama, email, dan password wajib diisi.";
+  return;
+ }
+ if(password.length<8){
+  pesanEl.textContent="Password minimal 8 karakter.";
+  return;
+ }
+
+ pesanEl.textContent="Sedang membuat akun guru...";
+ const {data,error}=await db.functions.invoke("buat-akun-guru",{
+  body:{nama,email,password}
+ });
+
+ if(error){
+  let detail=error.message || "Tidak dapat menghubungi fungsi.";
+  if(error.context && typeof error.context.json==="function"){
+   try{
+    const isi=await error.context.json();
+    if(isi.error) detail=isi.error;
+   }catch(_){}
+  }
+  pesanEl.textContent="Gagal: "+detail;
+  return;
+ }
+ if(data && data.error){
+  pesanEl.textContent="Gagal: "+data.error;
+  return;
+ }
+
+ pesanEl.textContent="Berhasil! Akun guru sudah dibuat.";
+ document.getElementById("guruBaruNama").value="";
+ document.getElementById("guruBaruEmail").value="";
+ document.getElementById("guruBaruPassword").value="";
+ await muatData();
 }
 
 function unduh(){
