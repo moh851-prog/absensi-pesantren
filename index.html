@@ -86,7 +86,7 @@ footer{text-align:center;padding:20px;color:#64748b}
 </div>
 <div class="table-wrap">
 <table>
-<thead><tr><th>No</th><th>Nama Guru</th><th>Status Hari Ini</th><th>Jam Masuk</th><th>Jam Pulang</th></tr></thead>
+<thead><tr><th>No</th><th>Nama Guru</th><th>Lembaga</th><th>Status Hari Ini</th><th>Jam Masuk</th><th>Jam Pulang</th></tr></thead>
 <tbody id="rekapGuru"></tbody>
 </table>
 </div>
@@ -95,6 +95,9 @@ footer{text-align:center;padding:20px;color:#64748b}
 <h3>📅 Rekap Absensi Bulanan</h3>
 <p>Jadwal kerja: Sabtu sampai Kamis. Hari Jumat tidak dihitung sebagai hari kerja. Untuk bulan berjalan, hari setelah tanggal hari ini belum dihitung.</p>
 <div class="cards">
+<div class="card"><div>Lembaga</div><select id="lembagaRekap" onchange="buatRekapBulanan()">
+<option value="PAUD">PAUD</option><option value="MI">MI</option><option value="SMP">SMP</option><option value="Madrasah Diniyah">Madrasah Diniyah</option>
+</select></div>
 <div class="card"><div>Bulan</div><select id="bulanRekap" onchange="buatRekapBulanan()"></select></div>
 <div class="card"><div>Tahun</div><select id="tahunRekap" onchange="buatRekapBulanan()"></select></div>
 <div class="card"><div>Total Hari Kerja</div><h2 id="totalHariKerja">0</h2></div>
@@ -136,6 +139,14 @@ footer{text-align:center;padding:20px;color:#64748b}
 <div id="formGuru" class="panel hidden">
 <h3>📝 Form Absensi Guru</h3>
 <p id="namaGuru"></p>
+<label>Lembaga Tempat Bertugas</label>
+<select id="institution" required>
+<option value="">-- Pilih Lembaga --</option>
+<option value="PAUD">PAUD</option>
+<option value="MI">MI</option>
+<option value="SMP">SMP</option>
+<option value="Madrasah Diniyah">Madrasah Diniyah</option>
+</select>
 <label>Keterangan Kehadiran</label>
 <select id="status">
 <option value="hadir">Hadir</option>
@@ -163,7 +174,7 @@ footer{text-align:center;padding:20px;color:#64748b}
  <div>Sakit<br><strong id="riwayatSakit">0</strong></div>
 </div>
 <div class="table-wrap">
-<table><thead><tr><th>No</th><th>Tanggal</th><th>Jam Masuk</th><th>Jam Pulang</th><th>Status</th></tr></thead>
+<table><thead><tr><th>No</th><th>Tanggal</th><th>Lembaga</th><th>Jam Masuk</th><th>Jam Pulang</th><th>Status</th></tr></thead>
 <tbody id="tabelRiwayatGuru"></tbody></table>
 </div>
 <p id="pesanRiwayatGuru"></p>
@@ -265,28 +276,32 @@ async function muatData(){
  if(error){alert("Gagal mengambil absensi: "+error.message);return;}
  records=(data||[]).map(x=>({
   id:x.id,nama:namaGuru[x.teacher_id]||"Guru",tanggal:x.attendance_date,
-  masuk:x.check_in||"-",pulang:x.check_out||"-",status:x.status,teacher_id:x.teacher_id
+  masuk:x.check_in||"-",pulang:x.check_out||"-",status:x.status,teacher_id:x.teacher_id,
+  institution:x.institution||"-"
  }));
  tampil();
  if(profil && profil.role==="admin") buatRekapBulanan();
  if(profil && profil.role==="guru") tampilRiwayatGuru();
 }
 
-async function cariAbsensiHariIni(){
+async function cariAbsensiHariIni(institution){
  const {data,error}=await db.from("attendance").select("*")
- .eq("teacher_id",pengguna.id).eq("attendance_date",tanggalHariIni()).maybeSingle();
+ .eq("teacher_id",pengguna.id).eq("attendance_date",tanggalHariIni())
+ .eq("institution",institution).maybeSingle();
  if(error)throw error;
  return data;
 }
 
 async function absenMasuk(){
+ const institution=document.getElementById("institution").value;
+ if(!institution){alert("Pilih lembaga terlebih dahulu.");return;}
  if(document.getElementById("status").value!=="hadir"){alert("Pilih status Hadir untuk absensi masuk.");return;}
  try{
-  const item=await cariAbsensiHariIni();
+  const item=await cariAbsensiHariIni(institution);
   if(item){alert("Absensi hari ini sudah tercatat.");return;}
   const {error}=await db.from("attendance").insert({
    id:crypto.randomUUID(),teacher_id:pengguna.id,attendance_date:tanggalHariIni(),
-   check_in:jamSekarang(),status:"hadir"
+   check_in:jamSekarang(),status:"hadir",institution
   });
   if(error)throw error;
   alert("Absensi masuk berhasil disimpan.");
@@ -295,8 +310,10 @@ async function absenMasuk(){
 }
 
 async function absenPulang(){
+ const institution=document.getElementById("institution").value;
+ if(!institution){alert("Pilih lembaga terlebih dahulu.");return;}
  try{
-  const item=await cariAbsensiHariIni();
+  const item=await cariAbsensiHariIni(institution);
   if(!item){alert("Silakan absensi masuk terlebih dahulu.");return;}
   if(item.status!=="hadir"){alert("Data sudah tercatat sebagai izin atau sakit.");return;}
   if(item.check_out){alert("Absensi pulang sudah tercatat.");return;}
@@ -308,13 +325,15 @@ async function absenPulang(){
 }
 
 async function absenIzin(){
+ const institution=document.getElementById("institution").value;
+ if(!institution){alert("Pilih lembaga terlebih dahulu.");return;}
  const status=document.getElementById("status").value;
  if(status==="hadir"){alert("Pilih Izin atau Sakit terlebih dahulu.");return;}
  try{
-  const item=await cariAbsensiHariIni();
+  const item=await cariAbsensiHariIni(institution);
   if(item){alert("Absensi hari ini sudah tercatat.");return;}
   const {error}=await db.from("attendance").insert({
-   id:crypto.randomUUID(),teacher_id:pengguna.id,attendance_date:tanggalHariIni(),status:status
+   id:crypto.randomUUID(),teacher_id:pengguna.id,attendance_date:tanggalHariIni(),status:status,institution
   });
   if(error)throw error;
   alert("Keterangan "+status+" berhasil disimpan.");
@@ -344,12 +363,11 @@ function tampil(){
   document.getElementById("jumlahGuru").textContent=guruAktif.length;
   document.getElementById("sudahAbsen").textContent=sudah.length;
   document.getElementById("belumAbsen").textContent=belum.length;
-  document.getElementById("rekapGuru").innerHTML=guruAktif.map((g,i)=>{
-   const a=harian.find(x=>x.teacher_id===g.id);
-   const status=a ? a.status.toUpperCase() : "BELUM ABSEN";
-   return `<tr><td>${i+1}</td><td>${aman(g.full_name)}</td><td>${aman(status)}</td>
-   <td>${aman(a?a.masuk:"-")}</td><td>${aman(a?a.pulang:"-")}</td></tr>`;
+  document.getElementById("rekapGuru").innerHTML=harian.map((a,i)=>{
+   return `<tr><td>${i+1}</td><td>${aman(a.nama)}</td><td>${aman(a.institution)}</td><td>${aman(a.status.toUpperCase())}</td>
+   <td>${aman(a.masuk)}</td><td>${aman(a.pulang)}</td></tr>`;
   }).join("");
+  if(!harian.length) document.getElementById("rekapGuru").innerHTML='<tr><td colspan="6">Belum ada absensi hari ini.</td></tr>';
   tampilKelolaGuru();
  }
 }
@@ -383,8 +401,8 @@ function tampilRiwayatGuru(){
  document.getElementById("riwayatHadir").textContent=milikSaya.filter(r=>r.status==="hadir").length;
  document.getElementById("riwayatIzin").textContent=milikSaya.filter(r=>r.status==="izin").length;
  document.getElementById("riwayatSakit").textContent=milikSaya.filter(r=>r.status==="sakit").length;
- document.getElementById("tabelRiwayatGuru").innerHTML=milikSaya.map((r,i)=>`<tr><td>${i+1}</td><td>${aman(r.tanggal)}</td><td>${aman(r.masuk)}</td><td>${aman(r.pulang)}</td><td>${aman((r.status||"").toUpperCase())}</td></tr>`).join("");
- if(!milikSaya.length) document.getElementById("tabelRiwayatGuru").innerHTML='<tr><td colspan="5">Belum ada catatan absensi pada bulan ini.</td></tr>';
+ document.getElementById("tabelRiwayatGuru").innerHTML=milikSaya.map((r,i)=>`<tr><td>${i+1}</td><td>${aman(r.tanggal)}</td><td>${aman(r.institution)}</td><td>${aman(r.masuk)}</td><td>${aman(r.pulang)}</td><td>${aman((r.status||"").toUpperCase())}</td></tr>`).join("");
+ if(!milikSaya.length) document.getElementById("tabelRiwayatGuru").innerHTML='<tr><td colspan="6">Belum ada catatan absensi pada bulan ini.</td></tr>';
  const namaBulan=["","Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
  document.getElementById("pesanRiwayatGuru").textContent=`Riwayat ${namaBulan[Number(bulan)]} ${tahun}.`;
 }
@@ -409,6 +427,7 @@ function buatRekapBulanan(){
  if(!profil || profil.role!=="admin") return;
  const bulan=document.getElementById("bulanRekap").value;
  const tahun=Number(document.getElementById("tahunRekap").value);
+ const lembaga=document.getElementById("lembagaRekap").value;
  if(!bulan || !tahun) return;
  const awal=`${tahun}-${bulan}-01`;
  const jumlahHari=new Date(tahun,Number(bulan),0).getDate();
@@ -425,7 +444,7 @@ function buatRekapBulanan(){
  document.getElementById("totalHariKerja").textContent=hariKerja;
  const guru=daftarGuru.filter(g=>g.role==="guru" && g.is_active).sort((a,b)=>a.full_name.localeCompare(b.full_name,"id"));
  dataRekapBulanan=guru.map(g=>{
-  const abs=records.filter(r=>r.teacher_id===g.id && r.tanggal>=awal && r.tanggal<=`${tahun}-${bulan}-${String(batas).padStart(2,"0")}`);
+  const abs=records.filter(r=>r.teacher_id===g.id && r.institution===lembaga && r.tanggal>=awal && r.tanggal<=`${tahun}-${bulan}-${String(batas).padStart(2,"0")}`);
   const hadir=abs.filter(r=>r.status==="hadir").length;
   const izin=abs.filter(r=>r.status==="izin").length;
   const sakit=abs.filter(r=>r.status==="sakit").length;
@@ -435,7 +454,7 @@ function buatRekapBulanan(){
  document.getElementById("tabelRekapBulanan").innerHTML=dataRekapBulanan.map((r,i)=>`
  <tr><td>${i+1}</td><td>${aman(r.nama)}</td><td>${r.hariKerja}</td><td>${r.hadir}</td><td>${r.izin}</td><td>${r.sakit}</td><td>${r.tidakHadir}</td></tr>`).join("");
  if(!dataRekapBulanan.length) document.getElementById("tabelRekapBulanan").innerHTML='<tr><td colspan="7">Belum ada guru aktif.</td></tr>';
- document.getElementById("pesanRekapBulanan").textContent=`Periode ${namaBulanIndonesia(Number(bulan))} ${tahun}. Hari Jumat libur.`;
+ document.getElementById("pesanRekapBulanan").textContent=`Lembaga ${lembaga} — ${namaBulanIndonesia(Number(bulan))} ${tahun}. Hari Jumat libur.`;
 }
 
 function namaBulanIndonesia(n){
@@ -446,11 +465,12 @@ function unduhRekapBulanan(){
  if(!dataRekapBulanan.length){alert("Tidak ada data rekap untuk diunduh.");return;}
  const bulan=document.getElementById("bulanRekap").value;
  const tahun=document.getElementById("tahunRekap").value;
- const rows=[["Nama Guru","Hari Kerja","Hadir","Izin","Sakit","Tidak Hadir"],...dataRekapBulanan.map(r=>[r.nama,r.hariKerja,r.hadir,r.izin,r.sakit,r.tidakHadir])];
+ const lembaga=document.getElementById("lembagaRekap").value;
+ const rows=[["Lembaga","Nama Guru","Hari Kerja","Hadir","Izin","Sakit","Tidak Hadir"],...dataRekapBulanan.map(r=>[lembaga,r.nama,r.hariKerja,r.hadir,r.izin,r.sakit,r.tidakHadir])];
  const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");
  const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
- a.download=`rekap-absensi-${bulan}-${tahun}.csv`;a.click();URL.revokeObjectURL(a.href);
+ a.download=`rekap-absensi-${lembaga}-${bulan}-${tahun}.csv`;a.click();URL.revokeObjectURL(a.href);
 }
 
 
@@ -458,6 +478,7 @@ function cetakRekapPDF(){
  if(!dataRekapBulanan.length){alert("Tidak ada data rekap untuk dicetak.");return;}
  const bulan=document.getElementById("bulanRekap").value;
  const tahun=document.getElementById("tahunRekap").value;
+ const lembaga=document.getElementById("lembagaRekap").value;
  const namaBulan=namaBulanIndonesia(Number(bulan));
  const hariKerja=document.getElementById("totalHariKerja").textContent;
  const tanggalCetak=new Date().toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});
@@ -490,7 +511,7 @@ function cetakRekapPDF(){
  <div class="kop"><h1>PESANTREN DARUL ULUM SUMBER KUNING</h1>
  <h2>LAPORAN KEHADIRAN GURU DAN TENAGA PENDIDIK</h2>
  <p>Rekapitulasi Absensi Bulanan</p></div>
- <h3>REKAP ABSENSI BULAN ${namaBulan.toUpperCase()} ${tahun}</h3>
+ <h3>REKAP ABSENSI ${lembaga.toUpperCase()} BULAN ${namaBulan.toUpperCase()} ${tahun}</h3>
  <p class="periode">Jumlah hari kerja: ${hariKerja} hari | Jadwal kerja Sabtu–Kamis, Jumat libur</p>
  <table><thead><tr><th>No</th><th>Nama Guru</th><th>Hari Kerja</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Tidak Hadir</th></tr></thead>
  <tbody>${baris}</tbody></table>
@@ -574,7 +595,7 @@ async function tambahGuru(){
 
 function unduh(){
  if(!records.length){alert("Belum ada data absensi.");return;}
- const rows=[["Nama","Tanggal","Masuk","Pulang","Status"],...records.map(x=>[x.nama,x.tanggal,x.masuk,x.pulang,x.status])];
+ const rows=[["Nama","Tanggal","Lembaga","Masuk","Pulang","Status"],...records.map(x=>[x.nama,x.tanggal,x.institution,x.masuk,x.pulang,x.status])];
  const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");
  const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
  const a=document.createElement("a");
