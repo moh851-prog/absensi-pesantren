@@ -442,7 +442,11 @@ function buatRekapBulanan(){
   if(hari!==5) hariKerja++;
  }
  document.getElementById("totalHariKerja").textContent=hariKerja;
- const guru=daftarGuru.filter(g=>g.role==="guru" && g.is_active).sort((a,b)=>a.full_name.localeCompare(b.full_name,"id"));
+ // Tampilkan hanya guru yang memang pernah tercatat mengajar di lembaga terpilih.
+ // Dengan demikian rekap MI tidak memuat guru PAUD/SMP/TPQ yang tidak bertugas di MI.
+ const guru=daftarGuru.filter(g=>g.role==="guru" && g.is_active &&
+  records.some(r=>r.teacher_id===g.id && r.institution===lembaga)
+ ).sort((a,b)=>a.full_name.localeCompare(b.full_name,"id"));
  dataRekapBulanan=guru.map(g=>{
   const abs=records.filter(r=>r.teacher_id===g.id && r.institution===lembaga && r.tanggal>=awal && r.tanggal<=`${tahun}-${bulan}-${String(batas).padStart(2,"0")}`);
   const hadir=abs.filter(r=>r.status==="hadir").length;
@@ -453,7 +457,7 @@ function buatRekapBulanan(){
  });
  document.getElementById("tabelRekapBulanan").innerHTML=dataRekapBulanan.map((r,i)=>`
  <tr><td>${i+1}</td><td>${aman(r.nama)}</td><td>${r.hariKerja}</td><td>${r.hadir}</td><td>${r.izin}</td><td>${r.sakit}</td><td>${r.tidakHadir}</td></tr>`).join("");
- if(!dataRekapBulanan.length) document.getElementById("tabelRekapBulanan").innerHTML='<tr><td colspan="7">Belum ada guru aktif.</td></tr>';
+ if(!dataRekapBulanan.length) document.getElementById("tabelRekapBulanan").innerHTML='<tr><td colspan="7">Belum ada guru yang tercatat bertugas di lembaga ini.</td></tr>';
  document.getElementById("pesanRekapBulanan").textContent=`Lembaga ${lembaga} — ${namaBulanIndonesia(Number(bulan))} ${tahun}. Hari Jumat libur.`;
 }
 
