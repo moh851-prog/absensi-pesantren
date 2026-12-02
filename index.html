@@ -125,6 +125,17 @@ footer{text-align:center;padding:20px;color:#64748b}
 <p id="pesanTambahGuru"></p>
 
 <hr style="border:0;border-top:1px solid #e2e8f0;margin:22px 0">
+<h3>🏫 Penempatan Guru per Lembaga</h3>
+<p>Centang semua lembaga tempat guru mengajar. Guru boleh memiliki lebih dari satu penempatan. Rekap hanya menghitung guru pada lembaga yang ditugaskan.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>No</th><th>Nama Guru</th><th>Penempatan Lembaga</th><th>Tindakan</th></tr></thead>
+<tbody id="tabelPenempatanGuru"></tbody>
+</table>
+</div>
+<p id="pesanPenempatan"></p>
+
+<hr style="border:0;border-top:1px solid #e2e8f0;margin:22px 0">
 <h3>⚙️ Kelola Data Guru</h3>
 <p>Admin dapat mengubah nama guru dan mengaktifkan atau menonaktifkan akun.</p>
 <div class="table-wrap">
@@ -204,6 +215,8 @@ let profil = null;
 let records = [];
 let daftarGuru = [];
 let dataRekapBulanan = [];
+let penempatanGuru = [];
+const DAFTAR_LEMBAGA = ["PAUD","MI","SMP","Madrasah Diniyah","TPQ"];
 
 function tanggalHariIni(){
  const d=new Date();
@@ -269,6 +282,12 @@ async function muatData(){
  const {data:teachers,error:e1}=await db.from("teachers").select("id,full_name,role,is_active");
  if(e1){alert("Gagal mengambil data guru: "+e1.message);return;}
  daftarGuru=teachers||[];
+ if(profil && profil.role==="admin"){
+  const {data:penempatan,error:errPenempatan}=await db.from("teacher_institutions").select("teacher_id,institution");
+  if(errPenempatan){alert("Gagal mengambil penempatan guru: "+errPenempatan.message);return;}
+  penempatanGuru=penempatan||[];
+  tampilPenempatanGuru();
+ }
  const namaGuru={};
  daftarGuru.forEach(t=>namaGuru[t.id]=t.full_name);
 
@@ -445,7 +464,7 @@ function buatRekapBulanan(){
  // Tampilkan hanya guru yang memang pernah tercatat mengajar di lembaga terpilih.
  // Dengan demikian rekap MI tidak memuat guru PAUD/SMP/TPQ yang tidak bertugas di MI.
  const guru=daftarGuru.filter(g=>g.role==="guru" && g.is_active &&
-  records.some(r=>r.teacher_id===g.id && r.institution===lembaga)
+  penempatanGuru.some(p=>p.teacher_id===g.id && p.institution===lembaga)
  ).sort((a,b)=>a.full_name.localeCompare(b.full_name,"id"));
  dataRekapBulanan=guru.map(g=>{
   const abs=records.filter(r=>r.teacher_id===g.id && r.institution===lembaga && r.tanggal>=awal && r.tanggal<=`${tahun}-${bulan}-${String(batas).padStart(2,"0")}`);
@@ -457,7 +476,7 @@ function buatRekapBulanan(){
  });
  document.getElementById("tabelRekapBulanan").innerHTML=dataRekapBulanan.map((r,i)=>`
  <tr><td>${i+1}</td><td>${aman(r.nama)}</td><td>${r.hariKerja}</td><td>${r.hadir}</td><td>${r.izin}</td><td>${r.sakit}</td><td>${r.tidakHadir}</td></tr>`).join("");
- if(!dataRekapBulanan.length) document.getElementById("tabelRekapBulanan").innerHTML='<tr><td colspan="7">Belum ada guru yang tercatat bertugas di lembaga ini.</td></tr>';
+ if(!dataRekapBulanan.length) document.getElementById("tabelRekapBulanan").innerHTML='<tr><td colspan="7">Belum ada guru yang ditugaskan di lembaga ini. Silakan atur pada bagian Penempatan Guru.</td></tr>';
  document.getElementById("pesanRekapBulanan").textContent=`Lembaga ${lembaga} — ${namaBulanIndonesia(Number(bulan))} ${tahun}. Hari Jumat libur.`;
 }
 
@@ -525,6 +544,39 @@ function cetakRekapPDF(){
  <script>window.onload=function(){window.focus();window.print();};<\/script>
  </body></html>`);
  jendela.document.close();
+}
+
+function tampilPenempatanGuru(){
+ const guru=daftarGuru.filter(g=>g.role==="guru").sort((a,b)=>a.full_name.localeCompare(b.full_name,"id"));
+ const tbody=document.getElementById("tabelPenempatanGuru");
+ tbody.innerHTML=guru.map((g,i)=>{
+  const pilihan=DAFTAR_LEMBAGA.map((l,j)=>{
+   const aktif=penempatanGuru.some(p=>p.teacher_id===g.id && p.institution===l);
+   return `<label style="display:inline-flex;align-items:center;gap:5px;margin:5px 12px 5px 0;font-weight:normal;white-space:nowrap"><input type="checkbox" style="width:auto" id="tempat-${g.id}-${j}" value="${l}" ${aktif?"checked":""}> ${l}</label>`;
+  }).join("");
+  return `<tr><td>${i+1}</td><td>${aman(g.full_name)}${g.is_active?"":" (Nonaktif)"}</td><td>${pilihan}</td><td><button class="primary" onclick="simpanPenempatanGuru('${g.id}')">SIMPAN</button></td></tr>`;
+ }).join("");
+ if(!guru.length) tbody.innerHTML='<tr><td colspan="4">Belum ada akun guru.</td></tr>';
+}
+
+async function simpanPenempatanGuru(id){
+ if(!profil || profil.role!=="admin")return;
+ const pesanEl=document.getElementById("pesanPenempatan");
+ const pilihan=DAFTAR_LEMBAGA.filter((l,j)=>document.getElementById(`tempat-${id}-${j}`)?.checked).map(institution=>({teacher_id:id,institution}));
+ pesanEl.textContent="Menyimpan penempatan guru...";
+ const {error:errorHapus}=await db.from("teacher_institutions").delete().eq("teacher_id",id);
+ if(errorHapus){pesanEl.textContent="Gagal memperbarui penempatan: "+errorHapus.message;return;}
+ if(pilihan.length){
+  const {error}=await db.from("teacher_institutions").insert(pilihan);
+  if(error){pesanEl.textContent="Gagal menyimpan penempatan: "+error.message;return;}
+ }
+ const {data,error}=await db.from("teacher_institutions").select("teacher_id,institution");
+ if(error){pesanEl.textContent="Penempatan tersimpan, tetapi gagal memuat ulang: "+error.message;return;}
+ penempatanGuru=data||[];
+ tampilPenempatanGuru();
+ buatRekapBulanan();
+ const guru=daftarGuru.find(g=>g.id===id);
+ pesanEl.textContent="Penempatan "+(guru?.full_name||"guru")+" berhasil disimpan.";
 }
 
 function tampilKelolaGuru(){
