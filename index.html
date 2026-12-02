@@ -247,7 +247,14 @@ footer{text-align:center;padding:20px;color:#64748b}
 </div>
 <p id="pesanKelolaGuru"></p>
 </div>
-
+<div id="notifikasiLiburGuru"
+style="display:none;background:#fef3c7;
+color:#92400e;padding:15px;
+border-radius:10px;margin-bottom:15px">
+<h3>📅 INFORMASI HARI LIBUR</h3>
+<strong id="namaLiburGuru"></strong>
+<p id="keteranganLiburGuru"></p>
+</div>
 <div id="formGuru" class="panel hidden">
 <h3>📝 Form Absensi Guru</h3>
 <p id="namaGuru"></p>
@@ -625,6 +632,22 @@ async function hapusHariLibur(id){
 }
 
 function isHariLibur(tanggal){
+ function tampilNotifikasiLiburGuru(){
+  const box=document.getElementById("notifikasiLiburGuru");
+  const hari=daftarHariLibur.find(x=>x.holiday_date===tanggalHariIni());
+
+  if(!box)return;
+
+  if(!hari){
+    box.style.display="none";
+    return;
+  }
+
+  box.style.display="block";
+  document.getElementById("namaLiburGuru").textContent=hari.holiday_name;
+  document.getElementById("keteranganLiburGuru").textContent=
+    hari.description||"Hari ini ditetapkan sebagai hari libur.";
+}
  return daftarHariLibur.some(x=>x.holiday_date===tanggal);
 }
 function tampil(){
@@ -1063,6 +1086,10 @@ async function simpanNamaGuru(id){
  if(error){pesanEl.textContent="Gagal mengubah nama: "+error.message;return;}
  pesanEl.textContent="Nama guru berhasil diperbarui.";
  await muatData();
+ if(profil.role==="guru"){
+  await muatHariLibur();
+  tampilNotifikasiLiburGuru();
+}
 }
 
 async function ubahStatusGuru(id,statusBaru){
