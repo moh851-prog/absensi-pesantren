@@ -87,6 +87,23 @@ footer{text-align:center;padding:20px;color:#64748b}
 <div class="card"><div>Izin / Sakit</div><h2 id="izin">0</h2></div>
 </div>
 
+<div id="kepalaPanel" class="panel hidden">
+ <h3 id="judulKepala">Dashboard Kepala Lembaga</h3>
+ <p id="infoKepala">Data hanya untuk lembaga yang dikelola.</p>
+ <div class="cards">
+  <div class="card"><div>Guru Ditugaskan</div><h2 id="kepalaJumlahGuru">0</h2></div>
+  <div class="card"><div>Sudah Absen Hari Ini</div><h2 id="kepalaSudah">0</h2></div>
+  <div class="card"><div>Belum Absen Hari Ini</div><h2 id="kepalaBelum">0</h2></div>
+ </div>
+ <div class="cards">
+  <div class="card"><div>Hadir</div><h2 id="kepalaHadir">0</h2></div>
+  <div class="card"><div>Izin</div><h2 id="kepalaIzin">0</h2></div>
+  <div class="card"><div>Sakit</div><h2 id="kepalaSakit">0</h2></div>
+ </div>
+ <h3>Daftar Guru Lembaga</h3>
+ <div class="table-wrap"><table><thead><tr><th>No</th><th>Nama Guru</th><th>Status Hari Ini</th><th>Jam Masuk</th><th>Jam Pulang</th></tr></thead><tbody id="tabelGuruKepala"></tbody></table></div>
+ <p id="pesanKepala"></p>
+</div>
 <div id="adminPanel" class="panel hidden">
  <div class="panel">
 <h3>📅 Pengaturan Kalender Akademik</h3>
@@ -428,11 +445,17 @@ async function mulaiAplikasi(){
   return;
  }
  profil=data;
+ if(profil.role==="kepala"){
+  const {data:hi,error:eh}=await db.from("head_institutions").select("institution").eq("teacher_id",pengguna.id).maybeSingle();
+  if(eh || !hi){pesan("Gagal membaca lembaga Kepala: "+(eh?.message||"Penempatan belum tersedia"));return;}
+  window.lembagaKepalaAktif=hi.institution;
+ }
  document.getElementById("loginPanel").classList.add("hidden");
  document.getElementById("appPanel").classList.remove("hidden");
  document.getElementById("identitas").textContent="Login: "+profil.full_name+" ("+profil.role+")";
  document.getElementById("formGuru").classList.toggle("hidden",profil.role!=="guru");
  document.getElementById("adminPanel").classList.toggle("hidden",profil.role!=="admin");
+ document.getElementById("kepalaPanel").classList.toggle("hidden",profil.role!=="kepala");
  document.getElementById("riwayatGuruPanel").classList.toggle("hidden",profil.role!=="guru");
  document.getElementById("namaGuru").textContent="Nama: "+profil.full_name;
  if(profil.role==="admin"){
@@ -465,6 +488,29 @@ async function logout(){
  pesan("Anda sudah keluar.");
 }
 
+async function tampilDashboardKepala(){
+ if(!profil || profil.role!=="kepala")return;
+ const {data:penempatan,error:errTempat}=await db.from("teacher_institutions").select("teacher_id,institution").eq("institution",window.lembagaKepalaAktif);
+ if(errTempat){document.getElementById("pesanKepala").textContent="Gagal mengambil penempatan guru: "+errTempat.message;return;}
+ const ids=[...new Set((penempatan||[]).map(x=>x.teacher_id))];
+ const guru=daftarGuru.filter(g=>g.role==="guru" && g.is_active && ids.includes(g.id));
+ const hariIni=records.filter(r=>r.tanggal===tanggalHariIni() && r.institution===window.lembagaKepalaAktif && ids.includes(r.teacher_id));
+ const sudah=new Set(hariIni.map(r=>r.teacher_id));
+ document.getElementById("judulKepala").textContent="Dashboard Kepala "+window.lembagaKepalaAktif;
+ document.getElementById("infoKepala").textContent="Menampilkan data khusus lembaga "+window.lembagaKepalaAktif+".";
+ document.getElementById("kepalaJumlahGuru").textContent=guru.length;
+ document.getElementById("kepalaSudah").textContent=sudah.size;
+ document.getElementById("kepalaBelum").textContent=Math.max(0,guru.length-sudah.size);
+ document.getElementById("kepalaHadir").textContent=hariIni.filter(r=>r.status==="hadir").length;
+ document.getElementById("kepalaIzin").textContent=hariIni.filter(r=>r.status==="izin").length;
+ document.getElementById("kepalaSakit").textContent=hariIni.filter(r=>r.status==="sakit").length;
+ document.getElementById("tabelGuruKepala").innerHTML=guru.map((g,i)=>{
+  const a=hariIni.find(r=>r.teacher_id===g.id);
+  return `<tr><td>${i+1}</td><td>${aman(g.full_name)}</td><td>${a?aman(a.status.toUpperCase()):"BELUM ABSEN"}</td><td>${a?aman(a.masuk):"-"}</td><td>${a?aman(a.pulang):"-"}</td></tr>`;
+ }).join("") || '<tr><td colspan="5">Belum ada guru yang ditempatkan pada lembaga ini.</td></tr>';
+ document.getElementById("pesanKepala").textContent="Data diperbarui sesuai penempatan lembaga.";
+}
+
 async function muatData(){
  const {data:teachers,error:e1}=await db.from("teachers").select("id,full_name,role,is_active");
  if(e1){alert("Gagal mengambil data guru: "+e1.message);return;}
@@ -490,6 +536,7 @@ async function muatData(){
   institution:x.institution||"-"
  }));
  tampil();
+ if(profil && profil.role==="kepala"){await tampilDashboardKepala();}
  if(profil && profil.role==="admin"){
   await muatHariLibur();
   buatDashboard();
