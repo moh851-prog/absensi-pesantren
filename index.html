@@ -382,6 +382,12 @@ async function mulaiAplikasi(){
   await muatPenempatanUntukGuru();
  }
  await muatData();
+ await muatData();
+
+ if(profil.role==="guru"){
+  await muatHariLibur();
+  tampilNotifikasiLiburGuru();
+ }
 }
 
 async function logout(){
