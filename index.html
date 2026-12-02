@@ -1,0 +1,189 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Absensi Pesantren Darul Ulum</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#1e293b}
+header{background:#123c32;color:white;padding:25px 20px;text-align:center}
+header h1{margin:8px 0;font-size:25px}
+header p{margin:5px;color:#d1fae5}
+.container{max-width:1050px;margin:25px auto;padding:0 16px}
+.clock{background:white;padding:20px;border-radius:12px;text-align:center;margin-bottom:20px}
+#jam{font-size:30px;font-weight:bold;color:#166534}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-bottom:20px}
+.card{background:white;padding:20px;border-radius:12px;text-align:center}
+.card h2{font-size:30px;color:#166534;margin:8px}
+.panel{background:white;padding:22px;border-radius:12px;margin-bottom:20px}
+h3{margin-top:0;color:#14532d}
+label{display:block;margin:13px 0 7px;font-weight:bold}
+input,select{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:7px;font-size:15px}
+button{border:0;padding:12px 18px;border-radius:7px;cursor:pointer;font-weight:bold;margin:5px 3px}
+.primary{background:#166534;color:white}
+.secondary{background:#2563eb;color:white}
+.export{background:#0f766e;color:white}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{padding:12px;border-bottom:1px solid #e2e8f0;text-align:left;font-size:14px}
+th{background:#ecfdf5;color:#14532d}
+.table-wrap{overflow-x:auto}
+footer{text-align:center;padding:20px;color:#64748b}
+@media(max-width:600px){.cards{grid-template-columns:1fr}.panel{padding:15px}}
+</style>
+</head>
+<body>
+<header>
+<div style="font-size:35px">🏫</div>
+<h1>ABSENSI DIGITAL PESANTREN</h1>
+<p>DARUL ULUM SUMBER KUNING</p>
+<p>Sistem Kehadiran Guru dan Tenaga Pendidik</p>
+</header>
+
+<div class="container">
+<div class="clock">
+<div id="tanggal"></div>
+<div id="jam">00:00:00</div>
+<div>Waktu Indonesia Barat (WIB)</div>
+</div>
+
+<div class="cards">
+<div class="card"><div>Jumlah Absensi</div><h2 id="total">0</h2></div>
+<div class="card"><div>Hadir Hari Ini</div><h2 id="hadir">0</h2></div>
+<div class="card"><div>Izin / Sakit</div><h2 id="izin">0</h2></div>
+</div>
+
+<div class="panel">
+<h3>📝 Form Absensi Guru</h3>
+<label>Nama Guru / Tenaga Pendidik</label>
+<input id="nama" placeholder="Masukkan nama lengkap">
+
+<label>Keterangan Kehadiran</label>
+<select id="status">
+<option value="Hadir">Hadir</option>
+<option value="Izin">Izin</option>
+<option value="Sakit">Sakit</option>
+</select>
+
+<div style="margin-top:15px">
+<button class="primary" onclick="absen('Masuk')">ABSENSI MASUK</button>
+<button class="secondary" onclick="absen('Pulang')">ABSENSI PULANG</button>
+</div>
+</div>
+
+<div class="panel">
+<h3>📊 Rekapitulasi Kehadiran</h3>
+<button class="export" onclick="unduh()">⬇ Unduh Laporan CSV</button>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>No</th><th>Nama</th><th>Tanggal</th>
+<th>Jam Masuk</th><th>Jam Pulang</th><th>Status</th>
+</tr>
+</thead>
+<tbody id="data"></tbody>
+</table>
+</div>
+</div>
+</div>
+
+<footer>
+Pesantren Darul Ulum Sumber Kuning<br>
+Sistem Absensi Digital
+</footer>
+
+<script>
+let records=JSON.parse(localStorage.getItem("absensiDU")||"[]");
+
+function waktu(){
+const now=new Date();
+document.getElementById("jam").textContent=
+now.toLocaleTimeString("id-ID",{hour12:false});
+document.getElementById("tanggal").textContent=
+now.toLocaleDateString("id-ID",{
+weekday:"long",day:"numeric",month:"long",year:"numeric"
+});
+}
+setInterval(waktu,1000);
+waktu();
+
+function simpan(){
+localStorage.setItem("absensiDU",JSON.stringify(records));
+tampil();
+}
+
+function absen(jenis){
+const nama=document.getElementById("nama").value.trim();
+const status=document.getElementById("status").value;
+
+if(!nama){alert("Silakan isi nama terlebih dahulu");return;}
+
+const now=new Date();
+const tanggal=now.toLocaleDateString("id-ID");
+const jam=now.toLocaleTimeString("id-ID",{hour12:false});
+
+let item=records.find(x=>x.nama.toLowerCase()===nama.toLowerCase() && x.tanggal===tanggal);
+
+if(status!=="Hadir"){
+if(jenis!=="Masuk"){alert("Izin atau sakit dicatat melalui absensi masuk.");return;}
+if(item){alert("Absensi hari ini sudah tercatat.");return;}
+records.push({nama,tanggal,masuk:"-",pulang:"-",status});
+}else{
+if(!item){
+if(jenis==="Pulang"){alert("Silakan lakukan absensi masuk terlebih dahulu.");return;}
+item={nama,tanggal,masuk:jam,pulang:"-",status:"Hadir"};
+records.push(item);
+}else if(jenis==="Masuk"){
+if(item.masuk!=="-"){alert("Absensi masuk sudah tercatat.");return;}
+item.masuk=jam;
+}else{
+if(item.status!=="Hadir"){alert("Data sudah tercatat sebagai izin atau sakit.");return;}
+if(item.masuk==="-"){alert("Belum melakukan absensi masuk.");return;}
+if(item.pulang!=="-"){alert("Absensi pulang sudah tercatat.");return;}
+item.pulang=jam;
+}
+}
+simpan();
+alert("Absensi "+jenis+" berhasil dicatat.");
+document.getElementById("nama").value="";
+}
+
+function tampil(){
+const today=new Date().toLocaleDateString("id-ID");
+const harian=records.filter(x=>x.tanggal===today);
+document.getElementById("total").textContent=records.length;
+document.getElementById("hadir").textContent=harian.filter(x=>x.status==="Hadir").length;
+document.getElementById("izin").textContent=harian.filter(x=>x.status!=="Hadir").length;
+
+document.getElementById("data").innerHTML=records.map((x,i)=>`
+<tr>
+<td>${i+1}</td>
+<td>${aman(x.nama)}</td>
+<td>${x.tanggal}</td>
+<td>${x.masuk}</td>
+<td>${x.pulang}</td>
+<td>${x.status}</td>
+</tr>`).join("");
+}
+function aman(s){
+return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function unduh(){
+if(!records.length){alert("Belum ada data absensi");return;}
+const rows=[["Nama","Tanggal","Masuk","Pulang","Status"],
+...records.map(x=>[x.nama,x.tanggal,x.masuk,x.pulang,x.status])];
+const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");
+const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
+const a=document.createElement("a");
+a.href=URL.createObjectURL(blob);
+a.download="laporan-absensi-pesantren.csv";
+a.click();
+URL.revokeObjectURL(a.href);
+}
+tampil();
+</script>
+</body>
+</html>
