@@ -316,6 +316,7 @@ let dataRekapBulanan = [];
 let dataRekapSemester = [];
 let penempatanGuru = [];
  let daftarHariLibur = [];
+ let idHariLiburEdit = null;
 const DAFTAR_LEMBAGA = ["PAUD","MI","SMP","Madrasah Diniyah","TPQ"];
 
 function tanggalHariIni(){
@@ -527,7 +528,10 @@ function tampilHariLibur(){
  <td>${aman(h.holiday_date)}</td>
  <td>${aman(h.holiday_name)}</td>
  <td>${aman(h.description||"-")}</td>
- <td><button class="danger" onclick="hapusHariLibur('${h.id}')">HAPUS</button></td>
+<td>
+ <button class="primary" onclick="editHariLibur('${h.id}')">EDIT</button>
+ <button class="danger" onclick="hapusHariLibur('${h.id}')">HAPUS</button>
+</td>
  </tr>
  `).join("");
 
@@ -535,7 +539,20 @@ function tampilHariLibur(){
   tbody.innerHTML='<tr><td colspan="5">Belum ada tanggal libur.</td></tr>';
  }
 }
+function editHariLibur(id){
+ const h=daftarHariLibur.find(x=>x.id===id);
+ if(!h)return;
 
+ idHariLiburEdit=id;
+
+ document.getElementById("tanggalLibur").value=h.holiday_date;
+ document.getElementById("namaLibur").value=h.holiday_name;
+ document.getElementById("keteranganLibur").value=h.description||"";
+
+ document.getElementById("pesanKalender").textContent=
+ "Mode edit: Silakan ubah data hari libur, lalu simpan.";
+ document.querySelector("#adminPanel button[onclick='simpanHariLibur()']").textContent="SIMPAN PERUBAHAN";
+}
 async function simpanHariLibur(){
  if(!profil||profil.role!=="admin")return;
 
@@ -551,11 +568,25 @@ async function simpanHariLibur(){
 
  pesanEl.textContent="Menyimpan tanggal libur...";
 
- const {error}=await db.from("academic_holidays").insert({
+let hasil;
+
+if(idHariLiburEdit){
+ hasil=await db.from("academic_holidays")
+ .update({
+  holiday_date:tanggal,
+  holiday_name:nama,
+  description:keterangan||null
+ })
+ .eq("id",idHariLiburEdit);
+}else{
+ hasil=await db.from("academic_holidays").insert({
   holiday_date:tanggal,
   holiday_name:nama,
   description:keterangan||null
  });
+}
+
+const {error}=hasil;
 
  if(error){
   pesanEl.textContent="Gagal menyimpan: "+error.message;
@@ -565,6 +596,8 @@ async function simpanHariLibur(){
  document.getElementById("tanggalLibur").value="";
  document.getElementById("namaLibur").value="";
  document.getElementById("keteranganLibur").value="";
+ idHariLiburEdit=null;
+document.querySelector("#adminPanel button[onclick='simpanHariLibur()']").textContent="SIMPAN TANGGAL LIBUR";
  pesanEl.textContent="Tanggal libur berhasil disimpan.";
 
  await muatHariLibur();
