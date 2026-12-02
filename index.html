@@ -113,6 +113,27 @@ footer{text-align:center;padding:20px;color:#64748b}
 <p id="pesanRekapBulanan"></p>
 
 <hr style="border:0;border-top:1px solid #e2e8f0;margin:22px 0">
+<h3>📚 Rekap Absensi Semester</h3>
+<p>Semester 1: Juli–Desember. Semester 2: Januari–Juni. Hari Jumat tidak dihitung sebagai hari kerja. Rekap setiap lembaga ditampilkan terpisah.</p>
+<div class="cards">
+<div class="card"><div>Lembaga</div><select id="lembagaSemester" onchange="buatRekapSemester()">
+<option value="PAUD">PAUD</option><option value="MI">MI</option><option value="SMP">SMP</option><option value="Madrasah Diniyah">Madrasah Diniyah</option><option value="TPQ">TPQ</option>
+</select></div>
+<div class="card"><div>Tahun Ajaran</div><select id="tahunAjaranSemester" onchange="buatRekapSemester()"></select></div>
+<div class="card"><div>Semester</div><select id="pilihSemester" onchange="buatRekapSemester()"><option value="1">Semester 1 (Juli–Desember)</option><option value="2">Semester 2 (Januari–Juni)</option></select></div>
+<div class="card"><div>Total Hari Kerja</div><h2 id="totalHariKerjaSemester">0</h2></div>
+</div>
+<button class="export" onclick="unduhRekapSemester()">⬇ Unduh Rekap Semester CSV</button>
+<button class="primary" onclick="cetakRekapSemesterPDF()">🖨 Cetak Laporan Semester PDF</button>
+<div class="table-wrap">
+<table>
+<thead><tr><th>No</th><th>Nama Guru</th><th>Hari Kerja</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Tidak Hadir</th></tr></thead>
+<tbody id="tabelRekapSemester"></tbody>
+</table>
+</div>
+<p id="pesanRekapSemester"></p>
+
+<hr style="border:0;border-top:1px solid #e2e8f0;margin:22px 0">
 <h3>➕ Tambah Akun Guru</h3>
 <p>Admin dapat membuat akun login guru langsung dari halaman ini.</p>
 <label>Nama Lengkap Guru</label>
@@ -212,6 +233,7 @@ let profil = null;
 let records = [];
 let daftarGuru = [];
 let dataRekapBulanan = [];
+let dataRekapSemester = [];
 let penempatanGuru = [];
 const DAFTAR_LEMBAGA = ["PAUD","MI","SMP","Madrasah Diniyah","TPQ"];
 
@@ -299,7 +321,7 @@ async function muatData(){
   institution:x.institution||"-"
  }));
  tampil();
- if(profil && profil.role==="admin") buatRekapBulanan();
+ if(profil && profil.role==="admin"){ buatRekapBulanan(); buatRekapSemester(); }
  if(profil && profil.role==="guru") tampilRiwayatGuru();
 }
 
@@ -432,6 +454,13 @@ function siapkanPilihanRiwayat(){
  }
  bulan.value=String(sekarang.getMonth()+1).padStart(2,"0");
  tahun.value=String(sekarang.getFullYear());
+ const tahunAjaran=document.getElementById("tahunAjaranSemester");
+ const tahunMulai=sekarang.getMonth()>=6?sekarang.getFullYear():sekarang.getFullYear()-1;
+ for(let y=sekarang.getFullYear()-2;y<=sekarang.getFullYear()+1;y++){
+  const o=document.createElement("option");o.value=String(y);o.textContent=`${y}/${y+1}`;tahunAjaran.appendChild(o);
+ }
+ tahunAjaran.value=String(tahunMulai);
+ document.getElementById("pilihSemester").value=sekarang.getMonth()>=6?"1":"2";
 }
 
 function tampilRiwayatGuru(){
@@ -467,6 +496,13 @@ function siapkanPilihanRekap(){
  }
  bulan.value=String(sekarang.getMonth()+1).padStart(2,"0");
  tahun.value=String(sekarang.getFullYear());
+ const tahunAjaran=document.getElementById("tahunAjaranSemester");
+ const tahunMulai=sekarang.getMonth()>=6?sekarang.getFullYear():sekarang.getFullYear()-1;
+ for(let y=sekarang.getFullYear()-2;y<=sekarang.getFullYear()+1;y++){
+  const o=document.createElement("option");o.value=String(y);o.textContent=`${y}/${y+1}`;tahunAjaran.appendChild(o);
+ }
+ tahunAjaran.value=String(tahunMulai);
+ document.getElementById("pilihSemester").value=sekarang.getMonth()>=6?"1":"2";
 }
 
 function buatRekapBulanan(){
@@ -505,6 +541,65 @@ function buatRekapBulanan(){
  <tr><td>${i+1}</td><td>${aman(r.nama)}</td><td>${r.hariKerja}</td><td>${r.hadir}</td><td>${r.izin}</td><td>${r.sakit}</td><td>${r.tidakHadir}</td></tr>`).join("");
  if(!dataRekapBulanan.length) document.getElementById("tabelRekapBulanan").innerHTML='<tr><td colspan="7">Belum ada guru yang ditugaskan di lembaga ini. Silakan atur pada bagian Penempatan Guru.</td></tr>';
  document.getElementById("pesanRekapBulanan").textContent=`Lembaga ${lembaga} — ${namaBulanIndonesia(Number(bulan))} ${tahun}. Hari Jumat libur.`;
+}
+
+function buatRekapSemester(){
+ if(!profil || profil.role!=="admin") return;
+ const lembaga=document.getElementById("lembagaSemester").value;
+ const tahunMulai=Number(document.getElementById("tahunAjaranSemester").value);
+ const semester=document.getElementById("pilihSemester").value;
+ if(!tahunMulai || !semester) return;
+ const awal=semester==="1"?`${tahunMulai}-07-01`:`${tahunMulai+1}-01-01`;
+ const akhir=semester==="1"?`${tahunMulai}-12-31`:`${tahunMulai+1}-06-30`;
+ const today=tanggalHariIni();
+ const batas=awal>today?null:(akhir>today?today:akhir);
+ let hariKerja=0;
+ if(batas){
+  const d=new Date(awal+"T12:00:00");
+  const last=new Date(batas+"T12:00:00");
+  while(d<=last){if(d.getDay()!==5)hariKerja++;d.setDate(d.getDate()+1);}
+ }
+ document.getElementById("totalHariKerjaSemester").textContent=hariKerja;
+ const guru=daftarGuru.filter(g=>g.role==="guru" && g.is_active && penempatanGuru.some(p=>p.teacher_id===g.id && p.institution===lembaga))
+  .sort((a,b)=>a.full_name.localeCompare(b.full_name,"id"));
+ dataRekapSemester=guru.map(g=>{
+  const abs=batas?records.filter(r=>r.teacher_id===g.id && r.institution===lembaga && r.tanggal>=awal && r.tanggal<=batas):[];
+  const hadir=abs.filter(r=>r.status==="hadir").length;
+  const izin=abs.filter(r=>r.status==="izin").length;
+  const sakit=abs.filter(r=>r.status==="sakit").length;
+  return {nama:g.full_name,hariKerja,hadir,izin,sakit,tidakHadir:Math.max(0,hariKerja-hadir-izin-sakit)};
+ });
+ document.getElementById("tabelRekapSemester").innerHTML=dataRekapSemester.map((r,i)=>`<tr><td>${i+1}</td><td>${aman(r.nama)}</td><td>${r.hariKerja}</td><td>${r.hadir}</td><td>${r.izin}</td><td>${r.sakit}</td><td>${r.tidakHadir}</td></tr>`).join("");
+ if(!dataRekapSemester.length)document.getElementById("tabelRekapSemester").innerHTML='<tr><td colspan="7">Belum ada guru yang ditugaskan di lembaga ini.</td></tr>';
+ const label=semester==="1"?"Semester 1 (Juli–Desember)":"Semester 2 (Januari–Juni)";
+ document.getElementById("pesanRekapSemester").textContent=`Lembaga ${lembaga} — ${label} Tahun Ajaran ${tahunMulai}/${tahunMulai+1}.`+(batas?"":" Periode belum dimulai.");
+}
+
+function unduhRekapSemester(){
+ if(!dataRekapSemester.length){alert("Tidak ada data rekap untuk diunduh.");return;}
+ const lembaga=document.getElementById("lembagaSemester").value;
+ const tahun=document.getElementById("tahunAjaranSemester").value;
+ const semester=document.getElementById("pilihSemester").value;
+ const rows=[["Lembaga","Tahun Ajaran","Semester","Nama Guru","Hari Kerja","Hadir","Izin","Sakit","Tidak Hadir"],...dataRekapSemester.map(r=>[lembaga,`${tahun}/${Number(tahun)+1}`,semester,r.nama,r.hariKerja,r.hadir,r.izin,r.sakit,r.tidakHadir])];
+ const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");
+ const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`rekap-semester-${lembaga}-${tahun}-${semester}.csv`;a.click();URL.revokeObjectURL(a.href);
+}
+
+function cetakRekapSemesterPDF(){
+ if(!dataRekapSemester.length){alert("Tidak ada data rekap untuk dicetak.");return;}
+ const lembaga=document.getElementById("lembagaSemester").value;
+ const tahun=document.getElementById("tahunAjaranSemester").value;
+ const semester=document.getElementById("pilihSemester").value;
+ const label=semester==="1"?"SEMESTER 1 (JULI–DESEMBER)":"SEMESTER 2 (JANUARI–JUNI)";
+ const hariKerja=document.getElementById("totalHariKerjaSemester").textContent;
+ const tanggalCetak=new Date().toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});
+ const baris=dataRekapSemester.map((r,i)=>`<tr><td>${i+1}</td><td>${aman(r.nama)}</td><td>${r.hariKerja}</td><td>${r.hadir}</td><td>${r.izin}</td><td>${r.sakit}</td><td>${r.tidakHadir}</td></tr>`).join("");
+ const jendela=window.open("","_blank");
+ if(!jendela){alert("Jendela cetak diblokir browser. Izinkan pop-up untuk website ini, lalu coba lagi.");return;}
+ jendela.document.open();
+ jendela.document.write(`<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Rekap Semester ${lembaga}</title><style>@page{size:A4 landscape;margin:18mm}body{font-family:Arial,sans-serif;color:#111;margin:0}.kop{text-align:center;border-bottom:3px double #111;padding-bottom:12px;margin-bottom:20px}.kop h1{font-size:20px;margin:0 0 5px}.kop h2{font-size:16px;margin:0 0 5px}.kop p{font-size:12px;margin:3px}h3{text-align:center;margin:18px 0 5px;font-size:16px}.periode{text-align:center;margin:0 0 18px;font-size:13px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #333;padding:8px;text-align:center}th{background:#e8eee9}td:nth-child(2){text-align:left}.ttd{width:260px;margin:35px 30px 0 auto;text-align:center;font-size:12px;line-height:1.5}.ruang{height:65px}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body><div class="kop"><h1>PESANTREN DARUL ULUM SUMBER KUNING</h1><h2>LAPORAN KEHADIRAN GURU DAN TENAGA PENDIDIK</h2><p>Rekapitulasi Absensi Semester</p></div><h3>REKAP ABSENSI ${lembaga.toUpperCase()} — ${label} TAHUN AJARAN ${tahun}/${Number(tahun)+1}</h3><p class="periode">Jumlah hari kerja: ${hariKerja} hari | Jadwal Sabtu–Kamis, Jumat libur</p><table><thead><tr><th>No</th><th>Nama Guru</th><th>Hari Kerja</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Tidak Hadir</th></tr></thead><tbody>${baris}</tbody></table><div class="ttd">Sumber Kuning, ${tanggalCetak}<br>Kepala Pesantren<div class="ruang"></div><strong>(........................................)</strong></div><script>window.onload=function(){window.focus();window.print();};<\/script></body></html>`);
+ jendela.document.close();
 }
 
 function namaBulanIndonesia(n){
