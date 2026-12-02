@@ -43,6 +43,10 @@ th{background:#ecfdf5;color:#14532d}
 .stat-kecil{font-size:13px;color:#64748b;margin-top:5px}
 .batang-latar{height:10px;background:#e2e8f0;border-radius:20px;overflow:hidden;min-width:90px}
 .batang-isi{height:100%;background:#15803d;border-radius:20px}
+.pengingat{background:#eff6ff;border:1px solid #bfdbfe;padding:14px;border-radius:9px;margin:12px 0}
+.pengingat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pengingat-status{font-weight:bold;margin:10px 0 0;color:#1e40af}
+@media(max-width:600px){.pengingat-grid{grid-template-columns:1fr}}
 @media(max-width:600px){.dashboard-filter{grid-template-columns:1fr}}
 .ringkasan-riwayat div{background:#ecfdf5;padding:12px;border-radius:8px;text-align:center}
 @media(max-width:600px){.ringkasan-riwayat{grid-template-columns:1fr}}
@@ -259,10 +263,21 @@ border-radius:10px;margin-bottom:15px">
 <h3>📝 Form Absensi Guru</h3>
 <p id="namaGuru"></p>
 <label>Lembaga Tempat Bertugas</label>
-<select id="institution" required>
+<select id="institution" required onchange="perbaruiPengingatGuru()">
 <option value="">Memuat penempatan...</option>
 </select>
 <p id="infoPenempatanGuru" style="font-size:14px;color:#b45309"></p>
+<div class="pengingat">
+ <h3>⏰ Pengingat Absensi Guru</h3>
+ <p>Atur waktu pengingat masuk dan pulang. Pengingat berjalan selama aplikasi terbuka dan tidak muncul pada hari Jumat atau tanggal libur.</p>
+ <div class="pengingat-grid">
+  <div><label for="waktuPengingatMasuk">Pengingat absensi masuk</label><input id="waktuPengingatMasuk" type="time" value="07:00"></div>
+  <div><label for="waktuPengingatPulang">Pengingat absensi pulang</label><input id="waktuPengingatPulang" type="time" value="13:00"></div>
+ </div>
+ <button class="secondary" type="button" onclick="simpanPengaturanPengingatGuru()">SIMPAN WAKTU</button>
+ <button class="export" type="button" onclick="aktifkanNotifikasiGuru()">AKTIFKAN NOTIFIKASI BROWSER</button>
+ <p id="statusPengingatGuru" class="pengingat-status" aria-live="polite">Pengingat akan memeriksa status absensi secara berkala.</p>
+</div>
 <label>Keterangan Kehadiran</label>
 <select id="status">
 <option value="hadir">Hadir</option>
@@ -326,18 +341,29 @@ let penempatanGuru = [];
  let idHariLiburEdit = null;
 const DAFTAR_LEMBAGA = ["PAUD","MI","SMP","Madrasah Diniyah","TPQ"];
 
-function tanggalHariIni(){
- const d=new Date();
- return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+function bagianWaktuWIB(){
+ const parts=new Intl.DateTimeFormat("en-CA",{
+  timeZone:"Asia/Jakarta",year:"numeric",month:"2-digit",day:"2-digit",
+  hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"
+ }).formatToParts(new Date());
+ return Object.fromEntries(parts.filter(p=>p.type!=="literal").map(p=>[p.type,p.value]));
 }
-function jamSekarang(){return new Date().toTimeString().slice(0,8);}
+function tanggalHariIni(){
+ const p=bagianWaktuWIB();
+ return `${p.year}-${p.month}-${p.day}`;
+}
+function jamSekarang(){
+ const p=bagianWaktuWIB();
+ return `${p.hour}:${p.minute}:${p.second}`;
+}
 function waktu(){
  const now=new Date();
- document.getElementById("jam").textContent=now.toLocaleTimeString("id-ID",{hour12:false});
- document.getElementById("tanggal").textContent=now.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+ document.getElementById("jam").textContent=now.toLocaleTimeString("id-ID",{timeZone:"Asia/Jakarta",hour12:false});
+ document.getElementById("tanggal").textContent=now.toLocaleDateString("id-ID",{timeZone:"Asia/Jakarta",weekday:"long",day:"numeric",month:"long",year:"numeric"});
 }
 setInterval(waktu,1000);
 waktu();
+mulaiPemeriksaanPengingatGuru();
 
 function pesan(teks){document.getElementById("pesan").textContent=teks;}
 
@@ -347,13 +373,16 @@ async function login(){
  const password=document.getElementById("password").value;
  if(!email||!password){pesan("Email dan password harus diisi.");return;}
  pesan("Sedang masuk...");
- const {data,error}=await db.auth.signInWithPassword({email,password});
- if(error){pesan("Login gagal: "+error.message);return;}
- pengguna=data.user;
- await mulaiAplikasi();
+ try{
+  const {data,error}=await db.auth.signInWithPassword({email,password});
+  if(error)throw error;
+  pengguna=data.user;
+  await mulaiAplikasi();
+ }catch(e){pesan("Login gagal: "+(e.message||"Terjadi kesalahan koneksi."));}
 }
 
 async function mulaiAplikasi(){
+ if(!db || !pengguna){pesan("Sesi belum siap. Silakan login kembali.");return;}
  const {data,error}=await db.from("teachers").select("id,full_name,role,is_active").eq("id",pengguna.id).single();
  if(error||!data){
   pesan("Kesalahan: "+(error?.message || "Profil tidak ditemukan"));
@@ -383,16 +412,17 @@ async function mulaiAplikasi(){
   await muatPenempatanUntukGuru();
  }
  await muatData();
- await muatData();
 
  if(profil.role==="guru"){
   await muatHariLibur();
   tampilNotifikasiLiburGuru();
+  muatPengaturanPengingatGuru();
+  perbaruiPengingatGuru();
  }
 }
 
 async function logout(){
- await db.auth.signOut();
+ if(db){try{await db.auth.signOut();}catch(e){console.error("Gagal mengakhiri sesi:",e);}}
  pengguna=null; profil=null; records=[]; daftarGuru=[];
  document.getElementById("appPanel").classList.add("hidden");
  document.getElementById("loginPanel").classList.remove("hidden");
@@ -428,7 +458,10 @@ async function muatData(){
   buatRekapSemester();
   muatPilihanGuruDetail();
 }
- if(profil && profil.role==="guru") tampilRiwayatGuru();
+ if(profil && profil.role==="guru"){
+  tampilRiwayatGuru();
+  perbaruiPengingatGuru();
+ }
 }
 
 async function muatPenempatanUntukGuru(){
@@ -650,6 +683,8 @@ function tampilNotifikasiLiburGuru(){
 
  if(!hari){
   box.style.display="none";
+  document.getElementById("namaLiburGuru").textContent="";
+  document.getElementById("keteranganLiburGuru").textContent="";
   return;
  }
 
@@ -659,7 +694,120 @@ function tampilNotifikasiLiburGuru(){
   hari.description||"Hari ini ditetapkan sebagai hari libur.";
 }
 
- function tampil(){
+ const KUNCI_PENGINGAT_GURU="du_absensi_pengingat_guru_v1";
+let pengingatGuruTimer=null;
+
+function ambilPengaturanPengingatGuru(){
+ const dasar={masuk:"07:00",pulang:"13:00"};
+ try{
+  const tersimpan=JSON.parse(localStorage.getItem(KUNCI_PENGINGAT_GURU)||"{}");
+  return {
+   masuk:/^([01]\\d|2[0-3]):[0-5]\\d$/.test(tersimpan.masuk)?tersimpan.masuk:dasar.masuk,
+   pulang:/^([01]\\d|2[0-3]):[0-5]\\d$/.test(tersimpan.pulang)?tersimpan.pulang:dasar.pulang
+  };
+ }catch(_){return dasar;}
+}
+
+function muatPengaturanPengingatGuru(){
+ const pengaturan=ambilPengaturanPengingatGuru();
+ const masuk=document.getElementById("waktuPengingatMasuk");
+ const pulang=document.getElementById("waktuPengingatPulang");
+ if(masuk)masuk.value=pengaturan.masuk;
+ if(pulang)pulang.value=pengaturan.pulang;
+}
+
+function simpanPengaturanPengingatGuru(){
+ if(!profil || profil.role!=="guru")return;
+ const masuk=document.getElementById("waktuPengingatMasuk").value;
+ const pulang=document.getElementById("waktuPengingatPulang").value;
+ const status=document.getElementById("statusPengingatGuru");
+ if(!masuk || !pulang){status.textContent="Isi kedua waktu pengingat terlebih dahulu.";return;}
+ if(masuk>=pulang){status.textContent="Waktu pengingat masuk harus lebih awal daripada pengingat pulang.";return;}
+ try{
+  localStorage.setItem(KUNCI_PENGINGAT_GURU,JSON.stringify({masuk,pulang}));
+  status.textContent="Waktu pengingat berhasil disimpan pada browser/perangkat ini.";
+  perbaruiPengingatGuru();
+ }catch(e){status.textContent="Tidak dapat menyimpan pengaturan browser: "+e.message;}
+}
+
+async function aktifkanNotifikasiGuru(){
+ const status=document.getElementById("statusPengingatGuru");
+ if(!("Notification" in window)){
+  status.textContent="Browser ini tidak mendukung notifikasi desktop. Pengingat tetap tampil di halaman aplikasi.";
+  return;
+ }
+ try{
+  const izin=await Notification.requestPermission();
+  status.textContent=izin==="granted"
+   ?"Notifikasi browser aktif. Pengingat berjalan selama aplikasi terbuka."
+   :"Izin notifikasi tidak diberikan. Pengingat tetap tampil di halaman aplikasi.";
+  perbaruiPengingatGuru();
+ }catch(e){
+  status.textContent="Notifikasi browser tidak dapat diaktifkan: "+e.message;
+ }
+}
+
+function kirimNotifikasiPengingat(judul,isi,kunci){
+ const status=document.getElementById("statusPengingatGuru");
+ status.textContent=isi;
+ try{
+  const sudah=localStorage.getItem(kunci);
+  if(sudah)return;
+  localStorage.setItem(kunci,"1");
+  if("Notification" in window && Notification.permission==="granted"){
+   new Notification(judul,{body:isi,tag:kunci});
+  }
+ }catch(_){}
+}
+
+function perbaruiPengingatGuru(){
+ if(!profil || profil.role!=="guru")return;
+ const status=document.getElementById("statusPengingatGuru");
+ if(!status)return;
+ const institution=document.getElementById("institution").value;
+ if(!institution){
+  status.textContent="Pilih lembaga untuk memeriksa pengingat absensi.";
+  return;
+ }
+ const tanggal=tanggalHariIni();
+ const now=jamSekarang().slice(0,5);
+ const hariWIB=new Date(tanggal+"T12:00:00+07:00").getDay();
+ if(hariWIB===5){
+  status.textContent="Hari Jumat: pengingat absensi tidak aktif.";
+  return;
+ }
+ if(isHariLibur(tanggal)){
+  status.textContent="Hari ini merupakan hari libur. Pengingat absensi dinonaktifkan.";
+  return;
+ }
+ const pengaturan=ambilPengaturanPengingatGuru();
+ const catatan=records.find(r=>r.teacher_id===pengguna.id && r.institution===institution && r.tanggal===tanggal);
+ const dasar=KUNCI_PENGINGAT_GURU+"_"+pengguna.id+"_"+institution+"_"+tanggal+"_";
+ if(!catatan && now>=pengaturan.masuk){
+  kirimNotifikasiPengingat("Pengingat Absensi Masuk","Anda belum melakukan absensi masuk untuk "+institution+".",dasar+"masuk");
+  return;
+ }
+ if(catatan && catatan.status==="hadir" && !catatan.pulang && now>=pengaturan.pulang){
+  kirimNotifikasiPengingat("Pengingat Absensi Pulang","Jangan lupa melakukan absensi pulang untuk "+institution+".",dasar+"pulang");
+  return;
+ }
+ if(catatan && (catatan.status==="izin" || catatan.status==="sakit")){
+  status.textContent="Absensi hari ini sudah tercatat sebagai "+catatan.status+".";
+ }else if(catatan && catatan.pulang){
+  status.textContent="Absensi masuk dan pulang untuk "+institution+" sudah lengkap.";
+ }else if(catatan){
+  status.textContent="Absensi masuk tercatat. Pengingat pulang pada pukul "+pengaturan.pulang+".";
+ }else{
+  status.textContent="Belum waktunya pengingat. Pengingat masuk pukul "+pengaturan.masuk+".";
+ }
+}
+
+function mulaiPemeriksaanPengingatGuru(){
+ if(pengingatGuruTimer)clearInterval(pengingatGuruTimer);
+ pengingatGuruTimer=setInterval(perbaruiPengingatGuru,30000);
+}
+
+function tampil(){
  const today=tanggalHariIni();
  const harian=records.filter(x=>x.tanggal===today);
  document.getElementById("total").textContent=records.length;
@@ -1154,8 +1302,12 @@ function unduh(){
 }
 
 async function periksaSesi(){
- const {data}=await db.auth.getSession();
- if(data.session){pengguna=data.session.user;await mulaiAplikasi();}
+ if(!db){pesan("Layanan koneksi belum termuat. Periksa internet lalu muat ulang halaman.");return;}
+ try{
+  const {data,error}=await db.auth.getSession();
+  if(error)throw error;
+  if(data.session){pengguna=data.session.user;await mulaiAplikasi();}
+ }catch(e){pesan("Sesi tidak dapat diperiksa: "+(e.message||"Periksa koneksi internet."));}
 }
 periksaSesi();
 </script>
