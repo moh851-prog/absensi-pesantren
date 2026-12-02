@@ -339,6 +339,8 @@ let dataRekapSemester = [];
 let penempatanGuru = [];
  let daftarHariLibur = [];
  let idHariLiburEdit = null;
+const KUNCI_PENGINGAT_GURU = "du_absensi_pengingat_guru_v1";
+let pengingatGuruTimer = null;
 const DAFTAR_LEMBAGA = ["PAUD","MI","SMP","Madrasah Diniyah","TPQ"];
 
 function bagianWaktuWIB(){
@@ -363,7 +365,6 @@ function waktu(){
 }
 setInterval(waktu,1000);
 waktu();
-mulaiPemeriksaanPengingatGuru();
 
 function pesan(teks){document.getElementById("pesan").textContent=teks;}
 
@@ -418,10 +419,12 @@ async function mulaiAplikasi(){
   tampilNotifikasiLiburGuru();
   muatPengaturanPengingatGuru();
   perbaruiPengingatGuru();
+  mulaiPemeriksaanPengingatGuru();
  }
 }
 
 async function logout(){
+ if(pengingatGuruTimer){clearInterval(pengingatGuruTimer);pengingatGuruTimer=null;}
  if(db){try{await db.auth.signOut();}catch(e){console.error("Gagal mengakhiri sesi:",e);}}
  pengguna=null; profil=null; records=[]; daftarGuru=[];
  document.getElementById("appPanel").classList.add("hidden");
@@ -694,16 +697,13 @@ function tampilNotifikasiLiburGuru(){
   hari.description||"Hari ini ditetapkan sebagai hari libur.";
 }
 
- const KUNCI_PENGINGAT_GURU="du_absensi_pengingat_guru_v1";
-let pengingatGuruTimer=null;
-
 function ambilPengaturanPengingatGuru(){
  const dasar={masuk:"07:00",pulang:"13:00"};
  try{
   const tersimpan=JSON.parse(localStorage.getItem(KUNCI_PENGINGAT_GURU)||"{}");
   return {
-   masuk:/^([01]\\d|2[0-3]):[0-5]\\d$/.test(tersimpan.masuk)?tersimpan.masuk:dasar.masuk,
-   pulang:/^([01]\\d|2[0-3]):[0-5]\\d$/.test(tersimpan.pulang)?tersimpan.pulang:dasar.pulang
+   masuk:/^([01]\d|2[0-3]):[0-5]\d$/.test(tersimpan.masuk)?tersimpan.masuk:dasar.masuk,
+   pulang:/^([01]\d|2[0-3]):[0-5]\d$/.test(tersimpan.pulang)?tersimpan.pulang:dasar.pulang
   };
  }catch(_){return dasar;}
 }
@@ -787,7 +787,7 @@ function perbaruiPengingatGuru(){
   kirimNotifikasiPengingat("Pengingat Absensi Masuk","Anda belum melakukan absensi masuk untuk "+institution+".",dasar+"masuk");
   return;
  }
- if(catatan && catatan.status==="hadir" && !catatan.pulang && now>=pengaturan.pulang){
+ if(catatan && catatan.status==="hadir" && (!catatan.pulang || catatan.pulang==="-") && now>=pengaturan.pulang){
   kirimNotifikasiPengingat("Pengingat Absensi Pulang","Jangan lupa melakukan absensi pulang untuk "+institution+".",dasar+"pulang");
   return;
  }
