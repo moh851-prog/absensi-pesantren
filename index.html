@@ -52,6 +52,52 @@ th{background:#ecfdf5;color:#14532d}
 @media(max-width:600px){.ringkasan-riwayat{grid-template-columns:1fr}}
 footer{text-align:center;padding:20px;color:#64748b}
 @media(max-width:600px){.cards{grid-template-columns:1fr}.panel{padding:15px}}
+
+/* Penyempurnaan tampilan Android */
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{line-height:1.5}
+button,input,select{font-family:inherit}
+button{min-height:44px;touch-action:manipulation}
+input,select{min-height:46px}
+header{background:linear-gradient(135deg,#123c32,#166534);box-shadow:0 3px 14px rgba(15,23,42,.12)}
+header h1{margin:8px 0;font-size:clamp(19px,4vw,26px);line-height:1.25}
+header p{margin:5px 0}
+.panel,.clock,.card{box-shadow:0 3px 14px rgba(15,23,42,.06);border:1px solid #e8eef0}
+h3{line-height:1.35}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+@media(max-width:700px){
+ body{font-size:15px;background:#f3f6f5}
+ header{padding:18px 14px}
+ header>div{font-size:30px!important}
+ header h1{font-size:20px}
+ header p{font-size:13px}
+ .container{width:100%;margin:14px auto;padding:0 11px}
+ .panel,.clock,.card{padding:14px;border-radius:13px;margin-bottom:12px}
+ .clock{padding:13px}
+ #jam{font-size:29px}
+ .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .card h2{font-size:25px;margin:8px 0}
+ .card h3{font-size:14px}
+ .dashboard-filter,.pengingat-grid,.ringkasan-riwayat{grid-template-columns:1fr;gap:10px}
+ label{font-size:14px;margin:11px 0 6px}
+ input,select{font-size:16px;padding:12px;border-radius:9px}
+ button{font-size:14px;padding:12px 14px;margin:4px 2px;border-radius:9px}
+ .panel button,.clock button{max-width:100%}
+ .table-wrap{margin:0 -3px;border-radius:9px}
+ table{min-width:590px}
+ th,td{padding:10px 9px;font-size:13px}
+ .info,.pengingat{padding:11px;border-radius:10px}
+ .nama-edit{min-width:145px}
+ footer{font-size:12px;padding:16px 10px}
+}
+@media(max-width:380px){
+ .container{padding:0 8px}
+ .panel,.clock,.card{padding:11px}
+ .cards{gap:8px}
+ .card h2{font-size:22px}
+ header h1{font-size:18px}
+}
+
 </style>
 </head>
 <body>
