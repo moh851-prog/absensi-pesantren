@@ -38,6 +38,12 @@ th{background:#ecfdf5;color:#14532d}
 .status-nonaktif{color:#b91c1c;font-weight:bold}
 .nama-edit{min-width:180px;padding:9px}
 .ringkasan-riwayat{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.dashboard-filter{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin:12px 0}
+.dashboard-filter .card{margin:0}
+.stat-kecil{font-size:13px;color:#64748b;margin-top:5px}
+.batang-latar{height:10px;background:#e2e8f0;border-radius:20px;overflow:hidden;min-width:90px}
+.batang-isi{height:100%;background:#15803d;border-radius:20px}
+@media(max-width:600px){.dashboard-filter{grid-template-columns:1fr}}
 .ringkasan-riwayat div{background:#ecfdf5;padding:12px;border-radius:8px;text-align:center}
 @media(max-width:600px){.ringkasan-riwayat{grid-template-columns:1fr}}
 footer{text-align:center;padding:20px;color:#64748b}
@@ -78,6 +84,29 @@ footer{text-align:center;padding:20px;color:#64748b}
 </div>
 
 <div id="adminPanel" class="panel hidden">
+<h3>📊 Dashboard Statistik Kehadiran</h3>
+<p>Pantau kehadiran berdasarkan tanggal dan lembaga. Jika memilih Semua Lembaga, guru yang mengajar di beberapa lembaga dihitung pada setiap penempatannya.</p>
+<div class="dashboard-filter">
+ <div class="card"><label for="tanggalDashboard">Tanggal</label><input id="tanggalDashboard" type="date" onchange="buatDashboard()"></div>
+ <div class="card"><label for="lembagaDashboard">Lembaga</label><select id="lembagaDashboard" onchange="buatDashboard()"><option value="SEMUA">Semua Lembaga</option><option value="PAUD">PAUD</option><option value="MI">MI</option><option value="SMP">SMP</option><option value="Madrasah Diniyah">Madrasah Diniyah</option><option value="TPQ">TPQ</option></select></div>
+</div>
+<div class="cards">
+ <div class="card"><div>Guru Ditugaskan</div><h2 id="dashDitugaskan">0</h2><div class="stat-kecil">Berdasarkan penempatan</div></div>
+ <div class="card"><div>Sudah Mengisi</div><h2 id="dashSudah">0</h2><div class="stat-kecil">Hadir, izin, atau sakit</div></div>
+ <div class="card"><div>Belum Mengisi</div><h2 id="dashBelum">0</h2><div class="stat-kecil">Belum ada catatan</div></div>
+</div>
+<div class="cards">
+ <div class="card"><div>Hadir</div><h2 id="dashHadir">0</h2></div>
+ <div class="card"><div>Izin</div><h2 id="dashIzin">0</h2></div>
+ <div class="card"><div>Sakit</div><h2 id="dashSakit">0</h2></div>
+</div>
+<h3 style="margin-top:22px">Ringkasan per Lembaga</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>No</th><th>Lembaga</th><th>Ditugaskan</th><th>Sudah Absen</th><th>Belum</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Persentase Hadir</th></tr></thead>
+<tbody id="tabelDashboard"></tbody>
+</table></div>
+<p id="pesanDashboard" class="stat-kecil"></p>
+<hr style="border:0;border-top:1px solid #e2e8f0;margin:22px 0">
 <h3>👥 Pemantauan Kehadiran Guru Hari Ini</h3>
 <div class="cards">
 <div class="card"><div>Jumlah Guru Aktif</div><h2 id="jumlahGuru">0</h2></div>
@@ -307,7 +336,11 @@ async function mulaiAplikasi(){
  document.getElementById("adminPanel").classList.toggle("hidden",profil.role!=="admin");
  document.getElementById("riwayatGuruPanel").classList.toggle("hidden",profil.role!=="guru");
  document.getElementById("namaGuru").textContent="Nama: "+profil.full_name;
- if(profil.role==="admin") siapkanPilihanRekap();
+ if(profil.role==="admin"){
+  const inputTanggalDashboard=document.getElementById("tanggalDashboard");
+  if(inputTanggalDashboard)inputTanggalDashboard.value=tanggalHariIni();
+  siapkanPilihanRekap();
+ }
  if(profil.role==="guru"){
   siapkanPilihanRiwayat();
   await muatPenempatanUntukGuru();
@@ -346,6 +379,7 @@ async function muatData(){
  }));
  tampil();
  if(profil && profil.role==="admin"){
+  buatDashboard();
   buatRekapBulanan();
   muatPilihanGuruDetail();
  }
@@ -465,6 +499,39 @@ function tampil(){
   if(!harian.length) document.getElementById("rekapGuru").innerHTML='<tr><td colspan="6">Belum ada absensi hari ini.</td></tr>';
   tampilKelolaGuru();
  }
+}
+
+function buatDashboard(){
+ if(!profil || profil.role!=="admin")return;
+ const tanggal=document.getElementById("tanggalDashboard").value||tanggalHariIni();
+ const pilihan=document.getElementById("lembagaDashboard").value||"SEMUA";
+ const lembagaDipilih=pilihan==="SEMUA"?DAFTAR_LEMBAGA:[pilihan];
+ const guruAktif=daftarGuru.filter(g=>g.role==="guru" && g.is_active);
+ const baris=[];
+ let totalDitugaskan=0,totalSudah=0,totalHadir=0,totalIzin=0,totalSakit=0;
+ lembagaDipilih.forEach((lembaga)=>{
+  const idGuru=new Set(penempatanGuru.filter(p=>p.institution===lembaga).map(p=>p.teacher_id));
+  const ditugaskan=guruAktif.filter(g=>idGuru.has(g.id));
+  const absensi=records.filter(r=>r.tanggal===tanggal && r.institution===lembaga && idGuru.has(r.teacher_id));
+  const sudahGuru=new Set(absensi.map(r=>r.teacher_id));
+  const hadir=absensi.filter(r=>r.status==="hadir").length;
+  const izin=absensi.filter(r=>r.status==="izin").length;
+  const sakit=absensi.filter(r=>r.status==="sakit").length;
+  const sudah=absensi.length;
+  const belum=Math.max(0,ditugaskan.length-sudahGuru.size);
+  const persen=ditugaskan.length?Math.round((hadir/ditugaskan.length)*100):0;
+  totalDitugaskan+=ditugaskan.length;totalSudah+=sudahGuru.size;
+  totalHadir+=hadir;totalIzin+=izin;totalSakit+=sakit;
+  baris.push({lembaga,ditugaskan:ditugaskan.length,sudah:sudahGuru.size,belum,hadir,izin,sakit,persen});
+ });
+ document.getElementById("dashDitugaskan").textContent=totalDitugaskan;
+ document.getElementById("dashSudah").textContent=totalSudah;
+ document.getElementById("dashBelum").textContent=Math.max(0,totalDitugaskan-totalSudah);
+ document.getElementById("dashHadir").textContent=totalHadir;
+ document.getElementById("dashIzin").textContent=totalIzin;
+ document.getElementById("dashSakit").textContent=totalSakit;
+ document.getElementById("tabelDashboard").innerHTML=baris.map((r,i)=>`<tr><td>${i+1}</td><td>${aman(r.lembaga)}</td><td>${r.ditugaskan}</td><td>${r.sudah}</td><td>${r.belum}</td><td>${r.hadir}</td><td>${r.izin}</td><td>${r.sakit}</td><td><div>${r.persen}%</div><div class="batang-latar"><div class="batang-isi" style="width:${r.persen}%"></div></div></td></tr>`).join("");
+ document.getElementById("pesanDashboard").textContent=`Data tanggal ${tanggal}. Jumlah guru dihitung berdasarkan penempatan aktif pada masing-masing lembaga.`;
 }
 
 function siapkanPilihanRiwayat(){
