@@ -152,12 +152,9 @@ footer{text-align:center;padding:20px;color:#64748b}
 <p id="namaGuru"></p>
 <label>Lembaga Tempat Bertugas</label>
 <select id="institution" required>
-<option value="">-- Pilih Lembaga --</option>
-<option value="PAUD">PAUD</option>
-<option value="MI">MI</option>
-<option value="SMP">SMP</option>
-<option value="Madrasah Diniyah">Madrasah Diniyah</option><option value="TPQ">TPQ</option>
+<option value="">Memuat penempatan...</option>
 </select>
+<p id="infoPenempatanGuru" style="font-size:14px;color:#b45309"></p>
 <label>Keterangan Kehadiran</label>
 <select id="status">
 <option value="hadir">Hadir</option>
@@ -265,7 +262,10 @@ async function mulaiAplikasi(){
  document.getElementById("riwayatGuruPanel").classList.toggle("hidden",profil.role!=="guru");
  document.getElementById("namaGuru").textContent="Nama: "+profil.full_name;
  if(profil.role==="admin") siapkanPilihanRekap();
- if(profil.role==="guru") siapkanPilihanRiwayat();
+ if(profil.role==="guru"){
+  siapkanPilihanRiwayat();
+  await muatPenempatanUntukGuru();
+ }
  await muatData();
 }
 
@@ -303,6 +303,33 @@ async function muatData(){
  if(profil && profil.role==="guru") tampilRiwayatGuru();
 }
 
+async function muatPenempatanUntukGuru(){
+ const select=document.getElementById("institution");
+ const info=document.getElementById("infoPenempatanGuru");
+ const tombol=document.querySelectorAll("#formGuru button");
+ select.innerHTML='<option value="">-- Pilih Lembaga --</option>';
+ const {data,error}=await db.from("teacher_institutions").select("institution").eq("teacher_id",pengguna.id);
+ if(error){
+  info.textContent="Penempatan belum dapat dimuat. Hubungi Admin.";
+  select.disabled=true; tombol.forEach(b=>b.disabled=true);
+  alert("Gagal memuat penempatan lembaga: "+error.message); return;
+ }
+ const lembaga=[...new Set((data||[]).map(x=>x.institution))].filter(x=>DAFTAR_LEMBAGA.includes(x));
+ lembaga.forEach(l=>select.add(new Option(l,l)));
+ const boleh=lembaga.length>0;
+ select.disabled=!boleh;
+ tombol.forEach(b=>b.disabled=!boleh);
+ info.textContent=boleh?"Pilih salah satu lembaga sesuai jadwal mengajar hari ini.":"Anda belum mendapat penempatan lembaga. Silakan hubungi Admin sebelum melakukan absensi.";
+}
+
+async function pastikanPenempatan(institution){
+ if(!institution){alert("Pilih lembaga terlebih dahulu.");return false;}
+ const {data,error}=await db.from("teacher_institutions").select("institution").eq("teacher_id",pengguna.id).eq("institution",institution).maybeSingle();
+ if(error)throw error;
+ if(!data){alert("Anda tidak ditugaskan pada lembaga "+institution+". Silakan pilih lembaga sesuai penempatan Admin.");return false;}
+ return true;
+}
+
 async function cariAbsensiHariIni(institution){
  const {data,error}=await db.from("attendance").select("*")
  .eq("teacher_id",pengguna.id).eq("attendance_date",tanggalHariIni())
@@ -313,7 +340,7 @@ async function cariAbsensiHariIni(institution){
 
 async function absenMasuk(){
  const institution=document.getElementById("institution").value;
- if(!institution){alert("Pilih lembaga terlebih dahulu.");return;}
+ if(!await pastikanPenempatan(institution))return;
  if(document.getElementById("status").value!=="hadir"){alert("Pilih status Hadir untuk absensi masuk.");return;}
  try{
   const item=await cariAbsensiHariIni(institution);
@@ -330,7 +357,7 @@ async function absenMasuk(){
 
 async function absenPulang(){
  const institution=document.getElementById("institution").value;
- if(!institution){alert("Pilih lembaga terlebih dahulu.");return;}
+ if(!await pastikanPenempatan(institution))return;
  try{
   const item=await cariAbsensiHariIni(institution);
   if(!item){alert("Silakan absensi masuk terlebih dahulu.");return;}
@@ -345,7 +372,7 @@ async function absenPulang(){
 
 async function absenIzin(){
  const institution=document.getElementById("institution").value;
- if(!institution){alert("Pilih lembaga terlebih dahulu.");return;}
+ if(!await pastikanPenempatan(institution))return;
  const status=document.getElementById("status").value;
  if(status==="hadir"){alert("Pilih Izin atau Sakit terlebih dahulu.");return;}
  try{
