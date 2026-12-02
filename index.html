@@ -134,6 +134,30 @@ footer{text-align:center;padding:20px;color:#64748b}
 <p id="pesanRekapSemester"></p>
 
 <hr style="border:0;border-top:1px solid #e2e8f0;margin:22px 0">
+<h3>🔎 Rekap Absensi Per Guru</h3>
+<p>Pilih lembaga, nama guru, dan rentang tanggal untuk melihat rincian kehadiran guru tersebut.</p>
+<div class="cards">
+ <div class="card"><label for="lembagaDetailGuru">Lembaga</label><select id="lembagaDetailGuru" onchange="muatPilihanGuruDetail()"><option value="PAUD">PAUD</option><option value="MI">MI</option><option value="SMP">SMP</option><option value="Madrasah Diniyah">Madrasah Diniyah</option><option value="TPQ">TPQ</option></select></div>
+ <div class="card"><label for="pilihGuruDetail">Nama Guru</label><select id="pilihGuruDetail" onchange="buatRekapPerGuru()"><option value="">Pilih guru</option></select></div>
+ <div class="card"><label for="tanggalMulaiDetail">Dari Tanggal</label><input id="tanggalMulaiDetail" type="date" onchange="buatRekapPerGuru()"></div>
+ <div class="card"><label for="tanggalAkhirDetail">Sampai Tanggal</label><input id="tanggalAkhirDetail" type="date" onchange="buatRekapPerGuru()"></div>
+</div>
+<div class="ringkasan-riwayat">
+ <div>Hari Kerja<br><strong id="detailHariKerja">0</strong></div>
+ <div>Hadir<br><strong id="detailHadir">0</strong></div>
+ <div>Izin<br><strong id="detailIzin">0</strong></div>
+ <div>Sakit<br><strong id="detailSakit">0</strong></div>
+ <div>Tidak Hadir<br><strong id="detailTidakHadir">0</strong></div>
+</div>
+<button class="export" onclick="unduhDetailGuruCSV()">⬇ Unduh Rincian CSV</button>
+<button class="primary" onclick="cetakDetailGuruPDF()">🖨 Cetak Rincian PDF</button>
+<div class="table-wrap">
+<table><thead><tr><th>No</th><th>Tanggal</th><th>Jam Masuk</th><th>Jam Pulang</th><th>Status</th></tr></thead>
+<tbody id="tabelDetailGuru"></tbody></table>
+</div>
+<p id="pesanDetailGuru"></p>
+
+<hr style="border:0;border-top:1px solid #e2e8f0;margin:22px 0">
 <h3>➕ Tambah Akun Guru</h3>
 <p>Admin dapat membuat akun login guru langsung dari halaman ini.</p>
 <label>Nama Lengkap Guru</label>
@@ -321,7 +345,10 @@ async function muatData(){
   institution:x.institution||"-"
  }));
  tampil();
- if(profil && profil.role==="admin"){ buatRekapBulanan(); buatRekapSemester(); }
+ if(profil && profil.role==="admin"){
+  buatRekapBulanan();
+  muatPilihanGuruDetail();
+ }
  if(profil && profil.role==="guru") tampilRiwayatGuru();
 }
 
@@ -602,6 +629,85 @@ function cetakRekapSemesterPDF(){
  jendela.document.close();
 }
 
+
+function muatPilihanGuruDetail(){
+ if(!profil || profil.role!=="admin")return;
+ const lembaga=document.getElementById("lembagaDetailGuru").value;
+ const select=document.getElementById("pilihGuruDetail");
+ const sebelumnya=select.value;
+ const guru=daftarGuru.filter(g=>g.role==="guru" && g.is_active && penempatanGuru.some(p=>p.teacher_id===g.id && p.institution===lembaga)).sort((a,b)=>a.full_name.localeCompare(b.full_name,"id"));
+ select.innerHTML='<option value="">-- Pilih Guru --</option>'+guru.map(g=>`<option value="${g.id}">${aman(g.full_name)}</option>`).join("");
+ if(guru.some(g=>g.id===sebelumnya))select.value=sebelumnya;
+ else if(guru.length===1)select.value=guru[0].id;
+ buatRekapPerGuru();
+}
+
+function siapkanTanggalDetailGuru(){
+ const mulai=document.getElementById("tanggalMulaiDetail");
+ const akhir=document.getElementById("tanggalAkhirDetail");
+ if(!mulai.value || !akhir.value){
+  const now=new Date();
+  const first=new Date(now.getFullYear(),now.getMonth(),1);
+  mulai.value=first.getFullYear()+"-"+String(first.getMonth()+1).padStart(2,"0")+"-"+String(first.getDate()).padStart(2,"0");
+  akhir.value=tanggalHariIni();
+ }
+}
+
+let dataDetailGuru=[];
+let ringkasanDetailGuru=null;
+function buatRekapPerGuru(){
+ if(!profil || profil.role!=="admin")return;
+ siapkanTanggalDetailGuru();
+ const lembaga=document.getElementById("lembagaDetailGuru").value;
+ const id=document.getElementById("pilihGuruDetail").value;
+ const awal=document.getElementById("tanggalMulaiDetail").value;
+ const akhirInput=document.getElementById("tanggalAkhirDetail").value;
+ const today=tanggalHariIni();
+ const akhir=akhirInput>today?today:akhirInput;
+ const tbody=document.getElementById("tabelDetailGuru");
+ dataDetailGuru=[];ringkasanDetailGuru=null;
+ if(!id || !awal || !akhirInput || awal>akhirInput || awal>today){
+  ["detailHariKerja","detailHadir","detailIzin","detailSakit","detailTidakHadir"].forEach(x=>document.getElementById(x).textContent="0");
+  tbody.innerHTML='<tr><td colspan="5">Pilih guru dan rentang tanggal yang benar.</td></tr>';
+  document.getElementById("pesanDetailGuru").textContent="";return;
+ }
+ let hariKerja=0;
+ const d=new Date(awal+"T12:00:00"), last=new Date(akhir+"T12:00:00");
+ while(d<=last){if(d.getDay()!==5)hariKerja++;d.setDate(d.getDate()+1);}
+ dataDetailGuru=records.filter(r=>r.teacher_id===id && r.institution===lembaga && r.tanggal>=awal && r.tanggal<=akhir).sort((a,b)=>a.tanggal.localeCompare(b.tanggal));
+ const hadir=dataDetailGuru.filter(r=>r.status==="hadir").length;
+ const izin=dataDetailGuru.filter(r=>r.status==="izin").length;
+ const sakit=dataDetailGuru.filter(r=>r.status==="sakit").length;
+ const tidakHadir=Math.max(0,hariKerja-hadir-izin-sakit);
+ const guru=daftarGuru.find(g=>g.id===id);
+ ringkasanDetailGuru={lembaga,nama:guru?guru.full_name:"Guru",awal,akhir,hariKerja,hadir,izin,sakit,tidakHadir};
+ document.getElementById("detailHariKerja").textContent=hariKerja;
+ document.getElementById("detailHadir").textContent=hadir;
+ document.getElementById("detailIzin").textContent=izin;
+ document.getElementById("detailSakit").textContent=sakit;
+ document.getElementById("detailTidakHadir").textContent=tidakHadir;
+ tbody.innerHTML=dataDetailGuru.map((r,i)=>`<tr><td>${i+1}</td><td>${aman(r.tanggal)}</td><td>${aman(r.masuk)}</td><td>${aman(r.pulang)}</td><td>${aman((r.status||"").toUpperCase())}</td></tr>`).join("");
+ if(!dataDetailGuru.length)tbody.innerHTML='<tr><td colspan="5">Belum ada catatan absensi pada rentang tanggal ini.</td></tr>';
+ document.getElementById("pesanDetailGuru").textContent=`${guru?guru.full_name:"Guru"} — ${lembaga}, ${awal} sampai ${akhir}. Hari Jumat tidak dihitung sebagai hari kerja.`;
+}
+
+function unduhDetailGuruCSV(){
+ if(!ringkasanDetailGuru){alert("Pilih guru dan rentang tanggal terlebih dahulu.");return;}
+ const r=ringkasanDetailGuru;
+ const rows=[["Lembaga",r.lembaga],["Nama Guru",r.nama],["Dari Tanggal",r.awal],["Sampai Tanggal",r.akhir],["Hari Kerja",r.hariKerja],["Hadir",r.hadir],["Izin",r.izin],["Sakit",r.sakit],["Tidak Hadir",r.tidakHadir],[],["No","Tanggal","Jam Masuk","Jam Pulang","Status"],...dataDetailGuru.map((x,i)=>[i+1,x.tanggal,x.masuk,x.pulang,x.status])];
+ const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n");
+ const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`rincian-${r.lembaga}-${r.nama.replace(/[^a-z0-9]+/gi,"-")}.csv`;a.click();URL.revokeObjectURL(a.href);
+}
+
+function cetakDetailGuruPDF(){
+ if(!ringkasanDetailGuru){alert("Pilih guru dan rentang tanggal terlebih dahulu.");return;}
+ const r=ringkasanDetailGuru;
+ const baris=dataDetailGuru.map((x,i)=>`<tr><td>${i+1}</td><td>${aman(x.tanggal)}</td><td>${aman(x.masuk)}</td><td>${aman(x.pulang)}</td><td>${aman((x.status||"").toUpperCase())}</td></tr>`).join("");
+ const w=window.open("","_blank");if(!w){alert("Izinkan pop-up untuk mencetak laporan.");return;}
+ w.document.open();w.document.write(`<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Rincian Absensi Guru</title><style>@page{size:A4 portrait;margin:16mm}body{font-family:Arial,sans-serif;color:#111}.kop{text-align:center;border-bottom:3px double #111;padding-bottom:10px}.ringkas{margin:18px 0;line-height:1.8}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #333;padding:7px;text-align:center}th{background:#e8eee9}.ttd{text-align:right;margin:35px 20px 0 0;font-size:12px}</style></head><body><div class="kop"><h2>PESANTREN DARUL ULUM SUMBER KUNING</h2><strong>RINCIAN ABSENSI GURU</strong></div><div class="ringkas"><b>Nama:</b> ${aman(r.nama)}<br><b>Lembaga:</b> ${aman(r.lembaga)}<br><b>Periode:</b> ${aman(r.awal)} s.d. ${aman(r.akhir)}<br><b>Hari Kerja:</b> ${r.hariKerja} | <b>Hadir:</b> ${r.hadir} | <b>Izin:</b> ${r.izin} | <b>Sakit:</b> ${r.sakit} | <b>Tidak Hadir:</b> ${r.tidakHadir}</div><table><thead><tr><th>No</th><th>Tanggal</th><th>Jam Masuk</th><th>Jam Pulang</th><th>Status</th></tr></thead><tbody>${baris}</tbody></table><div class="ttd">Dicetak ${new Date().toLocaleDateString("id-ID")}<br><br><br>Kepala Pesantren</div><script>window.onload=function(){window.focus();window.print();};<\/script></body></html>`);w.document.close();
+}
+
 function namaBulanIndonesia(n){
  return ["","Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"][n]||"";
 }
@@ -697,6 +803,7 @@ async function simpanPenempatanGuru(id){
  penempatanGuru=data||[];
  tampilPenempatanGuru();
  buatRekapBulanan();
+ muatPilihanGuruDetail();
  const guru=daftarGuru.find(g=>g.id===id);
  pesanEl.textContent="Penempatan "+(guru?.full_name||"guru")+" berhasil disimpan.";
 }
