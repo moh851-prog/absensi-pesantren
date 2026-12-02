@@ -313,7 +313,7 @@ border-radius:10px;margin-bottom:15px">
 <script>
 const SUPABASE_URL = "https://yszsrykvaypsjsqsiial.supabase.co";
 const SUPABASE_KEY = "sb_publishable_rxrgcsX2NDqlN052-85BRQ_aSkZ6N0F";
-const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const db = window.supabase?.createClient ? window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY) : null;
 
 let pengguna = null;
 let profil = null;
@@ -342,6 +342,7 @@ waktu();
 function pesan(teks){document.getElementById("pesan").textContent=teks;}
 
 async function login(){
+ if(!db){pesan("Layanan koneksi belum termuat. Periksa internet lalu muat ulang halaman.");return;}
  const email=document.getElementById("email").value.trim();
  const password=document.getElementById("password").value;
  if(!email||!password){pesan("Email dan password harus diisi.");return;}
