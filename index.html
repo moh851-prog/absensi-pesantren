@@ -104,6 +104,19 @@ footer{text-align:center;padding:20px;color:#64748b}
  <div class="table-wrap"><table><thead><tr><th>No</th><th>Nama Guru</th><th>Status Hari Ini</th><th>Jam Masuk</th><th>Jam Pulang</th></tr></thead><tbody id="tabelGuruKepala"></tbody></table></div>
  <p id="pesanKepala"></p>
 </div>
+<div id="laporanWhatsAppPanel" class="panel hidden">
+ <h3>📲 Laporan Kehadiran Harian via WhatsApp</h3>
+ <p>Siapkan ringkasan kehadiran, lalu buka WhatsApp untuk memilih grup tujuan dan mengirim laporan.</p>
+ <div class="cards">
+  <div class="card"><label for="tanggalLaporanWA">Tanggal laporan</label><input type="date" id="tanggalLaporanWA"></div>
+  <div class="card" id="pilihanLembagaWAWrap"><label for="lembagaLaporanWA">Lembaga</label><select id="lembagaLaporanWA"><option value="SEMUA">Semua Lembaga</option><option value="PAUD">PAUD</option><option value="MI">MI</option><option value="SMP">SMP</option><option value="Madrasah Diniyah">Madrasah Diniyah</option><option value="TPQ">TPQ</option></select></div>
+ </div>
+ <button class="secondary" onclick="buatLaporanWhatsApp()">BUAT PRATINJAU LAPORAN</button>
+ <div id="pratinjauWhatsApp" class="info" style="white-space:pre-line;margin-top:12px">Pilih tanggal dan lembaga, lalu buat pratinjau.</div>
+ <button class="export" id="tombolKirimWhatsApp" onclick="bukaWhatsAppLaporan()" disabled>BUKA WHATSAPP</button>
+ <p id="pesanWhatsApp"></p>
+</div>
+
 <div id="adminPanel" class="panel hidden">
  <div class="panel">
 <h3>⏱️ Rekap Keterlambatan Guru</h3>
@@ -474,6 +487,18 @@ async function mulaiAplikasi(){
  document.getElementById("formGuru").classList.toggle("hidden",profil.role!=="guru");
  document.getElementById("adminPanel").classList.toggle("hidden",profil.role!=="admin");
  document.getElementById("kepalaPanel").classList.toggle("hidden",profil.role!=="kepala");
+ document.getElementById("laporanWhatsAppPanel").classList.toggle("hidden",!(profil.role==="admin"||profil.role==="kepala"));
+ document.getElementById("pilihanLembagaWAWrap").classList.toggle("hidden",profil.role!=="admin");
+ if(profil.role==="kepala"){
+  const pilihWA=document.getElementById("lembagaLaporanWA");
+  pilihWA.value=window.lembagaKepalaAktif;
+  pilihWA.disabled=true;
+ }else{
+  document.getElementById("lembagaLaporanWA").disabled=false;
+ }
+ document.getElementById("tanggalLaporanWA").value=tanggalHariIni();
+ document.getElementById("pratinjauWhatsApp").textContent="Pilih tanggal dan lembaga, lalu buat pratinjau.";
+ document.getElementById("tombolKirimWhatsApp").disabled=true;
  document.getElementById("riwayatGuruPanel").classList.toggle("hidden",profil.role!=="guru");
  document.getElementById("namaGuru").textContent="Nama: "+profil.full_name;
  if(profil.role==="admin"){
@@ -1523,6 +1548,49 @@ async function periksaSesi(){
  }catch(e){pesan("Sesi tidak dapat diperiksa: "+(e.message||"Periksa koneksi internet."));}
 }
 periksaSesi();
+
+let teksLaporanWhatsApp="";
+async function buatLaporanWhatsApp(){
+ if(!profil || !["admin","kepala"].includes(profil.role)){alert("Hanya Admin Utama dan Kepala Lembaga yang dapat membuat laporan.");return;}
+ const tanggal=document.getElementById("tanggalLaporanWA").value;
+ let lembaga=profil.role==="kepala"?window.lembagaKepalaAktif:document.getElementById("lembagaLaporanWA").value;
+ if(!tanggal){alert("Pilih tanggal laporan terlebih dahulu.");return;}
+ const data=records.filter(r=>r.tanggal===tanggal && (lembaga==="SEMUA" || r.institution===lembaga));
+ const hadir=data.filter(r=>r.status==="hadir").length;
+ const izin=data.filter(r=>r.status==="izin").length;
+ const sakit=data.filter(r=>r.status==="sakit").length;
+ const terlambat=data.filter(r=>r.status==="hadir" && terlambatUntukLaporan(r.masuk,r.institution)).length;
+ const guruAbsen=new Set(data.map(r=>r.teacher_id));
+ const {data:penugasan,error:errPenugasan}=await db.from("teacher_institutions").select("teacher_id,institution");
+ if(errPenugasan){alert("Gagal membaca penempatan guru: "+errPenugasan.message);return;}
+ const tugas=(penugasan||[]).filter(x=>lembaga==="SEMUA" || x.institution===lembaga);
+ const idsDitugaskan=new Set(tugas.map(x=>x.teacher_id));
+ const belumAbsen=[...idsDitugaskan].filter(id=>!guruAbsen.has(id)).length;
+ let judulLembaga=lembaga==="SEMUA"?"SEMUA LEMBAGA":lembaga.toUpperCase();
+ let rincian="";
+ if(lembaga==="SEMUA"){
+  rincian=DAFTAR_LEMBAGA.map(l=>{
+   const d=data.filter(r=>r.institution===l);
+   return `${l}: hadir ${d.filter(r=>r.status==="hadir").length}, terlambat ${d.filter(r=>r.status==="hadir"&&terlambatUntukLaporan(r.masuk,r.institution)).length}, izin ${d.filter(r=>r.status==="izin").length}, sakit ${d.filter(r=>r.status==="sakit").length}`;
+  }).join("\n");
+ }
+ teksLaporanWhatsApp=`LAPORAN KEHADIRAN GURU\nPESANTREN DARUL ULUM SUMBER KUNING\nTanggal: ${tanggal}\nLembaga: ${judulLembaga}\n\nHadir: ${hadir}\nTerlambat: ${terlambat}\nIzin: ${izin}\nSakit: ${sakit}\nTotal catatan absensi: ${data.length}`+(rincian?`\n\nRINCIAN PER LEMBAGA\n${rincian}`:"")+"\n\nDibuat melalui Absensi Digital Pesantren.";
+ document.getElementById("pratinjauWhatsApp").textContent=teksLaporanWhatsApp;
+ document.getElementById("tombolKirimWhatsApp").disabled=false;
+ document.getElementById("pesanWhatsApp").textContent="Pratinjau siap. Periksa isi laporan sebelum membuka WhatsApp.";
+}
+function terlambatUntukLaporan(jam,lembaga){
+ if(!jam || jam==="-")return false;
+ const batas={"PAUD":"06:40","MI":"07:40","SMP":"07:40","Madrasah Diniyah":"13:10","TPQ":"13:10"}[lembaga];
+ if(!batas)return false;
+ return String(jam).slice(0,5)>batas;
+}
+function bukaWhatsAppLaporan(){
+ if(!teksLaporanWhatsApp){alert("Buat pratinjau laporan terlebih dahulu.");return;}
+ const url="https://wa.me/?text="+encodeURIComponent(teksLaporanWhatsApp);
+ window.open(url,"_blank","noopener,noreferrer");
+}
+
 </script>
 </body>
 </html>
