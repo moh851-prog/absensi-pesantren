@@ -37,6 +37,9 @@ th{background:#ecfdf5;color:#14532d}
 .status-aktif{color:#166534;font-weight:bold}
 .status-nonaktif{color:#b91c1c;font-weight:bold}
 .nama-edit{min-width:180px;padding:9px}
+.ringkasan-riwayat{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.ringkasan-riwayat div{background:#ecfdf5;padding:12px;border-radius:8px;text-align:center}
+@media(max-width:600px){.ringkasan-riwayat{grid-template-columns:1fr}}
 footer{text-align:center;padding:20px;color:#64748b}
 @media(max-width:600px){.cards{grid-template-columns:1fr}.panel{padding:15px}}
 </style>
@@ -146,6 +149,26 @@ footer{text-align:center;padding:20px;color:#64748b}
 </div>
 </div>
 
+<div id="riwayatGuruPanel" class="panel hidden">
+<h3>📚 Riwayat Absensi Saya</h3>
+<p>Pilih bulan dan tahun untuk melihat catatan kehadiran Anda.</p>
+<div class="cards">
+ <div class="card"><label for="bulanRiwayat">Bulan</label><select id="bulanRiwayat" onchange="tampilRiwayatGuru()"></select></div>
+ <div class="card"><label for="tahunRiwayat">Tahun</label><select id="tahunRiwayat" onchange="tampilRiwayatGuru()"></select></div>
+ <div class="card"><div>Total Catatan</div><h2 id="totalRiwayat">0</h2></div>
+</div>
+<div class="ringkasan-riwayat">
+ <div>Hadir<br><strong id="riwayatHadir">0</strong></div>
+ <div>Izin<br><strong id="riwayatIzin">0</strong></div>
+ <div>Sakit<br><strong id="riwayatSakit">0</strong></div>
+</div>
+<div class="table-wrap">
+<table><thead><tr><th>No</th><th>Tanggal</th><th>Jam Masuk</th><th>Jam Pulang</th><th>Status</th></tr></thead>
+<tbody id="tabelRiwayatGuru"></tbody></table>
+</div>
+<p id="pesanRiwayatGuru"></p>
+</div>
+
 <div class="panel">
 <h3>📊 Rekapitulasi Kehadiran</h3>
 <button class="export" onclick="unduh()">⬇ Unduh Laporan CSV</button>
@@ -215,8 +238,10 @@ async function mulaiAplikasi(){
  document.getElementById("identitas").textContent="Login: "+profil.full_name+" ("+profil.role+")";
  document.getElementById("formGuru").classList.toggle("hidden",profil.role!=="guru");
  document.getElementById("adminPanel").classList.toggle("hidden",profil.role!=="admin");
+ document.getElementById("riwayatGuruPanel").classList.toggle("hidden",profil.role!=="guru");
  document.getElementById("namaGuru").textContent="Nama: "+profil.full_name;
  if(profil.role==="admin") siapkanPilihanRekap();
+ if(profil.role==="guru") siapkanPilihanRiwayat();
  await muatData();
 }
 
@@ -244,6 +269,7 @@ async function muatData(){
  }));
  tampil();
  if(profil && profil.role==="admin") buatRekapBulanan();
+ if(profil && profil.role==="guru") tampilRiwayatGuru();
 }
 
 async function cariAbsensiHariIni(){
@@ -326,6 +352,41 @@ function tampil(){
   }).join("");
   tampilKelolaGuru();
  }
+}
+
+function siapkanPilihanRiwayat(){
+ const bulan=document.getElementById("bulanRiwayat");
+ const tahun=document.getElementById("tahunRiwayat");
+ if(bulan.options.length) return;
+ const namaBulan=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+ const sekarang=new Date();
+ namaBulan.forEach((nama,i)=>{
+  const o=document.createElement("option");o.value=String(i+1).padStart(2,"0");o.textContent=nama;bulan.appendChild(o);
+ });
+ for(let y=sekarang.getFullYear()-2;y<=sekarang.getFullYear()+1;y++){
+  const o=document.createElement("option");o.value=String(y);o.textContent=y;tahun.appendChild(o);
+ }
+ bulan.value=String(sekarang.getMonth()+1).padStart(2,"0");
+ tahun.value=String(sekarang.getFullYear());
+}
+
+function tampilRiwayatGuru(){
+ if(!profil || profil.role!=="guru") return;
+ const bulan=document.getElementById("bulanRiwayat").value;
+ const tahun=document.getElementById("tahunRiwayat").value;
+ if(!bulan || !tahun) return;
+ const awal=`${tahun}-${bulan}-01`;
+ const akhir=`${tahun}-${bulan}-${String(new Date(Number(tahun),Number(bulan),0).getDate()).padStart(2,"0")}`;
+ const milikSaya=records.filter(r=>r.teacher_id===pengguna.id && r.tanggal>=awal && r.tanggal<=akhir)
+  .sort((a,b)=>b.tanggal.localeCompare(a.tanggal));
+ document.getElementById("totalRiwayat").textContent=milikSaya.length;
+ document.getElementById("riwayatHadir").textContent=milikSaya.filter(r=>r.status==="hadir").length;
+ document.getElementById("riwayatIzin").textContent=milikSaya.filter(r=>r.status==="izin").length;
+ document.getElementById("riwayatSakit").textContent=milikSaya.filter(r=>r.status==="sakit").length;
+ document.getElementById("tabelRiwayatGuru").innerHTML=milikSaya.map((r,i)=>`<tr><td>${i+1}</td><td>${aman(r.tanggal)}</td><td>${aman(r.masuk)}</td><td>${aman(r.pulang)}</td><td>${aman((r.status||"").toUpperCase())}</td></tr>`).join("");
+ if(!milikSaya.length) document.getElementById("tabelRiwayatGuru").innerHTML='<tr><td colspan="5">Belum ada catatan absensi pada bulan ini.</td></tr>';
+ const namaBulan=["","Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+ document.getElementById("pesanRiwayatGuru").textContent=`Riwayat ${namaBulan[Number(bulan)]} ${tahun}.`;
 }
 
 function siapkanPilihanRekap(){
