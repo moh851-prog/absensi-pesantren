@@ -97,6 +97,7 @@ footer{text-align:center;padding:20px;color:#64748b}
 <div class="card"><div>Total Hari Kerja</div><h2 id="totalHariKerja">0</h2></div>
 </div>
 <button class="export" onclick="unduhRekapBulanan()">⬇ Unduh Rekap Bulanan CSV</button>
+<button class="primary" onclick="cetakRekapPDF()">🖨 Cetak Laporan PDF</button>
 <div class="table-wrap">
 <table>
 <thead><tr><th>No</th><th>Nama Guru</th><th>Hari Kerja</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Tidak Hadir</th></tr></thead>
@@ -389,6 +390,55 @@ function unduhRekapBulanan(){
  const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
  a.download=`rekap-absensi-${bulan}-${tahun}.csv`;a.click();URL.revokeObjectURL(a.href);
+}
+
+
+function cetakRekapPDF(){
+ if(!dataRekapBulanan.length){alert("Tidak ada data rekap untuk dicetak.");return;}
+ const bulan=document.getElementById("bulanRekap").value;
+ const tahun=document.getElementById("tahunRekap").value;
+ const namaBulan=namaBulanIndonesia(Number(bulan));
+ const hariKerja=document.getElementById("totalHariKerja").textContent;
+ const tanggalCetak=new Date().toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});
+ const baris=dataRekapBulanan.map((r,i)=>`
+  <tr><td>${i+1}</td><td>${aman(r.nama)}</td><td>${r.hariKerja}</td>
+  <td>${r.hadir}</td><td>${r.izin}</td><td>${r.sakit}</td><td>${r.tidakHadir}</td></tr>`).join("");
+ const jendela=window.open("","_blank");
+ if(!jendela){alert("Jendela cetak diblokir browser. Izinkan pop-up untuk website ini, lalu coba lagi.");return;}
+ jendela.document.open();
+ jendela.document.write(`<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8">
+ <title>Laporan Absensi ${namaBulan} ${tahun}</title>
+ <style>
+ @page{size:A4 landscape;margin:18mm}
+ body{font-family:Arial,sans-serif;color:#111;margin:0}
+ .kop{text-align:center;border-bottom:3px double #111;padding-bottom:12px;margin-bottom:20px}
+ .kop h1{font-size:20px;margin:0 0 5px}
+ .kop h2{font-size:16px;margin:0 0 5px}
+ .kop p{font-size:12px;margin:3px}
+ h3{text-align:center;margin:18px 0 5px;font-size:16px}
+ .periode{text-align:center;margin:0 0 18px;font-size:13px}
+ table{width:100%;border-collapse:collapse;font-size:12px}
+ th,td{border:1px solid #333;padding:8px;text-align:center}
+ th{background:#e8eee9}
+ td:nth-child(2){text-align:left}
+ .catatan{font-size:11px;margin-top:10px}
+ .ttd{width:260px;margin:35px 30px 0 auto;text-align:center;font-size:12px;line-height:1.5}
+ .ruang{height:65px}
+ @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+ </style></head><body>
+ <div class="kop"><h1>PESANTREN DARUL ULUM SUMBER KUNING</h1>
+ <h2>LAPORAN KEHADIRAN GURU DAN TENAGA PENDIDIK</h2>
+ <p>Rekapitulasi Absensi Bulanan</p></div>
+ <h3>REKAP ABSENSI BULAN ${namaBulan.toUpperCase()} ${tahun}</h3>
+ <p class="periode">Jumlah hari kerja: ${hariKerja} hari | Jadwal kerja Sabtu–Kamis, Jumat libur</p>
+ <table><thead><tr><th>No</th><th>Nama Guru</th><th>Hari Kerja</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Tidak Hadir</th></tr></thead>
+ <tbody>${baris}</tbody></table>
+ <p class="catatan">Catatan: Hari Jumat tidak dihitung sebagai hari kerja. Bulan berjalan dihitung sampai tanggal hari ini.</p>
+ <div class="ttd">Sumber Kuning, ${tanggalCetak}<br>Kepala Pesantren
+ <div class="ruang"></div><strong>(........................................)</strong></div>
+ <script>window.onload=function(){window.focus();window.print();};<\/script>
+ </body></html>`);
+ jendela.document.close();
 }
 
 function tampilKelolaGuru(){
