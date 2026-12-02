@@ -96,6 +96,13 @@ Sistem Absensi Digital
 </footer>
 
 <script>
+const SUPABASE_URL = "ISI_PROJECT_URL_ANDA";
+const SUPABASE_KEY = "ISI_PUBLISHABLE_KEY_ANDA";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
 let records=JSON.parse(localStorage.getItem("absensiDU")||"[]");
 
 function waktu(){
