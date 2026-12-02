@@ -106,6 +106,23 @@ footer{text-align:center;padding:20px;color:#64748b}
 </div>
 <div id="adminPanel" class="panel hidden">
  <div class="panel">
+<h3>⏱️ Rekap Keterlambatan Guru</h3>
+<p>Perhitungan mengikuti jadwal lembaga. Toleransi 10 menit; keterlambatan dihitung jika melewati batas toleransi. Menit keterlambatan dihitung dari jam masuk resmi.</p>
+<div class="cards">
+ <div class="card"><label for="lembagaTerlambat">Lembaga</label><select id="lembagaTerlambat" onchange="buatRekapTerlambat()"><option value="SEMUA">Semua Lembaga</option><option value="PAUD">PAUD</option><option value="MI">MI</option><option value="SMP">SMP</option><option value="Madrasah Diniyah">Madrasah Diniyah</option><option value="TPQ">TPQ</option></select></div>
+ <div class="card"><label for="bulanTerlambat">Bulan</label><select id="bulanTerlambat" onchange="buatRekapTerlambat()"></select></div>
+ <div class="card"><label for="tahunTerlambat">Tahun</label><select id="tahunTerlambat" onchange="buatRekapTerlambat()"></select></div>
+</div>
+<div class="cards">
+ <div class="card"><div>Total Kejadian Terlambat</div><h2 id="totalKejadianTerlambat">0</h2></div>
+ <div class="card"><div>Guru Terlambat</div><h2 id="jumlahGuruTerlambat">0</h2></div>
+ <div class="card"><div>Total Menit Terlambat</div><h2 id="totalMenitTerlambat">0</h2></div>
+</div>
+<button class="export" onclick="unduhRekapTerlambat()">⬇ Unduh Rekap Keterlambatan CSV</button>
+<div class="table-wrap"><table><thead><tr><th>No</th><th>Tanggal</th><th>Lembaga</th><th>Nama Guru</th><th>Jam Masuk</th><th>Batas Toleransi</th><th>Menit Terlambat</th></tr></thead><tbody id="tabelRekapTerlambat"></tbody></table></div>
+<p id="pesanRekapTerlambat"></p>
+</div>
+ <div class="panel">
 <h3>📅 Pengaturan Kalender Akademik</h3>
 <p>Admin dapat mengatur tanggal libur khusus pesantren.</p>
 
@@ -384,6 +401,7 @@ let records = [];
 let daftarGuru = [];
 let dataRekapBulanan = [];
 let dataRekapSemester = [];
+let dataRekapTerlambat = [];
 let penempatanGuru = [];
 let penempatanKepala = [];
  let daftarHariLibur = [];
@@ -542,6 +560,8 @@ async function muatData(){
   buatDashboard();
   buatRekapBulanan();
   buatRekapSemester();
+  siapkanPilihanTerlambat();
+  buatRekapTerlambat();
   muatPilihanGuruDetail();
 }
  if(profil && profil.role==="guru"){
@@ -1264,6 +1284,41 @@ function cetakRekapPDF(){
  <script>window.onload=function(){window.focus();window.print();};<\/script>
  </body></html>`);
  jendela.document.close();
+}
+
+function siapkanPilihanTerlambat(){
+ const bulan=document.getElementById("bulanTerlambat"),tahun=document.getElementById("tahunTerlambat");
+ if(!bulan||!tahun)return;
+ const p=bagianWaktuWIB();
+ bulan.innerHTML=Array.from({length:12},(_,i)=>`<option value="${i+1}" ${Number(p.month)===i+1?"selected":""}>${namaBulanIndonesia(i+1)}</option>`).join("");
+ const th=Number(p.year);
+ tahun.innerHTML=Array.from({length:5},(_,i)=>`<option value="${th-2+i}" ${th===th-2+i?"selected":""}>${th-2+i}</option>`).join("");
+}
+function jadwalLembaga(lembaga){
+ const jadwal={"PAUD":{"jam":"06:30","batas":"06:40"},"MI":{"jam":"07:30","batas":"07:40"},"SMP":{"jam":"07:30","batas":"07:40"},"Madrasah Diniyah":{"jam":"13:00","batas":"13:10"},"TPQ":{"jam":"13:00","batas":"13:10"}};
+ return jadwal[lembaga];
+}
+function buatRekapTerlambat(){
+ const el=document.getElementById("tabelRekapTerlambat");if(!el)return;
+ const lembaga=document.getElementById("lembagaTerlambat").value;
+ const bulan=Number(document.getElementById("bulanTerlambat").value);
+ const tahun=Number(document.getElementById("tahunTerlambat").value);
+ dataRekapTerlambat=records.filter(r=>r.status==="hadir"&&r.masuk&&r.masuk!=="-"&&(lembaga==="SEMUA"||r.institution===lembaga))
+  .filter(r=>{const d=new Date(r.tanggal+"T00:00:00");return d.getMonth()+1===bulan&&d.getFullYear()===tahun;})
+  .map(r=>{const j=jadwalLembaga(r.institution);if(!j)return null;const masuk=String(r.masuk).slice(0,5);const menitMasuk=Number(masuk.slice(0,2))*60+Number(masuk.slice(3,5));const menitBatas=Number(j.batas.slice(0,2))*60+Number(j.batas.slice(3,5));const menitResmi=Number(j.jam.slice(0,2))*60+Number(j.jam.slice(3,5));if(menitMasuk<=menitBatas)return null;return {...r,batas:j.batas,menitTerlambat:menitMasuk-menitResmi};})
+  .filter(Boolean).sort((a,b)=>a.tanggal.localeCompare(b.tanggal)||a.nama.localeCompare(b.nama,"id"));
+ const guruUnik=new Set(dataRekapTerlambat.map(r=>r.teacher_id));
+ document.getElementById("totalKejadianTerlambat").textContent=dataRekapTerlambat.length;
+ document.getElementById("jumlahGuruTerlambat").textContent=guruUnik.size;
+ document.getElementById("totalMenitTerlambat").textContent=dataRekapTerlambat.reduce((n,r)=>n+r.menitTerlambat,0);
+ el.innerHTML=dataRekapTerlambat.map((r,i)=>`<tr><td>${i+1}</td><td>${aman(r.tanggal)}</td><td>${aman(r.institution)}</td><td>${aman(r.nama)}</td><td>${aman(r.masuk)}</td><td>${aman(r.batas)}</td><td>${r.menitTerlambat} menit</td></tr>`).join("")||'<tr><td colspan="7">Tidak ada keterlambatan pada periode ini.</td></tr>';
+ document.getElementById("pesanRekapTerlambat").textContent=`Periode ${namaBulanIndonesia(bulan)} ${tahun}. Toleransi 10 menit. Tepat pada batas toleransi masih dihitung tepat waktu.`;
+}
+function unduhRekapTerlambat(){
+ if(!dataRekapTerlambat.length){alert("Tidak ada data keterlambatan untuk diunduh.");return;}
+ const rows=[["Tanggal","Lembaga","Nama Guru","Jam Masuk","Batas Toleransi","Menit Terlambat"],...dataRekapTerlambat.map(r=>[r.tanggal,r.institution,r.nama,r.masuk,r.batas,r.menitTerlambat])];
+ const csv="\uFEFF"+rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n");
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`rekap-keterlambatan-${document.getElementById("bulanTerlambat").value}-${document.getElementById("tahunTerlambat").value}.csv`;a.click();URL.revokeObjectURL(a.href);
 }
 
 function tampilPenempatanGuru(){
