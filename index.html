@@ -206,6 +206,16 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .diskusi-compose textarea{width:100%;min-height:66px;resize:vertical;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}
 @media(max-width:600px){.diskusi-toolbar{grid-template-columns:1fr}.diskusi-compose{grid-template-columns:1fr}.diskusi-list{max-height:52vh}.diskusi-item{max-width:100%}}
 </style>
+<style>
+/* Tampilan ringkas dan kontrol buka-tutup konsisten di HP */
+details.accordion-panel{background:#fff;border:1px solid #dbe5e1;border-radius:14px;margin:10px 0 14px;padding:0;box-shadow:0 2px 8px rgba(15,60,45,.06);overflow:hidden}
+details.accordion-panel>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 16px;color:#14532d;font-weight:700;font-size:16px;min-height:54px}
+details.accordion-panel>summary::-webkit-details-marker{display:none}
+details.accordion-panel>summary::after{content:'＋';font-size:21px;color:#166534;font-weight:700}
+details.accordion-panel[open]>summary::after{content:'−'}
+.accordion-content{padding:12px 14px 14px;border-top:1px solid #edf2ef}
+@media(max-width:600px){.panel,.clock{padding:14px;margin-bottom:12px}.card{padding:12px;margin-bottom:10px}.cards{gap:8px}details.accordion-panel>summary{padding:13px 14px;font-size:15px;min-height:48px}.accordion-content{padding:10px}}
+</style>
 </head>
 <body>
 <header>
@@ -1642,7 +1652,58 @@ function cetakRekapSemesterPDF(){
  const jendela=window.open("","_blank");
  if(!jendela){alert("Jendela cetak diblokir browser. Izinkan pop-up untuk website ini, lalu coba lagi.");return;}
  jendela.document.open();
- jendela.document.write(`<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Rekap Semester ${lembaga}</title><style>@page{size:A4 landscape;margin:18mm}body{font-family:Arial,sans-serif;color:#111;margin:0}.kop{text-align:center;border-bottom:3px double #111;padding-bottom:12px;margin-bottom:20px}.kop h1{font-size:20px;margin:0 0 5px}.kop h2{font-size:16px;margin:0 0 5px}.kop p{font-size:12px;margin:3px}h3{text-align:center;margin:18px 0 5px;font-size:16px}.periode{text-align:center;margin:0 0 18px;font-size:13px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #333;padding:8px;text-align:center}th{background:#e8eee9}td:nth-child(2){text-align:left}.ttd{width:260px;margin:35px 30px 0 auto;text-align:center;font-size:12px;line-height:1.5}.ruang{height:65px}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body><div class="kop"><h1>PESANTREN DARUL ULUM SUMBER KUNING</h1><h2>LAPORAN KEHADIRAN GURU DAN TENAGA PENDIDIK</h2><p>Rekapitulasi Absensi Semester</p></div><h3>REKAP ABSENSI ${lembaga.toUpperCase()} — ${label} TAHUN AJARAN ${tahun}/${Number(tahun)+1}</h3><p class="periode">Jumlah hari kerja: ${hariKerja} hari | Jadwal Sabtu–Kamis, Jumat libur</p><table><thead><tr><th>No</th><th>Nama Guru</th><th>Hari Kerja</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Tidak Hadir</th></tr></thead><tbody>${baris}</tbody></table><div class="ttd">Sumber Kuning, ${tanggalCetak}<br>Kepala Pesantren<div class="ruang"></div><strong>(........................................)</strong></div><script>window.onload=function(){window.focus();window.print();};<\/script>
+ jendela.document.write(`<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Rekap Semester ${lembaga}</title><style>@page{size:A4 landscape;margin:18mm}body{font-family:Arial,sans-serif;color:#111;margin:0}.kop{text-align:center;border-bottom:3px double #111;padding-bottom:12px;margin-bottom:20px}.kop h1{font-size:20px;margin:0 0 5px}.kop h2{font-size:16px;margin:0 0 5px}.kop p{font-size:12px;margin:3px}h3{text-align:center;margin:18px 0 5px;font-size:16px}.periode{text-align:center;margin:0 0 18px;font-size:13px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #333;padding:8px;text-align:center}th{background:#e8eee9}td:nth-child(2){text-align:left}.ttd{width:260px;margin:35px 30px 0 auto;text-align:center;font-size:12px;line-height:1.5}.ruang{height:65px}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style><style>
+/* Tampilan ringkas dan kontrol buka-tutup konsisten di HP */
+details.accordion-panel{background:#fff;border:1px solid #dbe5e1;border-radius:14px;margin:10px 0 14px;padding:0;box-shadow:0 2px 8px rgba(15,60,45,.06);overflow:hidden}
+details.accordion-panel>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 16px;color:#14532d;font-weight:700;font-size:16px;min-height:54px}
+details.accordion-panel>summary::-webkit-details-marker{display:none}
+details.accordion-panel>summary::after{content:'＋';font-size:21px;color:#166534;font-weight:700}
+details.accordion-panel[open]>summary::after{content:'−'}
+.accordion-content{padding:12px 14px 14px;border-top:1px solid #edf2ef}
+@media(max-width:600px){.panel,.clock{padding:14px;margin-bottom:12px}.card{padding:12px;margin-bottom:10px}.cards{gap:8px}details.accordion-panel>summary{padding:13px 14px;font-size:15px;min-height:48px}.accordion-content{padding:10px}}
+</style>
+</head><body><div class="kop"><h1>PESANTREN DARUL ULUM SUMBER KUNING</h1><h2>LAPORAN KEHADIRAN GURU DAN TENAGA PENDIDIK</h2><p>Rekapitulasi Absensi Semester</p></div><h3>REKAP ABSENSI ${lembaga.toUpperCase()} — ${label} TAHUN AJARAN ${tahun}/${Number(tahun)+1}</h3><p class="periode">Jumlah hari kerja: ${hariKerja} hari | Jadwal Sabtu–Kamis, Jumat libur</p><table><thead><tr><th>No</th><th>Nama Guru</th><th>Hari Kerja</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Tidak Hadir</th></tr></thead><tbody>${baris}</tbody></table><div class="ttd">Sumber Kuning, ${tanggalCetak}<br>Kepala Pesantren<div class="ruang"></div><strong>(........................................)</strong></div><script>window.onload=function(){window.focus();window.print();};<\/script>
+
+<script>
+// Perluasan accordion: seluruh panel rekap dan administrasi dapat dibuka/tutup.
+document.addEventListener('DOMContentLoaded', function(){
+  const targets = [
+    'Rekapitulasi Kehadiran','Rekap Absensi Bulanan','Rekap Absensi Semester',
+    'Rekap Absensi Per Guru','Tambah Akun Guru','Tambah Akun Kepala Lembaga',
+    'Kelola Kepala Lembaga','Dashboard Statistik Kehadiran',
+    'Pemantauan Kehadiran Guru Hari Ini','Form Absensi Guru',
+    'Riwayat Absensi Saya','Rekap Keterlambatan Guru',
+    'Pengaturan Waktu Absensi','Pengaturan Lokasi Absensi',
+    'Pengaturan Kalender Akademik','Pengumuman Beranda Guru'
+  ];
+  function wrapPanel(panel, heading){
+    if(!panel || panel.dataset.fullAccordion==='1' || panel.closest('details')) return;
+    const summaryText=(heading.textContent||'Menu').trim();
+    const details=document.createElement('details');
+    details.className='accordion-panel';
+    details.dataset.fullAccordion='1';
+    const summary=document.createElement('summary');
+    summary.textContent=summaryText;
+    const content=document.createElement('div');
+    content.className='accordion-content';
+    Array.from(panel.childNodes).forEach(node=>{
+      if(node!==heading) content.appendChild(node);
+    });
+    details.appendChild(summary);
+    details.appendChild(content);
+    panel.replaceWith(details);
+  }
+  targets.forEach(label=>{
+    document.querySelectorAll('h3').forEach(h=>{
+      if((h.textContent||'').trim().includes(label)){
+        const panel=h.closest('.panel');
+        if(panel && panel.id!=='adminPanel' && panel.id!=='formGuru' && panel.id!=='riwayatGuruPanel') wrapPanel(panel,h);
+      }
+    });
+  });
+});
+</script>
+
 </body></html>`);
  jendela.document.close();
 }
@@ -1727,7 +1788,58 @@ function cetakDetailGuruPDF(){
  const r=ringkasanDetailGuru;
  const baris=dataDetailGuru.map((x,i)=>`<tr><td>${i+1}</td><td>${aman(x.tanggal)}</td><td>${aman(x.masuk)}</td><td>${aman(x.pulang)}</td><td>${aman((x.status||"").toUpperCase())}</td></tr>`).join("");
  const w=window.open("","_blank");if(!w){alert("Izinkan pop-up untuk mencetak laporan.");return;}
- w.document.open();w.document.write(`<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Rincian Absensi Guru</title><style>@page{size:A4 portrait;margin:16mm}body{font-family:Arial,sans-serif;color:#111}.kop{text-align:center;border-bottom:3px double #111;padding-bottom:10px}.ringkas{margin:18px 0;line-height:1.8}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #333;padding:7px;text-align:center}th{background:#e8eee9}.ttd{text-align:right;margin:35px 20px 0 0;font-size:12px}</style></head><body><div class="kop"><h2>PESANTREN DARUL ULUM SUMBER KUNING</h2><strong>RINCIAN ABSENSI GURU</strong></div><div class="ringkas"><b>Nama:</b> ${aman(r.nama)}<br><b>Lembaga:</b> ${aman(r.lembaga)}<br><b>Periode:</b> ${aman(r.awal)} s.d. ${aman(r.akhir)}<br><b>Hari Kerja:</b> ${r.hariKerja} | <b>Hadir:</b> ${r.hadir} | <b>Izin:</b> ${r.izin} | <b>Sakit:</b> ${r.sakit} | <b>Tidak Hadir:</b> ${r.tidakHadir}</div><table><thead><tr><th>No</th><th>Tanggal</th><th>Jam Masuk</th><th>Jam Pulang</th><th>Status</th></tr></thead><tbody>${baris}</tbody></table><div class="ttd">Dicetak ${new Date().toLocaleDateString("id-ID")}<br><br><br>Kepala Pesantren</div><script>window.onload=function(){window.focus();window.print();};<\/script></body></html>`);w.document.close();
+ w.document.open();w.document.write(`<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Rincian Absensi Guru</title><style>@page{size:A4 portrait;margin:16mm}body{font-family:Arial,sans-serif;color:#111}.kop{text-align:center;border-bottom:3px double #111;padding-bottom:10px}.ringkas{margin:18px 0;line-height:1.8}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #333;padding:7px;text-align:center}th{background:#e8eee9}.ttd{text-align:right;margin:35px 20px 0 0;font-size:12px}</style><style>
+/* Tampilan ringkas dan kontrol buka-tutup konsisten di HP */
+details.accordion-panel{background:#fff;border:1px solid #dbe5e1;border-radius:14px;margin:10px 0 14px;padding:0;box-shadow:0 2px 8px rgba(15,60,45,.06);overflow:hidden}
+details.accordion-panel>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 16px;color:#14532d;font-weight:700;font-size:16px;min-height:54px}
+details.accordion-panel>summary::-webkit-details-marker{display:none}
+details.accordion-panel>summary::after{content:'＋';font-size:21px;color:#166534;font-weight:700}
+details.accordion-panel[open]>summary::after{content:'−'}
+.accordion-content{padding:12px 14px 14px;border-top:1px solid #edf2ef}
+@media(max-width:600px){.panel,.clock{padding:14px;margin-bottom:12px}.card{padding:12px;margin-bottom:10px}.cards{gap:8px}details.accordion-panel>summary{padding:13px 14px;font-size:15px;min-height:48px}.accordion-content{padding:10px}}
+</style>
+</head><body><div class="kop"><h2>PESANTREN DARUL ULUM SUMBER KUNING</h2><strong>RINCIAN ABSENSI GURU</strong></div><div class="ringkas"><b>Nama:</b> ${aman(r.nama)}<br><b>Lembaga:</b> ${aman(r.lembaga)}<br><b>Periode:</b> ${aman(r.awal)} s.d. ${aman(r.akhir)}<br><b>Hari Kerja:</b> ${r.hariKerja} | <b>Hadir:</b> ${r.hadir} | <b>Izin:</b> ${r.izin} | <b>Sakit:</b> ${r.sakit} | <b>Tidak Hadir:</b> ${r.tidakHadir}</div><table><thead><tr><th>No</th><th>Tanggal</th><th>Jam Masuk</th><th>Jam Pulang</th><th>Status</th></tr></thead><tbody>${baris}</tbody></table><div class="ttd">Dicetak ${new Date().toLocaleDateString("id-ID")}<br><br><br>Kepala Pesantren</div><script>window.onload=function(){window.focus();window.print();};<\/script>
+<script>
+// Perluasan accordion: seluruh panel rekap dan administrasi dapat dibuka/tutup.
+document.addEventListener('DOMContentLoaded', function(){
+  const targets = [
+    'Rekapitulasi Kehadiran','Rekap Absensi Bulanan','Rekap Absensi Semester',
+    'Rekap Absensi Per Guru','Tambah Akun Guru','Tambah Akun Kepala Lembaga',
+    'Kelola Kepala Lembaga','Dashboard Statistik Kehadiran',
+    'Pemantauan Kehadiran Guru Hari Ini','Form Absensi Guru',
+    'Riwayat Absensi Saya','Rekap Keterlambatan Guru',
+    'Pengaturan Waktu Absensi','Pengaturan Lokasi Absensi',
+    'Pengaturan Kalender Akademik','Pengumuman Beranda Guru'
+  ];
+  function wrapPanel(panel, heading){
+    if(!panel || panel.dataset.fullAccordion==='1' || panel.closest('details')) return;
+    const summaryText=(heading.textContent||'Menu').trim();
+    const details=document.createElement('details');
+    details.className='accordion-panel';
+    details.dataset.fullAccordion='1';
+    const summary=document.createElement('summary');
+    summary.textContent=summaryText;
+    const content=document.createElement('div');
+    content.className='accordion-content';
+    Array.from(panel.childNodes).forEach(node=>{
+      if(node!==heading) content.appendChild(node);
+    });
+    details.appendChild(summary);
+    details.appendChild(content);
+    panel.replaceWith(details);
+  }
+  targets.forEach(label=>{
+    document.querySelectorAll('h3').forEach(h=>{
+      if((h.textContent||'').trim().includes(label)){
+        const panel=h.closest('.panel');
+        if(panel && panel.id!=='adminPanel' && panel.id!=='formGuru' && panel.id!=='riwayatGuruPanel') wrapPanel(panel,h);
+      }
+    });
+  });
+});
+</script>
+
+</body></html>`);w.document.close();
 }
 
 function namaBulanIndonesia(n){
@@ -1781,7 +1893,17 @@ function cetakRekapPDF(){
  .ruang{height:65px}
  @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 
-</style></head><body>
+</style><style>
+/* Tampilan ringkas dan kontrol buka-tutup konsisten di HP */
+details.accordion-panel{background:#fff;border:1px solid #dbe5e1;border-radius:14px;margin:10px 0 14px;padding:0;box-shadow:0 2px 8px rgba(15,60,45,.06);overflow:hidden}
+details.accordion-panel>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 16px;color:#14532d;font-weight:700;font-size:16px;min-height:54px}
+details.accordion-panel>summary::-webkit-details-marker{display:none}
+details.accordion-panel>summary::after{content:'＋';font-size:21px;color:#166534;font-weight:700}
+details.accordion-panel[open]>summary::after{content:'−'}
+.accordion-content{padding:12px 14px 14px;border-top:1px solid #edf2ef}
+@media(max-width:600px){.panel,.clock{padding:14px;margin-bottom:12px}.card{padding:12px;margin-bottom:10px}.cards{gap:8px}details.accordion-panel>summary{padding:13px 14px;font-size:15px;min-height:48px}.accordion-content{padding:10px}}
+</style>
+</head><body>
  <div class="kop"><h1>PESANTREN DARUL ULUM SUMBER KUNING</h1>
  <h2>LAPORAN KEHADIRAN GURU DAN TENAGA PENDIDIK</h2>
  <p>Rekapitulasi Absensi Bulanan</p></div>
@@ -1793,7 +1915,48 @@ function cetakRekapPDF(){
  <div class="ttd">Sumber Kuning, ${tanggalCetak}<br>Kepala Pesantren
  <div class="ruang"></div><strong>(........................................)</strong></div>
  <script>window.onload=function(){window.focus();window.print();};<\/script>
- </body></html>`);
+ 
+<script>
+// Perluasan accordion: seluruh panel rekap dan administrasi dapat dibuka/tutup.
+document.addEventListener('DOMContentLoaded', function(){
+  const targets = [
+    'Rekapitulasi Kehadiran','Rekap Absensi Bulanan','Rekap Absensi Semester',
+    'Rekap Absensi Per Guru','Tambah Akun Guru','Tambah Akun Kepala Lembaga',
+    'Kelola Kepala Lembaga','Dashboard Statistik Kehadiran',
+    'Pemantauan Kehadiran Guru Hari Ini','Form Absensi Guru',
+    'Riwayat Absensi Saya','Rekap Keterlambatan Guru',
+    'Pengaturan Waktu Absensi','Pengaturan Lokasi Absensi',
+    'Pengaturan Kalender Akademik','Pengumuman Beranda Guru'
+  ];
+  function wrapPanel(panel, heading){
+    if(!panel || panel.dataset.fullAccordion==='1' || panel.closest('details')) return;
+    const summaryText=(heading.textContent||'Menu').trim();
+    const details=document.createElement('details');
+    details.className='accordion-panel';
+    details.dataset.fullAccordion='1';
+    const summary=document.createElement('summary');
+    summary.textContent=summaryText;
+    const content=document.createElement('div');
+    content.className='accordion-content';
+    Array.from(panel.childNodes).forEach(node=>{
+      if(node!==heading) content.appendChild(node);
+    });
+    details.appendChild(summary);
+    details.appendChild(content);
+    panel.replaceWith(details);
+  }
+  targets.forEach(label=>{
+    document.querySelectorAll('h3').forEach(h=>{
+      if((h.textContent||'').trim().includes(label)){
+        const panel=h.closest('.panel');
+        if(panel && panel.id!=='adminPanel' && panel.id!=='formGuru' && panel.id!=='riwayatGuruPanel') wrapPanel(panel,h);
+      }
+    });
+  });
+});
+</script>
+
+</body></html>`);
  jendela.document.close();
 }
 
@@ -2160,5 +2323,46 @@ document.addEventListener('DOMContentLoaded', function(){
   }
 });
 </script>
+
+<script>
+// Perluasan accordion: seluruh panel rekap dan administrasi dapat dibuka/tutup.
+document.addEventListener('DOMContentLoaded', function(){
+  const targets = [
+    'Rekapitulasi Kehadiran','Rekap Absensi Bulanan','Rekap Absensi Semester',
+    'Rekap Absensi Per Guru','Tambah Akun Guru','Tambah Akun Kepala Lembaga',
+    'Kelola Kepala Lembaga','Dashboard Statistik Kehadiran',
+    'Pemantauan Kehadiran Guru Hari Ini','Form Absensi Guru',
+    'Riwayat Absensi Saya','Rekap Keterlambatan Guru',
+    'Pengaturan Waktu Absensi','Pengaturan Lokasi Absensi',
+    'Pengaturan Kalender Akademik','Pengumuman Beranda Guru'
+  ];
+  function wrapPanel(panel, heading){
+    if(!panel || panel.dataset.fullAccordion==='1' || panel.closest('details')) return;
+    const summaryText=(heading.textContent||'Menu').trim();
+    const details=document.createElement('details');
+    details.className='accordion-panel';
+    details.dataset.fullAccordion='1';
+    const summary=document.createElement('summary');
+    summary.textContent=summaryText;
+    const content=document.createElement('div');
+    content.className='accordion-content';
+    Array.from(panel.childNodes).forEach(node=>{
+      if(node!==heading) content.appendChild(node);
+    });
+    details.appendChild(summary);
+    details.appendChild(content);
+    panel.replaceWith(details);
+  }
+  targets.forEach(label=>{
+    document.querySelectorAll('h3').forEach(h=>{
+      if((h.textContent||'').trim().includes(label)){
+        const panel=h.closest('.panel');
+        if(panel && panel.id!=='adminPanel' && panel.id!=='formGuru' && panel.id!=='riwayatGuruPanel') wrapPanel(panel,h);
+      }
+    });
+  });
+});
+</script>
+
 </body>
 </html>
