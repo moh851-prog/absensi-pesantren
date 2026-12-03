@@ -144,6 +144,20 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
  .card h2{font-size:18px}
 }
 
+
+/* Tampilan ringkas khusus akun Guru dan Kepala */
+.guru-kepala-rapi .accordion-panel{margin-bottom:6px}
+.guru-kepala-rapi .accordion-panel>summary{padding:10px 12px;font-size:13px}
+.guru-kepala-rapi .accordion-content{padding:0 8px 8px}
+@media(max-width:700px){
+ #formGuru.accordion-panel,#kepalaPanel.accordion-panel,#ruangDiskusiPanel.accordion-panel,#riwayatGuruPanel.accordion-panel{padding:0!important}
+ #formGuru .accordion-panel>summary,#kepalaPanel .accordion-panel>summary{background:#f7fbf8}
+ #formGuru .accordion-content,#kepalaPanel .accordion-content{padding:7px!important}
+ #ruangDiskusiPanel .diskusi-toolbar{display:grid;grid-template-columns:1fr;gap:5px}
+ #ruangDiskusiPanel .diskusi-compose{display:grid;grid-template-columns:1fr;gap:6px}
+ #ruangDiskusiPanel textarea{min-height:75px;width:100%;box-sizing:border-box}
+}
+
 /* FINAL MOBILE COMPACT PASS */
 @media(max-width:700px){
   .container{max-width:100%;padding-left:7px!important;padding-right:7px!important}
@@ -2125,9 +2139,16 @@ document.addEventListener('DOMContentLoaded', function(){
 
   // Menu Kepala Lembaga dan riwayat guru juga dapat dilipat.
   makeDetailsFromPanel(document.getElementById('kepalaPanel'),'Dashboard Kepala Lembaga');
+  makeDetailsFromPanel(document.getElementById('formGuru'),'Form Absensi Guru');
   makeDetailsFromPanel(document.getElementById('ruangDiskusiPanel'),'Ruang Diskusi Guru');
   makeDetailsFromPanel(document.getElementById('riwayatGuruPanel'),'Riwayat Absensi Saya');
   makeDetailsFromPanel(document.getElementById('laporanWhatsAppPanel'),'Laporan Kehadiran Harian via WhatsApp');
+
+  // Bagian dalam dashboard Kepala dan area Guru ikut menjadi sub-menu lipat.
+  foldHeadingSections(document.getElementById('kepalaPanel'));
+  foldHeadingSections(document.getElementById('formGuru'));
+  foldHeadingSections(document.getElementById('riwayatGuruPanel'));
+  foldHeadingSections(document.getElementById('ruangDiskusiPanel'));
 
   const admin=document.getElementById('adminPanel');
   if(admin){
