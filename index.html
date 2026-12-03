@@ -180,6 +180,17 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   .ringkasan-riwayat>div{font-size:10px!important}
 }
 
+
+/* Ruang diskusi per lembaga */
+.diskusi-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin:10px 0}
+.diskusi-list{display:flex;flex-direction:column;gap:8px;max-height:420px;overflow-y:auto;padding:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px}
+.diskusi-item{background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:9px 11px;max-width:95%;align-self:flex-start}
+.diskusi-item.moderator{border-left:4px solid #0f766e;background:#ecfdf5}
+.diskusi-meta{font-size:11px;color:#64748b;margin-bottom:5px}
+.diskusi-text{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.diskusi-compose{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:9px;align-items:end}
+.diskusi-compose textarea{width:100%;min-height:66px;resize:vertical;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}
+@media(max-width:600px){.diskusi-toolbar{grid-template-columns:1fr}.diskusi-compose{grid-template-columns:1fr}.diskusi-list{max-height:52vh}.diskusi-item{max-width:100%}}
 </style>
 </head>
 <body>
@@ -235,6 +246,22 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
  <div class="table-wrap"><table><thead><tr><th>No</th><th>Nama Guru</th><th>Status Hari Ini</th><th>Jam Masuk</th><th>Jam Pulang</th></tr></thead><tbody id="tabelGuruKepala"></tbody></table></div>
  <p id="pesanKepala"></p>
 </div>
+
+<div id="ruangDiskusiPanel" class="panel hidden">
+ <h3>💬 Ruang Diskusi Guru</h3>
+ <p>Diskusi khusus sesuai lembaga. Kepala lembaga dapat memediasi dan memberi arahan di ruangnya.</p>
+ <div class="diskusi-toolbar">
+  <div><label for="diskusiLembaga">Pilih Rumpun Pendidikan</label><select id="diskusiLembaga" onchange="muatPesanDiskusi()"></select></div>
+  <button class="secondary" type="button" onclick="muatPesanDiskusi()">↻ MUAT ULANG</button>
+ </div>
+ <div id="daftarPesanDiskusi" class="diskusi-list" aria-live="polite"><div class="diskusi-meta">Memuat ruang diskusi...</div></div>
+ <div class="diskusi-compose">
+  <textarea id="isiPesanDiskusi" maxlength="2000" placeholder="Tulis pesan atau tanggapan..." aria-label="Isi pesan diskusi"></textarea>
+  <button class="primary" type="button" id="kirimPesanDiskusi" onclick="kirimPesanDiskusi()">KIRIM</button>
+ </div>
+ <p id="statusDiskusi" class="stat-kecil">Gunakan ruang ini dengan bahasa yang santun dan saling menghargai.</p>
+</div>
+
 <div id="laporanWhatsAppPanel" class="panel hidden">
  <h3>📲 Laporan Kehadiran Harian via WhatsApp</h3>
  <p>Siapkan ringkasan kehadiran, lalu buka WhatsApp untuk memilih grup tujuan dan mengirim laporan.</p>
@@ -588,6 +615,9 @@ const DAFTAR_LEMBAGA = ["PAUD","MI","SMP","Madrasah Diniyah","TPQ"];
 let pengaturanWaktuAbsensi = {};
 let lokasiPesantren = null;
 let pengumumanGuru = null;
+let channelDiskusi = null;
+let lembagaDiskusiAktif = null;
+let daftarRuangDiskusi = [];
 const RADIUS_ABSENSI_METER = 300;
 
 function bagianWaktuWIB(){
@@ -614,6 +644,80 @@ setInterval(waktu,1000);
 waktu();
 
 function pesan(teks){document.getElementById("pesan").textContent=teks;}
+
+
+async function siapkanRuangDiskusi(){
+ const pilih=document.getElementById("diskusiLembaga");
+ const status=document.getElementById("statusDiskusi");
+ if(!pilih || !profil || !db)return;
+ let ruang=[];
+ if(profil.role==="admin"){
+  ruang=[...DAFTAR_LEMBAGA];
+ }else if(profil.role==="kepala"){
+  ruang=[window.lembagaKepalaAktif].filter(Boolean);
+ }else if(profil.role==="guru"){
+  const {data,error}=await db.from("teacher_institutions").select("institution").eq("teacher_id",pengguna.id);
+  if(error){status.textContent="Gagal memuat penempatan ruang diskusi: "+error.message;return;}
+  ruang=[...new Set((data||[]).map(x=>x.institution).filter(x=>DAFTAR_LEMBAGA.includes(x)))];
+ }
+ daftarRuangDiskusi=ruang;
+ pilih.innerHTML=ruang.map(x=>`<option value="${aman(x)}">${aman(x)}</option>`).join("");
+ pilih.disabled=profil.role==="kepala"||ruang.length<=1;
+ if(!ruang.length){
+  pilih.innerHTML='<option value="">Belum ada penempatan lembaga</option>';
+  document.getElementById("daftarPesanDiskusi").textContent="Akun ini belum memiliki penempatan lembaga untuk ruang diskusi.";
+  document.getElementById("isiPesanDiskusi").disabled=true;
+  document.getElementById("kirimPesanDiskusi").disabled=true;
+  return;
+ }
+ document.getElementById("isiPesanDiskusi").disabled=false;
+ document.getElementById("kirimPesanDiskusi").disabled=false;
+ lembagaDiskusiAktif=ruang[0];
+ pilih.value=lembagaDiskusiAktif;
+ await muatPesanDiskusi();
+ if(channelDiskusi){try{await db.removeChannel(channelDiskusi);}catch(e){console.warn(e);}}
+ channelDiskusi=db.channel("ruang-diskusi-"+pengguna.id)
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"institution_discussions"},payload=>{
+   if(payload.new && payload.new.institution===document.getElementById("diskusiLembaga")?.value)muatPesanDiskusi();
+  }).subscribe();
+}
+
+async function muatPesanDiskusi(){
+ const pilih=document.getElementById("diskusiLembaga");
+ const wadah=document.getElementById("daftarPesanDiskusi");
+ if(!pilih || !pilih.value || !wadah || !db)return;
+ const lembaga=pilih.value;
+ if(!daftarRuangDiskusi.includes(lembaga)){wadah.textContent="Akses ruang diskusi tidak tersedia.";return;}
+ lembagaDiskusiAktif=lembaga;
+ wadah.innerHTML='<div class="diskusi-meta">Memuat pesan...</div>';
+ const {data,error}=await db.from("institution_discussions").select("id,institution,sender_id,sender_name,sender_role,message,created_at,is_mediator").eq("institution",lembaga).order("created_at",{ascending:true}).limit(150);
+ if(error){wadah.textContent="Gagal memuat diskusi: "+error.message;return;}
+ if(pilih.value!==lembaga)return;
+ if(!data || !data.length){wadah.innerHTML='<div class="diskusi-meta">Belum ada pesan. Silakan mulai diskusi dengan santun.</div>';return;}
+ wadah.innerHTML=data.map(x=>{
+  const waktuPesan=x.created_at?new Date(x.created_at).toLocaleString("id-ID",{dateStyle:"short",timeStyle:"short"}):"";
+  const moderator=!!x.is_mediator;
+  return `<div class="diskusi-item ${moderator?'moderator':''}"><div class="diskusi-meta"><strong>${aman(x.sender_name||"Pengguna")}</strong> · ${aman(x.sender_role||"guru")} ${moderator?'· MEDIATOR':''} · ${aman(waktuPesan)}</div><div class="diskusi-text">${aman(x.message||"")}</div></div>`;
+ }).join("");
+ wadah.scrollTop=wadah.scrollHeight;
+}
+
+async function kirimPesanDiskusi(){
+ if(!profil || !pengguna || !db)return;
+ const lembaga=document.getElementById("diskusiLembaga").value;
+ const input=document.getElementById("isiPesanDiskusi");
+ const status=document.getElementById("statusDiskusi");
+ const tombol=document.getElementById("kirimPesanDiskusi");
+ const isi=input.value.trim();
+ if(!daftarRuangDiskusi.includes(lembaga)){status.textContent="Ruang diskusi tidak sesuai penempatan akun.";return;}
+ if(!isi){status.textContent="Pesan masih kosong.";return;}
+ tombol.disabled=true;status.textContent="Mengirim pesan...";
+ const {error}=await db.from("institution_discussions").insert({institution:lembaga,sender_id:pengguna.id,message:isi});
+ tombol.disabled=false;
+ if(error){status.textContent="Pesan gagal dikirim: "+error.message;return;}
+ input.value="";status.textContent="Pesan berhasil dikirim.";
+ await muatPesanDiskusi();
+}
 
 async function login(){
  if(!db){pesan("Layanan koneksi belum termuat. Periksa internet lalu muat ulang halaman.");return;}
@@ -654,6 +758,7 @@ async function mulaiAplikasi(){
  document.getElementById("formGuru").classList.toggle("hidden",profil.role!=="guru");
  document.getElementById("adminPanel").classList.toggle("hidden",profil.role!=="admin");
  document.getElementById("kepalaPanel").classList.toggle("hidden",profil.role!=="kepala");
+ document.getElementById("ruangDiskusiPanel").classList.toggle("hidden",!(profil.role==="admin"||profil.role==="kepala"||profil.role==="guru"));
  document.getElementById("laporanWhatsAppPanel").classList.toggle("hidden",!(profil.role==="admin"||profil.role==="kepala"));
  document.getElementById("pilihanLembagaWAWrap").classList.toggle("hidden",profil.role!=="admin");
  if(profil.role==="kepala"){
@@ -681,6 +786,7 @@ async function mulaiAplikasi(){
  await muatLokasiPesantren();
  await muatPengumumanGuru();
  await muatData();
+ await siapkanRuangDiskusi();
 
  if(profil.role==="guru"){
   await muatHariLibur();
@@ -692,6 +798,8 @@ async function mulaiAplikasi(){
 }
 
 async function logout(){
+ if(channelDiskusi && db){try{await db.removeChannel(channelDiskusi);}catch(e){console.warn(e);}channelDiskusi=null;}
+ daftarRuangDiskusi=[];lembagaDiskusiAktif=null;
  if(pengingatGuruTimer){clearInterval(pengingatGuruTimer);pengingatGuruTimer=null;}
  if(db){try{await db.auth.signOut();}catch(e){console.error("Gagal mengakhiri sesi:",e);}}
  pengguna=null; profil=null; records=[]; daftarGuru=[];
@@ -2017,6 +2125,7 @@ document.addEventListener('DOMContentLoaded', function(){
 
   // Menu Kepala Lembaga dan riwayat guru juga dapat dilipat.
   makeDetailsFromPanel(document.getElementById('kepalaPanel'),'Dashboard Kepala Lembaga');
+  makeDetailsFromPanel(document.getElementById('ruangDiskusiPanel'),'Ruang Diskusi Guru');
   makeDetailsFromPanel(document.getElementById('riwayatGuruPanel'),'Riwayat Absensi Saya');
   makeDetailsFromPanel(document.getElementById('laporanWhatsAppPanel'),'Laporan Kehadiran Harian via WhatsApp');
 
