@@ -149,6 +149,25 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   header h1{font-size:17px}
 }
 
+
+/* Ringkas HP: panel berlipat agar halaman tidak terlalu panjang */
+.accordion-panel{background:#fff;border:1px solid #e2ebe5;border-radius:12px;margin:0 0 10px;box-shadow:0 2px 8px rgba(20,50,38,.05);overflow:hidden}
+.accordion-panel>summary{list-style:none;cursor:pointer;padding:14px 15px;font-weight:700;color:#14532d;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.accordion-panel>summary::-webkit-details-marker{display:none}
+.accordion-panel>summary:after{content:'＋';font-size:18px;color:#166534}
+.accordion-panel[open]>summary:after{content:'−'}
+.accordion-content{padding:0 13px 13px}
+@media(max-width:700px){
+ .info{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 11px!important;font-size:13px}
+ .info button{margin:0;min-height:36px;padding:7px 11px}
+ .cards{gap:7px!important}
+ .card{margin-bottom:0!important}
+ #appPanel>.cards{margin-bottom:9px}
+ #appPanel>.info{margin-bottom:9px}
+ .accordion-panel>summary{padding:12px;font-size:14px}
+ .accordion-content>.cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
 </style>
 </head>
 <body>
@@ -1490,6 +1509,34 @@ function cetakRekapSemesterPDF(){
  if(!jendela){alert("Jendela cetak diblokir browser. Izinkan pop-up untuk website ini, lalu coba lagi.");return;}
  jendela.document.open();
  jendela.document.write(`<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Rekap Semester ${lembaga}</title><style>@page{size:A4 landscape;margin:18mm}body{font-family:Arial,sans-serif;color:#111;margin:0}.kop{text-align:center;border-bottom:3px double #111;padding-bottom:12px;margin-bottom:20px}.kop h1{font-size:20px;margin:0 0 5px}.kop h2{font-size:16px;margin:0 0 5px}.kop p{font-size:12px;margin:3px}h3{text-align:center;margin:18px 0 5px;font-size:16px}.periode{text-align:center;margin:0 0 18px;font-size:13px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #333;padding:8px;text-align:center}th{background:#e8eee9}td:nth-child(2){text-align:left}.ttd{width:260px;margin:35px 30px 0 auto;text-align:center;font-size:12px;line-height:1.5}.ruang{height:65px}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body><div class="kop"><h1>PESANTREN DARUL ULUM SUMBER KUNING</h1><h2>LAPORAN KEHADIRAN GURU DAN TENAGA PENDIDIK</h2><p>Rekapitulasi Absensi Semester</p></div><h3>REKAP ABSENSI ${lembaga.toUpperCase()} — ${label} TAHUN AJARAN ${tahun}/${Number(tahun)+1}</h3><p class="periode">Jumlah hari kerja: ${hariKerja} hari | Jadwal Sabtu–Kamis, Jumat libur</p><table><thead><tr><th>No</th><th>Nama Guru</th><th>Hari Kerja</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Tidak Hadir</th></tr></thead><tbody>${baris}</tbody></table><div class="ttd">Sumber Kuning, ${tanggalCetak}<br>Kepala Pesantren<div class="ruang"></div><strong>(........................................)</strong></div><script>window.onload=function(){window.focus();window.print();};<\/script>
+
+<script>
+// Ubah panel panjang menjadi menu lipat tanpa mengubah fungsi atau ID yang dipakai aplikasi.
+(function(){
+ function jadikanLipat(el, judul){
+  if(!el || el.tagName==='DETAILS') return;
+  const details=document.createElement('details');
+  details.id=el.id; details.className=(el.className||'')+' accordion-panel';
+  const summary=document.createElement('summary'); summary.textContent=judul;
+  const content=document.createElement('div'); content.className='accordion-content';
+  Array.from(el.childNodes).forEach(node=>{
+   if(node.nodeType===1 && node.tagName==='H3'){return;}
+   content.appendChild(node);
+  });
+  details.appendChild(summary); details.appendChild(content);
+  el.replaceWith(details);
+ }
+ const laporan=document.getElementById('laporanWhatsAppPanel');
+ if(laporan){const h=laporan.querySelector('h3');jadikanLipat(laporan,h?h.textContent.trim():'📲 Laporan WhatsApp');}
+ const admin=document.getElementById('adminPanel');
+ if(admin){
+  Array.from(admin.children).filter(x=>x.classList && x.classList.contains('panel')).forEach(panel=>{
+   const h=panel.querySelector(':scope > h3');
+   jadikanLipat(panel,h?h.textContent.trim():'Pengaturan Admin');
+  });
+ }
+})();
+</script>
 </body></html>`);
  jendela.document.close();
 }
