@@ -667,9 +667,18 @@ async function muatPenempatanUntukGuru(){
  const lembaga=[...new Set((data||[]).map(x=>x.institution))].filter(x=>DAFTAR_LEMBAGA.includes(x));
  lembaga.forEach(l=>select.add(new Option(l,l)));
  const boleh=lembaga.length>0;
- select.disabled=!boleh;
+ if(lembaga.length===1){
+  select.value=lembaga[0];
+  select.disabled=true;
+  info.textContent="Penempatan Anda hanya di "+lembaga[0]+". Lembaga dipilih otomatis.";
+ }else if(lembaga.length>1){
+  select.disabled=false;
+  info.textContent="Anda bertugas di beberapa lembaga. Pilih lembaga sesuai jadwal mengajar hari ini.";
+ }else{
+  select.disabled=true;
+  info.textContent="Anda belum mendapat penempatan lembaga. Silakan hubungi Admin sebelum melakukan absensi.";
+ }
  tombol.forEach(b=>b.disabled=!boleh);
- info.textContent=boleh?"Pilih salah satu lembaga sesuai jadwal mengajar hari ini.":"Anda belum mendapat penempatan lembaga. Silakan hubungi Admin sebelum melakukan absensi.";
 }
 
 async function pastikanPenempatan(institution){
