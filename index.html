@@ -203,10 +203,17 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 </div>
  <div class="panel">
 <h3>📍 Pengaturan Lokasi Absensi</h3>
-<p>Satu titik lokasi digunakan bersama untuk PAUD, MI, SMP, Madrasah Diniyah, dan TPQ. Radius absensi maksimal 300 meter.</p>
-<div id="statusLokasiPesantren" class="info">Memuat titik lokasi pesantren...</div>
-<button class="primary" onclick="ambilDanSimpanLokasiPesantren()">AMBIL LOKASI SAYA & SIMPAN</button>
+<p>Satu titik lokasi digunakan bersama untuk PAUD, MI, SMP, Madrasah Diniyah, dan TPQ.</p>
+<div id="statusLokasiPesantren" class="info">Memuat pengaturan lokasi...</div>
+<p><strong>Titik koordinat pesantren:</strong> -7.047956, 113.387761</p>
+<p><strong>Radius:</strong> 300 meter</p>
+<label style="display:flex;align-items:center;gap:10px;margin:14px 0">
+ <input type="checkbox" id="aktifkanLokasiAbsensi" style="width:auto">
+ <span>AKTIFKAN PEMBATASAN LOKASI GPS</span>
+</label>
+<button class="primary" onclick="simpanStatusLokasiAbsensi()">SIMPAN PENGATURAN LOKASI</button>
 <p id="pesanLokasiPesantren"></p>
+<div class="info">Jika dinonaktifkan, guru dapat melakukan absensi tanpa pemeriksaan GPS. Jika diaktifkan, guru wajib berada maksimal 300 meter dari titik pesantren.</div>
 </div>
  <div class="panel">
 <h3>📅 Pengaturan Kalender Akademik</h3>
@@ -783,17 +790,36 @@ function periksaWaktuAbsensi(institution,jenis){
 async function muatLokasiPesantren(){
  const {data,error}=await db.from("attendance_location_settings").select("*").eq("id",1).maybeSingle();
  if(error){
-  console.error("Gagal memuat lokasi pesantren:",error.message);
+  console.error("Gagal memuat pengaturan lokasi:",error.message);
   lokasiPesantren=null;
-  if(profil?.role==="admin")document.getElementById("statusLokasiPesantren").textContent="Gagal memuat lokasi: "+error.message;
+  if(profil?.role==="admin")document.getElementById("statusLokasiPesantren").textContent="Gagal memuat pengaturan: "+error.message;
   return;
  }
  lokasiPesantren=data||null;
  if(profil?.role==="admin"){
-  document.getElementById("statusLokasiPesantren").textContent=data
-   ?"Lokasi tersimpan: "+Number(data.latitude).toFixed(6)+", "+Number(data.longitude).toFixed(6)+" | Radius "+data.radius_meters+" meter."
-   :"Lokasi pesantren belum disimpan. Admin harus mengambil GPS di area pesantren.";
+  const aktif=!!data?.is_enabled;
+  document.getElementById("aktifkanLokasiAbsensi").checked=aktif;
+  document.getElementById("statusLokasiPesantren").textContent=aktif
+   ?"PEMBATASAN GPS AKTIF. Guru wajib berada dalam radius 300 meter."
+   :"PEMBATASAN GPS NONAKTIF. Absensi tidak dibatasi oleh lokasi.";
  }
+}
+
+async function simpanStatusLokasiAbsensi(){
+ if(!profil||profil.role!=="admin"){alert("Hanya Admin Utama yang boleh mengatur lokasi.");return;}
+ const aktif=document.getElementById("aktifkanLokasiAbsensi").checked;
+ const pesanEl=document.getElementById("pesanLokasiPesantren");
+ pesanEl.textContent="Menyimpan pengaturan lokasi...";
+ const {data,error}=await db.from("attendance_location_settings").upsert({
+  id:1,latitude:-7.047956,longitude:113.387761,radius_meters:300,
+  is_enabled:aktif,updated_at:new Date().toISOString(),updated_by:pengguna.id
+ },{onConflict:"id"}).select().single();
+ if(error){pesanEl.textContent="Gagal menyimpan: "+error.message;return;}
+ lokasiPesantren=data;
+ document.getElementById("statusLokasiPesantren").textContent=aktif
+  ?"PEMBATASAN GPS AKTIF. Guru wajib berada dalam radius 300 meter."
+  :"PEMBATASAN GPS NONAKTIF. Absensi tidak dibatasi oleh lokasi.";
+ pesanEl.textContent="Pengaturan lokasi berhasil disimpan.";
 }
 
 function posisiGPS(){
@@ -805,27 +831,7 @@ function posisiGPS(){
    {enableHighAccuracy:true,timeout:20000,maximumAge:0}
   );
  });
-}
 
-async function ambilDanSimpanLokasiPesantren(){
- if(!profil||profil.role!=="admin"){alert("Hanya Admin Utama yang boleh menyimpan lokasi.");return;}
- const pesanEl=document.getElementById("pesanLokasiPesantren");
- pesanEl.textContent="Mengambil lokasi GPS... Pastikan Admin berada di area pesantren.";
- try{
-  const pos=await posisiGPS();
-  if(pos.accuracy>100){
-   pesanEl.textContent="Akurasi GPS masih "+Math.round(pos.accuracy)+" meter. Coba lagi di tempat terbuka sampai akurasi lebih baik.";
-   return;
-  }
-  const {data,error}=await db.from("attendance_location_settings").upsert({
-   id:1,latitude:pos.latitude,longitude:pos.longitude,radius_meters:RADIUS_ABSENSI_METER,
-   updated_at:new Date().toISOString(),updated_by:pengguna.id
-  },{onConflict:"id"}).select().single();
-  if(error)throw error;
-  lokasiPesantren=data;
-  document.getElementById("statusLokasiPesantren").textContent="Lokasi tersimpan: "+pos.latitude.toFixed(6)+", "+pos.longitude.toFixed(6)+" | Radius 300 meter.";
-  pesanEl.textContent="Berhasil menyimpan titik GPS pesantren. Akurasi GPS saat pengambilan: ±"+Math.round(pos.accuracy)+" meter.";
- }catch(e){pesanEl.textContent="Gagal mengambil lokasi: "+e.message;}
 }
 
 function hitungJarakMeter(lat1,lon1,lat2,lon2){
@@ -841,7 +847,7 @@ async function periksaLokasiDanAmbilKoordinat(){
   if(error)throw error;
   lokasiPesantren=data||null;
  }
- if(!lokasiPesantren)throw new Error("Lokasi pesantren belum ditetapkan Admin. Absensi belum dapat dilakukan.");
+ if(!lokasiPesantren||!lokasiPesantren.is_enabled)return null;
  const pos=await posisiGPS();
  if(pos.accuracy>100)throw new Error("Akurasi GPS kurang baik (±"+Math.round(pos.accuracy)+" meter). Coba lagi di tempat terbuka.");
  const jarak=hitungJarakMeter(pos.latitude,pos.longitude,Number(lokasiPesantren.latitude),Number(lokasiPesantren.longitude));
@@ -862,7 +868,7 @@ async function absenMasuk(){
   if(item){alert("Absensi hari ini sudah tercatat.");return;}
   const {error}=await db.from("attendance").insert({
    id:crypto.randomUUID(),teacher_id:pengguna.id,attendance_date:tanggalHariIni(),
-   check_in:jamSekarang(),check_in_latitude:lokasi.latitude,check_in_longitude:lokasi.longitude,
+   check_in:jamSekarang(),check_in_latitude:lokasi?.latitude??null,check_in_longitude:lokasi?.longitude??null,
    status:"hadir",institution
   });
   if(error)throw error;
@@ -882,7 +888,7 @@ async function absenPulang(){
   if(item.check_out){alert("Absensi pulang sudah tercatat.");return;}
   const lokasi=await periksaLokasiDanAmbilKoordinat();
   const {error}=await db.from("attendance").update({
-   check_out:jamSekarang(),check_out_latitude:lokasi.latitude,check_out_longitude:lokasi.longitude
+   check_out:jamSekarang(),check_out_latitude:lokasi?.latitude??null,check_out_longitude:lokasi?.longitude??null
   }).eq("id",item.id);
   if(error)throw error;
   alert("Absensi pulang berhasil disimpan.");
