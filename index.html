@@ -101,6 +101,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
  header h1{font-size:18px}
 }
 
+
+/* Running text pengumuman di atas jam */
+.banner-pengumuman{width:100%;overflow:hidden;white-space:nowrap;margin:0 0 8px;padding:7px 0;color:#166534;background:transparent;border:0;border-radius:0}
+.banner-pengumuman-track{display:block;overflow:hidden;white-space:nowrap;width:100%}
+.banner-pengumuman-track span{display:inline-block;width:max-content;padding-left:100%;font-weight:700;font-size:14px;letter-spacing:.2px;will-change:transform;animation:gerakPengumuman 16s linear infinite}
+@keyframes gerakPengumuman{0%{transform:translateX(0)}100%{transform:translateX(-200%)}}
 </style>
 </head>
 <body>
@@ -1579,12 +1585,7 @@ function cetakRekapPDF(){
  .ttd{width:260px;margin:35px 30px 0 auto;text-align:center;font-size:12px;line-height:1.5}
  .ruang{height:65px}
  @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
- 
-.banner-pengumuman{width:100%;overflow:hidden;white-space:nowrap;margin:0 0 8px;padding:7px 0;color:#166534;background:transparent;border:0;border-radius:0}
-.banner-pengumuman-track{overflow:hidden;white-space:nowrap;width:100%}
-.banner-pengumuman-track span{display:inline-block;padding-left:100%;font-weight:700;font-size:14px;letter-spacing:.2px;animation:gerakPengumuman 18s linear infinite}
-@keyframes gerakPengumuman{from{transform:translateX(0)}to{transform:translateX(-100%)}}
-@media(prefers-reduced-motion:reduce){.banner-pengumuman-track span{animation:none;padding-left:0;white-space:normal}}
+
 </style></head><body>
  <div class="kop"><h1>PESANTREN DARUL ULUM SUMBER KUNING</h1>
  <h2>LAPORAN KEHADIRAN GURU DAN TENAGA PENDIDIK</h2>
