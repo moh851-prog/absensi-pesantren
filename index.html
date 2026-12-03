@@ -111,6 +111,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <p>Sistem Kehadiran Guru dan Tenaga Pendidik</p>
 </header>
 <div class="container">
+<div id="bannerPengumumanGuru" class="banner-pengumuman hidden" aria-live="polite">
+ <div class="banner-pengumuman-track"><span id="teksPengumumanBerjalan"></span></div>
+</div>
 <div class="clock">
 <div id="tanggal"></div>
 <div id="jam">00:00:00</div>
@@ -429,10 +432,6 @@ border-radius:10px;margin-bottom:15px">
 <p id="keteranganLiburGuru"></p>
 </div>
 <div id="formGuru" class="panel hidden">
- <div id="bannerPengumumanGuru" class="banner-pengumuman hidden" aria-live="polite">
-  <div class="banner-pengumuman-label">📢 INFORMASI PESANTREN</div>
-  <div class="banner-pengumuman-track"><span id="teksPengumumanBerjalan"></span></div>
- </div>
 <h3>📝 Form Absensi Guru</h3>
 <p id="namaGuru"></p>
 <label>Lembaga Tempat Bertugas</label>
@@ -815,7 +814,7 @@ async function muatPengumumanGuru(){
  const banner=document.getElementById("bannerPengumumanGuru");
  const teks=document.getElementById("teksPengumumanBerjalan");
  if(banner&&teks){
-  if(data?.is_active&&data.message?.trim()){
+  if(profil?.role==="guru"&&data?.is_active&&data.message?.trim()){
    teks.textContent=data.message.trim()+"     ✦     ";
    banner.classList.remove("hidden");
   }else{banner.classList.add("hidden");teks.textContent="";}
@@ -1581,12 +1580,11 @@ function cetakRekapPDF(){
  .ruang{height:65px}
  @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
  
-.banner-pengumuman{background:#fff7d6;border:1px solid #f2cf65;border-radius:12px;padding:10px 0;margin:0 0 18px;overflow:hidden;color:#713f12}
-.banner-pengumuman-label{font-weight:700;padding:0 14px 7px;font-size:14px}
+.banner-pengumuman{width:100%;overflow:hidden;white-space:nowrap;margin:0 0 8px;padding:7px 0;color:#166534;background:transparent;border:0;border-radius:0}
 .banner-pengumuman-track{overflow:hidden;white-space:nowrap;width:100%}
-.banner-pengumuman-track span{display:inline-block;padding-left:100%;font-weight:700;animation:gerakPengumuman 22s linear infinite}
+.banner-pengumuman-track span{display:inline-block;padding-left:100%;font-weight:700;font-size:14px;letter-spacing:.2px;animation:gerakPengumuman 18s linear infinite}
 @keyframes gerakPengumuman{from{transform:translateX(0)}to{transform:translateX(-100%)}}
-@media(prefers-reduced-motion:reduce){.banner-pengumuman-track span{animation:none;padding-left:14px;white-space:normal}}
+@media(prefers-reduced-motion:reduce){.banner-pengumuman-track span{animation:none;padding-left:0;white-space:normal}}
 </style></head><body>
  <div class="kop"><h1>PESANTREN DARUL ULUM SUMBER KUNING</h1>
  <h2>LAPORAN KEHADIRAN GURU DAN TENAGA PENDIDIK</h2>
