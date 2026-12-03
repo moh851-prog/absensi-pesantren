@@ -195,6 +195,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 }
 
 
+.badge-diskusi{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:#dc2626;color:#fff;font-size:12px;vertical-align:middle}
 /* Ruang diskusi per lembaga */
 .diskusi-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin:10px 0}
 .diskusi-list{display:flex;flex-direction:column;gap:8px;max-height:420px;overflow-y:auto;padding:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px}
@@ -262,9 +263,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 </div>
 
 <div id="ruangDiskusiPanel" class="panel hidden">
- <h3>💬 Ruang Diskusi Guru</h3>
+ <h3>💬 Ruang Diskusi Guru <span id="badgePesanDiskusi" class="badge-diskusi" style="display:none">0</span></h3>
  <p>Diskusi khusus sesuai lembaga. Kepala lembaga dapat memediasi dan memberi arahan di ruangnya.</p>
  <div class="diskusi-toolbar">
+  <button class="secondary" type="button" onclick="aktifkanNotifikasiDiskusi()">🔔 AKTIFKAN NOTIFIKASI PESAN</button>
   <div><label for="diskusiLembaga">Pilih Rumpun Pendidikan</label><select id="diskusiLembaga" onchange="muatPesanDiskusi()"></select></div>
   <button class="secondary" type="button" onclick="muatPesanDiskusi()">↻ MUAT ULANG</button>
  </div>
@@ -634,6 +636,13 @@ let pengumumanGuru = null;
 let channelDiskusi = null;
 let lembagaDiskusiAktif = null;
 let daftarRuangDiskusi = [];
+let jumlahPesanBelumDibaca = 0;
+const KUNCI_BACA_DISKUSI = "absensi_diskusi_dibaca_v1_";
+function waktuBacaDiskusi(lembaga){try{const k=KUNCI_BACA_DISKUSI+pengguna.id+"_"+lembaga;let v=localStorage.getItem(k);if(!v){v=new Date().toISOString();localStorage.setItem(k,v);}return v;}catch(e){return new Date().toISOString();}}
+function simpanBacaDiskusi(lembaga){try{localStorage.setItem(KUNCI_BACA_DISKUSI+pengguna.id+"_"+lembaga,new Date().toISOString());}catch(e){}}
+function tampilBadgeDiskusi(){const b=document.getElementById("badgePesanDiskusi");if(!b)return;b.textContent=jumlahPesanBelumDibaca>99?"99+":String(jumlahPesanBelumDibaca);b.style.display=jumlahPesanBelumDibaca?"inline-flex":"none";}
+async function hitungPesanBelumDibaca(){if(!db||!pengguna||!daftarRuangDiskusi.length)return;let total=0;for(const l of daftarRuangDiskusi){const {count,error}=await db.from("institution_discussions").select("id",{count:"exact",head:true}).eq("institution",l).gt("created_at",waktuBacaDiskusi(l)).neq("sender_id",pengguna.id);if(!error)total+=count||0;}jumlahPesanBelumDibaca=total;tampilBadgeDiskusi();}
+async function aktifkanNotifikasiDiskusi(){if(!("Notification" in window)){alert("Browser ini belum mendukung notifikasi.");return;}const izin=await Notification.requestPermission();if(izin==="granted")alert("Notifikasi pesan diskusi sudah diaktifkan pada browser ini.");else alert("Izin notifikasi belum diberikan. Aktifkan melalui pengaturan browser.");}
 const RADIUS_ABSENSI_METER = 300;
 
 function bagianWaktuWIB(){
@@ -694,8 +703,16 @@ async function siapkanRuangDiskusi(){
  if(channelDiskusi){try{await db.removeChannel(channelDiskusi);}catch(e){console.warn(e);}}
  channelDiskusi=db.channel("ruang-diskusi-"+pengguna.id)
   .on("postgres_changes",{event:"INSERT",schema:"public",table:"institution_discussions"},payload=>{
-   if(payload.new && payload.new.institution===document.getElementById("diskusiLembaga")?.value)muatPesanDiskusi();
+   const pesanBaru=payload.new;
+   if(!pesanBaru || !daftarRuangDiskusi.includes(pesanBaru.institution))return;
+   const ruangTerbuka=document.getElementById("diskusiLembaga")?.value===pesanBaru.institution && !document.getElementById("ruangDiskusiPanel")?.classList.contains("hidden");
+   if(ruangTerbuka){muatPesanDiskusi();}
+   else if(pesanBaru.sender_id!==pengguna.id){jumlahPesanBelumDibaca++;tampilBadgeDiskusi();}
+   if(pesanBaru.sender_id!==pengguna.id && "Notification" in window && Notification.permission==="granted"){
+    try{new Notification("Pesan baru · "+pesanBaru.institution,{body:(pesanBaru.sender_name||"Anggota")+": "+(pesanBaru.message||"").slice(0,120)});}catch(e){}
+   }
   }).subscribe();
+ await hitungPesanBelumDibaca();
 }
 
 async function muatPesanDiskusi(){
@@ -716,6 +733,8 @@ async function muatPesanDiskusi(){
   return `<div class="diskusi-item ${moderator?'moderator':''}"><div class="diskusi-meta"><strong>${aman(x.sender_name||"Pengguna")}</strong> · ${aman(x.sender_role||"guru")} ${moderator?'· MEDIATOR':''} · ${aman(waktuPesan)}</div><div class="diskusi-text">${aman(x.message||"")}</div></div>`;
  }).join("");
  wadah.scrollTop=wadah.scrollHeight;
+ simpanBacaDiskusi(lembaga);
+ await hitungPesanBelumDibaca();
 }
 
 async function kirimPesanDiskusi(){
