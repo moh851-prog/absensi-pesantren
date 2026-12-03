@@ -107,6 +107,42 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .banner-pengumuman-track{display:block;overflow:hidden;white-space:nowrap;width:100%}
 .banner-pengumuman-track span{display:inline-block;width:max-content;padding-left:100%;font-weight:700;font-size:14px;letter-spacing:.2px;will-change:transform;animation:gerakPengumuman 35s linear infinite}
 @keyframes gerakPengumuman{0%{transform:translateX(0)}100%{transform:translateX(-200%)}}
+
+/* Tampilan HP ringkas menyeluruh: admin, kepala lembaga, dan guru */
+.accordion-panel{background:#fff;border:1px solid #dfe9e3;border-radius:10px;margin:0 0 8px;box-shadow:0 1px 5px rgba(20,50,38,.045);overflow:hidden}
+.accordion-panel>summary{list-style:none;cursor:pointer;padding:11px 12px;font-weight:700;color:#14532d;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;line-height:1.35}
+.accordion-panel>summary::-webkit-details-marker{display:none}
+.accordion-panel>summary:after{content:'＋';font-size:17px;color:#166534;flex:0 0 auto}
+.accordion-panel[open]>summary:after{content:'−'}
+.accordion-content{padding:0 9px 9px}
+@media(max-width:700px){
+ .container{padding-left:8px;padding-right:8px}
+ .panel,.clock,.card{padding:9px;border-radius:10px;margin-bottom:7px}
+ .panel>h3,.accordion-content>h3{font-size:14px;margin:0 0 7px}
+ .panel p,.accordion-content p{font-size:13px;line-height:1.4;margin:6px 0 9px}
+ .info{padding:8px 9px!important;margin-bottom:7px;font-size:13px}
+ .cards{gap:7px}
+ .card{padding:8px 6px;margin-bottom:0;font-size:12px;min-width:0;overflow-wrap:anywhere}
+ .card h2{font-size:20px;margin:3px 0}
+ .dashboard-filter{gap:7px;margin:7px 0}
+ label{font-size:12px;margin:7px 0 4px}
+ input,select{min-height:39px;padding:8px 9px;font-size:15px}
+ button{min-height:36px;padding:8px 10px;font-size:12px;margin:3px 1px}
+ th,td{padding:7px 6px;font-size:12px}
+ .accordion-panel{margin-bottom:7px;border-radius:9px}
+ .accordion-panel>summary{padding:10px 11px;font-size:13px}
+ .accordion-content{padding:0 8px 8px}
+ #kepalaPanel>.cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ #kepalaPanel>.cards .card{padding:7px 4px;font-size:11px}
+ #kepalaPanel>.cards .card h2{font-size:19px}
+ #adminPanel>.accordion-panel{margin-bottom:7px}
+ .nama-edit{min-width:115px;padding:7px}
+}
+@media(max-width:380px){
+ .accordion-panel>summary{font-size:12px;padding:9px}
+ #kepalaPanel>.cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .card h2{font-size:18px}
+}
 </style>
 </head>
 <body>
@@ -1586,37 +1622,6 @@ function cetakRekapPDF(){
  .ruang{height:65px}
  @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 
-
-/* Tampilan HP lebih ringkas */
-@media(max-width:700px){
- body{background:#f4f7f5;color:#20312b;font-size:14px;line-height:1.45}
- header{padding:13px 12px 15px;border-radius:0 0 16px 16px}
- header>div{font-size:26px!important;line-height:1.1}
- header h1{font-size:18px;margin:5px 0 3px}
- header p{font-size:11px;margin:2px 0}
- .container{margin:10px auto;padding:0 9px;width:100%}
- .panel,.clock,.card{padding:11px;border-radius:11px;margin-bottom:9px;box-shadow:0 2px 8px rgba(20,50,38,.05)}
- .clock{padding:10px;margin-bottom:9px}
- #tanggal{font-size:12px} #jam{font-size:26px;margin:2px 0}
- .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
- .card{text-align:center;padding:10px 7px}
- .card h2{font-size:22px;margin:4px 0;color:#176344}
- .card h3{font-size:12px;margin:0}
- h3{font-size:15px;margin:0 0 9px;line-height:1.35}
- label{font-size:13px;margin:9px 0 5px}
- input,select{min-height:43px;padding:10px 11px;font-size:16px}
- button{min-height:40px;padding:9px 12px;font-size:13px}
- .info{padding:9px 11px!important;margin-bottom:9px;font-size:13px}
- .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch} table{min-width:560px}
- .banner-pengumuman{margin:0 0 5px;padding:5px 0}
- .banner-pengumuman-track span{font-size:12px}
-}
-.accordion-panel{background:#fff;border:1px solid #e2ebe5;border-radius:12px;margin:0 0 10px;box-shadow:0 2px 8px rgba(20,50,38,.05);overflow:hidden}
-.accordion-panel>summary{list-style:none;cursor:pointer;padding:13px 14px;font-weight:700;color:#14532d;display:flex;align-items:center;justify-content:space-between;gap:10px}
-.accordion-panel>summary::-webkit-details-marker{display:none}
-.accordion-panel>summary:after{content:'＋';font-size:18px;color:#166534}
-.accordion-panel[open]>summary:after{content:'−'}
-.accordion-content{padding:0 12px 12px}
 </style></head><body>
  <div class="kop"><h1>PESANTREN DARUL ULUM SUMBER KUNING</h1>
  <h2>LAPORAN KEHADIRAN GURU DAN TENAGA PENDIDIK</h2>
