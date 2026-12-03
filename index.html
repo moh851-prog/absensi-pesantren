@@ -1965,21 +1965,69 @@ if ("serviceWorker" in navigator) {
 </script>
 
 <script>
-// Panel panjang dilipat setelah halaman selesai dimuat; ID dan fungsi dalam panel tetap dipertahankan.
+// Accordion universal: judul setiap bagian dapat ditekan untuk buka/tutup.
 document.addEventListener('DOMContentLoaded', function(){
- function lipatPanel(el, title){
-  if(!el || el.dataset.lipat==='ya') return;
-  const d=document.createElement('details');
-  d.id=el.id; d.className=(el.className||'')+' accordion-panel'; d.dataset.lipat='ya';
-  const s=document.createElement('summary'); s.textContent=title;
-  const c=document.createElement('div'); c.className='accordion-content';
-  while(el.firstChild){ const n=el.firstChild; if(n.nodeType===1 && n.tagName==='H3') {el.removeChild(n); continue;} c.appendChild(n); }
-  d.appendChild(s); d.appendChild(c); el.replaceWith(d);
- }
- const wa=document.getElementById('laporanWhatsAppPanel');
- if(wa){const h=wa.querySelector('h3'); lipatPanel(wa,h?h.textContent.trim():'Laporan Kehadiran Harian via WhatsApp');}
- const admin=document.getElementById('adminPanel');
- if(admin){Array.from(admin.children).filter(x=>x.classList && x.classList.contains('panel')).forEach(p=>{const h=p.querySelector(':scope > h3');lipatPanel(p,h?h.textContent.trim():'Pengaturan Admin');});}
+  function makeDetailsFromPanel(el, fallback){
+    if(!el || el.dataset.accordionDone==='1') return;
+    const heading=el.querySelector(':scope > h3');
+    if(!heading) return;
+    const d=document.createElement('details');
+    d.className=(el.className||'')+' accordion-panel';
+    d.id=el.id || '';
+    d.dataset.accordionDone='1';
+    const summary=document.createElement('summary');
+    summary.textContent=(heading.textContent||fallback||'Menu').trim();
+    const content=document.createElement('div');
+    content.className='accordion-content';
+    let node=el.firstChild;
+    while(node){
+      const next=node.nextSibling;
+      if(node!==heading) content.appendChild(node);
+      node=next;
+    }
+    d.appendChild(summary); d.appendChild(content);
+    el.replaceWith(d);
+    return d;
+  }
+  function foldHeadingSections(container){
+    if(!container) return;
+    // Hanya judul tingkat langsung; isi tiap bagian dipindahkan utuh agar ID/form tetap bekerja.
+    const headings=Array.from(container.children).filter(n=>n.tagName==='H3');
+    headings.forEach(h=>{
+      if(!h.parentNode || h.dataset.accordionDone==='1') return;
+      const d=document.createElement('details');
+      d.className='accordion-panel';
+      d.dataset.accordionDone='1';
+      const summary=document.createElement('summary');
+      summary.textContent=(h.textContent||'Menu').trim();
+      const content=document.createElement('div');
+      content.className='accordion-content';
+      let n=h.nextSibling;
+      h.dataset.accordionDone='1';
+      while(n){
+        const next=n.nextSibling;
+        if(n.nodeType===1 && (n.tagName==='H3' || n.tagName==='HR')) break;
+        content.appendChild(n);
+        n=next;
+      }
+      d.appendChild(summary); d.appendChild(content);
+      h.replaceWith(d);
+    });
+  }
+
+  // Menu Kepala Lembaga dan riwayat guru juga dapat dilipat.
+  makeDetailsFromPanel(document.getElementById('kepalaPanel'),'Dashboard Kepala Lembaga');
+  makeDetailsFromPanel(document.getElementById('riwayatGuruPanel'),'Riwayat Absensi Saya');
+  makeDetailsFromPanel(document.getElementById('laporanWhatsAppPanel'),'Laporan Kehadiran Harian via WhatsApp');
+
+  const admin=document.getElementById('adminPanel');
+  if(admin){
+    // Lipat panel pengaturan lama yang memang sudah berupa panel tersendiri.
+    Array.from(admin.children).filter(el=>el.classList && el.classList.contains('panel'))
+      .forEach(el=>makeDetailsFromPanel(el,'Pengaturan Admin'));
+    // Lipat dashboard, pemantauan, rekap, dan setiap bagian administrasi lainnya.
+    foldHeadingSections(admin);
+  }
 });
 </script>
 </body>
