@@ -168,6 +168,17 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 
 <div id="adminPanel" class="panel hidden">
  <div class="panel">
+  <h3>📢 Pengumuman Beranda Guru</h3>
+  <p>Tulis informasi, pengumuman, nasihat, atau motivasi yang akan bergerak di halaman beranda guru.</p>
+  <textarea id="isiPengumumanGuru" rows="3" placeholder="Contoh: Tetap semangat mengajar. Disiplin adalah teladan bagi santri."></textarea>
+  <label style="display:flex;align-items:center;gap:10px;margin:12px 0">
+   <input type="checkbox" id="aktifkanPengumumanGuru" style="width:auto">
+   <span>Tampilkan pengumuman di beranda guru</span>
+  </label>
+  <button class="primary" onclick="simpanPengumumanGuru()">SIMPAN PENGUMUMAN</button>
+  <p id="pesanPengumumanGuru"></p>
+ </div>
+ <div class="panel">
 <h3>⏱️ Rekap Keterlambatan Guru</h3>
 <p>Perhitungan mengikuti jadwal lembaga. Toleransi 10 menit; keterlambatan dihitung jika melewati batas toleransi. Menit keterlambatan dihitung dari jam masuk resmi.</p>
 <div class="cards">
@@ -418,6 +429,10 @@ border-radius:10px;margin-bottom:15px">
 <p id="keteranganLiburGuru"></p>
 </div>
 <div id="formGuru" class="panel hidden">
+ <div id="bannerPengumumanGuru" class="banner-pengumuman hidden" aria-live="polite">
+  <div class="banner-pengumuman-label">📢 INFORMASI PESANTREN</div>
+  <div class="banner-pengumuman-track"><span id="teksPengumumanBerjalan"></span></div>
+ </div>
 <h3>📝 Form Absensi Guru</h3>
 <p id="namaGuru"></p>
 <label>Lembaga Tempat Bertugas</label>
@@ -494,6 +509,7 @@ let pengingatGuruTimer = null;
 const DAFTAR_LEMBAGA = ["PAUD","MI","SMP","Madrasah Diniyah","TPQ"];
 let pengaturanWaktuAbsensi = {};
 let lokasiPesantren = null;
+let pengumumanGuru = null;
 const RADIUS_ABSENSI_METER = 300;
 
 function bagianWaktuWIB(){
@@ -585,6 +601,7 @@ async function mulaiAplikasi(){
  }
  await muatPengaturanWaktuAbsensi();
  await muatLokasiPesantren();
+ await muatPengumumanGuru();
  await muatData();
 
  if(profil.role==="guru"){
@@ -785,6 +802,39 @@ function periksaWaktuAbsensi(institution,jenis){
   return false;
  }
  return true;
+}
+
+async function muatPengumumanGuru(){
+ const {data,error}=await db.from("teacher_announcements").select("message,is_active").eq("id",1).maybeSingle();
+ if(error){console.error("Gagal memuat pengumuman:",error.message);return;}
+ pengumumanGuru=data||null;
+ if(profil?.role==="admin"){
+  document.getElementById("isiPengumumanGuru").value=data?.message||"";
+  document.getElementById("aktifkanPengumumanGuru").checked=data?.is_active??false;
+ }
+ const banner=document.getElementById("bannerPengumumanGuru");
+ const teks=document.getElementById("teksPengumumanBerjalan");
+ if(banner&&teks){
+  if(data?.is_active&&data.message?.trim()){
+   teks.textContent=data.message.trim()+"     ✦     ";
+   banner.classList.remove("hidden");
+  }else{banner.classList.add("hidden");teks.textContent="";}
+ }
+}
+
+async function simpanPengumumanGuru(){
+ if(!profil||profil.role!=="admin"){alert("Hanya Admin Utama yang dapat mengubah pengumuman.");return;}
+ const message=document.getElementById("isiPengumumanGuru").value.trim();
+ const is_active=document.getElementById("aktifkanPengumumanGuru").checked;
+ const pesanEl=document.getElementById("pesanPengumumanGuru");
+ if(is_active&&!message){pesanEl.textContent="Isi pengumuman terlebih dahulu atau nonaktifkan tampilannya.";return;}
+ pesanEl.textContent="Menyimpan pengumuman...";
+ const {data,error}=await db.from("teacher_announcements").upsert({
+  id:1,message,is_active,updated_at:new Date().toISOString(),updated_by:pengguna.id
+ },{onConflict:"id"}).select("message,is_active").single();
+ if(error){pesanEl.textContent="Gagal menyimpan: "+error.message;return;}
+ pengumumanGuru=data;
+ pesanEl.textContent="Pengumuman berhasil disimpan.";
 }
 
 async function muatLokasiPesantren(){
@@ -1530,7 +1580,14 @@ function cetakRekapPDF(){
  .ttd{width:260px;margin:35px 30px 0 auto;text-align:center;font-size:12px;line-height:1.5}
  .ruang{height:65px}
  @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
- </style></head><body>
+ 
+.banner-pengumuman{background:#fff7d6;border:1px solid #f2cf65;border-radius:12px;padding:10px 0;margin:0 0 18px;overflow:hidden;color:#713f12}
+.banner-pengumuman-label{font-weight:700;padding:0 14px 7px;font-size:14px}
+.banner-pengumuman-track{overflow:hidden;white-space:nowrap;width:100%}
+.banner-pengumuman-track span{display:inline-block;padding-left:100%;font-weight:700;animation:gerakPengumuman 22s linear infinite}
+@keyframes gerakPengumuman{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+@media(prefers-reduced-motion:reduce){.banner-pengumuman-track span{animation:none;padding-left:14px;white-space:normal}}
+</style></head><body>
  <div class="kop"><h1>PESANTREN DARUL ULUM SUMBER KUNING</h1>
  <h2>LAPORAN KEHADIRAN GURU DAN TENAGA PENDIDIK</h2>
  <p>Rekapitulasi Absensi Bulanan</p></div>
