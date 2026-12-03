@@ -185,6 +185,23 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <p id="pesanRekapTerlambat"></p>
 </div>
  <div class="panel">
+<h3>⏰ Pengaturan Waktu Absensi</h3>
+<p>Admin mengatur kapan guru boleh melakukan absensi masuk dan pulang untuk setiap lembaga. Pengaturan ini terpisah dari jadwal KBM.</p>
+<label for="lembagaWaktuAbsensi">Pilih Lembaga</label>
+<select id="lembagaWaktuAbsensi" onchange="tampilkanPengaturanWaktuAbsensi()">
+<option value="PAUD">PAUD</option><option value="MI">MI</option><option value="SMP">SMP</option><option value="Madrasah Diniyah">Madrasah Diniyah</option><option value="TPQ">TPQ</option>
+</select>
+<div class="pengingat-grid">
+ <div><label for="mulaiMasuk">Mulai Absen Masuk</label><input type="time" id="mulaiMasuk"></div>
+ <div><label for="akhirMasuk">Batas Akhir Absen Masuk</label><input type="time" id="akhirMasuk"></div>
+ <div><label for="mulaiPulang">Mulai Absen Pulang</label><input type="time" id="mulaiPulang"></div>
+ <div><label for="akhirPulang">Batas Akhir Absen Pulang</label><input type="time" id="akhirPulang"></div>
+</div>
+<button class="primary" onclick="simpanPengaturanWaktuAbsensi()">SIMPAN PENGATURAN WAKTU</button>
+<p id="pesanWaktuAbsensi"></p>
+<div class="info">Catatan: Guru hanya dapat absen dalam rentang waktu yang ditentukan. Jadwal KBM dan toleransi keterlambatan 10 menit tetap dihitung terpisah.</div>
+</div>
+ <div class="panel">
 <h3>📅 Pengaturan Kalender Akademik</h3>
 <p>Admin dapat mengatur tanggal libur khusus pesantren.</p>
 
@@ -471,6 +488,7 @@ let penempatanKepala = [];
 const KUNCI_PENGINGAT_GURU = "du_absensi_pengingat_guru_v1";
 let pengingatGuruTimer = null;
 const DAFTAR_LEMBAGA = ["PAUD","MI","SMP","Madrasah Diniyah","TPQ"];
+let pengaturanWaktuAbsensi = {};
 
 function bagianWaktuWIB(){
  const parts=new Intl.DateTimeFormat("en-CA",{
@@ -559,6 +577,7 @@ async function mulaiAplikasi(){
   siapkanPilihanRiwayat();
   await muatPenempatanUntukGuru();
  }
+ await muatPengaturanWaktuAbsensi();
  await muatData();
 
  if(profil.role==="guru"){
@@ -679,9 +698,83 @@ async function cariAbsensiHariIni(institution){
  return data;
 }
 
+async function muatPengaturanWaktuAbsensi(){
+ const {data,error}=await db.from("attendance_settings").select("*");
+ if(error){
+  console.error("Gagal memuat pengaturan waktu absensi:",error.message);
+  pengaturanWaktuAbsensi={};
+  if(profil?.role==="admin")document.getElementById("pesanWaktuAbsensi").textContent="Gagal memuat pengaturan: "+error.message;
+  return;
+ }
+ pengaturanWaktuAbsensi={};
+ (data||[]).forEach(x=>pengaturanWaktuAbsensi[x.institution]=x);
+ if(profil?.role==="admin")tampilkanPengaturanWaktuAbsensi();
+}
+
+function tampilkanPengaturanWaktuAbsensi(){
+ const lembaga=document.getElementById("lembagaWaktuAbsensi")?.value;
+ const data=pengaturanWaktuAbsensi[lembaga];
+ document.getElementById("mulaiMasuk").value=data?.check_in_start||"";
+ document.getElementById("akhirMasuk").value=data?.check_in_end||"";
+ document.getElementById("mulaiPulang").value=data?.check_out_start||"";
+ document.getElementById("akhirPulang").value=data?.check_out_end||"";
+ document.getElementById("pesanWaktuAbsensi").textContent=data
+  ?"Pengaturan "+lembaga+" sudah tersimpan. Silakan ubah jika diperlukan."
+  :"Belum ada pengaturan untuk "+lembaga+". Isi keempat waktu lalu simpan.";
+}
+
+async function simpanPengaturanWaktuAbsensi(){
+ if(!profil||profil.role!=="admin"){alert("Hanya Admin Utama yang boleh mengatur waktu absensi.");return;}
+ const lembaga=document.getElementById("lembagaWaktuAbsensi").value;
+ const check_in_start=document.getElementById("mulaiMasuk").value;
+ const check_in_end=document.getElementById("akhirMasuk").value;
+ const check_out_start=document.getElementById("mulaiPulang").value;
+ const check_out_end=document.getElementById("akhirPulang").value;
+ const pesanEl=document.getElementById("pesanWaktuAbsensi");
+ if(!check_in_start||!check_in_end||!check_out_start||!check_out_end){
+  pesanEl.textContent="Lengkapi keempat waktu terlebih dahulu.";return;
+ }
+ if(check_in_start>=check_in_end||check_out_start>=check_out_end){
+  pesanEl.textContent="Waktu mulai harus lebih awal daripada batas akhirnya.";return;
+ }
+ if(check_out_start<check_in_start){
+  pesanEl.textContent="Waktu mulai absen pulang tidak boleh lebih awal daripada mulai absen masuk.";return;
+ }
+ pesanEl.textContent="Menyimpan pengaturan...";
+ const {data,error}=await db.from("attendance_settings").upsert({
+  institution:lembaga,check_in_start,check_in_end,check_out_start,check_out_end,
+  updated_at:new Date().toISOString()
+ },{onConflict:"institution"}).select().single();
+ if(error){pesanEl.textContent="Gagal menyimpan: "+error.message;return;}
+ pengaturanWaktuAbsensi[lembaga]=data;
+ pesanEl.textContent="Pengaturan waktu absensi "+lembaga+" berhasil disimpan.";
+}
+
+function waktuDalamRentang(jam,mulai,akhir){
+ const nilai=String(jam).slice(0,5);
+ return nilai>=mulai&&nilai<=akhir;
+}
+
+function periksaWaktuAbsensi(institution,jenis){
+ const setting=pengaturanWaktuAbsensi[institution];
+ if(!setting){
+  alert("Waktu absensi untuk "+institution+" belum diatur Admin. Silakan hubungi Admin Utama.");
+  return false;
+ }
+ const jam=jamSekarang().slice(0,5);
+ const mulai=jenis==="masuk"?setting.check_in_start:setting.check_out_start;
+ const akhir=jenis==="masuk"?setting.check_in_end:setting.check_out_end;
+ if(!waktuDalamRentang(jam,mulai,akhir)){
+  alert("Absensi "+(jenis==="masuk"?"masuk":"pulang")+" "+institution+" hanya dibuka pukul "+mulai.slice(0,5)+" sampai "+akhir.slice(0,5)+". Sekarang pukul "+jam+".");
+  return false;
+ }
+ return true;
+}
+
 async function absenMasuk(){
  const institution=document.getElementById("institution").value;
  if(!await pastikanPenempatan(institution))return;
+ if(!periksaWaktuAbsensi(institution,"masuk"))return;
  if(document.getElementById("status").value!=="hadir"){alert("Pilih status Hadir untuk absensi masuk.");return;}
  try{
   const item=await cariAbsensiHariIni(institution);
@@ -699,6 +792,7 @@ async function absenMasuk(){
 async function absenPulang(){
  const institution=document.getElementById("institution").value;
  if(!await pastikanPenempatan(institution))return;
+ if(!periksaWaktuAbsensi(institution,"pulang"))return;
  try{
   const item=await cariAbsensiHariIni(institution);
   if(!item){alert("Silakan absensi masuk terlebih dahulu.");return;}
@@ -1370,7 +1464,7 @@ function siapkanPilihanTerlambat(){
  tahun.innerHTML=Array.from({length:5},(_,i)=>`<option value="${th-2+i}" ${th===th-2+i?"selected":""}>${th-2+i}</option>`).join("");
 }
 function jadwalLembaga(lembaga){
- const jadwal={"PAUD":{"jam":"06:30","batas":"06:40"},"MI":{"jam":"07:30","batas":"07:40"},"SMP":{"jam":"07:30","batas":"07:40"},"Madrasah Diniyah":{"jam":"13:00","batas":"13:10"},"TPQ":{"jam":"13:00","batas":"13:10"}};
+ const jadwal={"PAUD":{"jam":"06:00","batas":"06:10"},"MI":{"jam":"07:30","batas":"07:40"},"SMP":{"jam":"07:30","batas":"07:40"},"Madrasah Diniyah":{"jam":"13:00","batas":"13:10"},"TPQ":{"jam":"13:00","batas":"13:10"}};
  return jadwal[lembaga];
 }
 function buatRekapTerlambat(){
