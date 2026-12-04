@@ -8,6 +8,7 @@
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
 <title>Absensi Digital Pesantren</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#1e293b}
@@ -250,51 +251,41 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <div class="card"><div>Izin / Sakit</div><h2 id="izin">0</h2></div>
 </div>
 
-<div id="perpustakaanPanel" class="panel hidden">
- <h3>📚 Perpustakaan Digital Guru</h3>
- <p>Koleksi buku, modul, karya ilmiah, dan bahan ajar yang boleh dibagikan secara digital.</p>
- <div id="pengaturanAksesPerpustakaan" class="info hidden">
-  <h3>⚙️ Pengaturan Akses Perpustakaan (Admin Utama)</h3>
-  <label style="display:flex;align-items:center;gap:10px;margin:10px 0"><input id="aktifPerpustakaanPdf" type="checkbox" style="width:auto"> Aktifkan Perpustakaan PDF (unggah dan baca langsung)</label>
-  <label style="display:flex;align-items:center;gap:10px;margin:10px 0"><input id="aktifKatalogGratis" type="checkbox" style="width:auto"> Aktifkan Katalog Sumber Bacaan Gratis</label>
-  <button class="primary" type="button" onclick="simpanPengaturanAksesPerpustakaan()">SIMPAN PENGATURAN</button>
-  <p id="pesanPengaturanPerpustakaan"></p>
- </div>
- <div id="bagianPerpustakaanPdf">
+<div id="asistenGuruPanel" class="panel">
+ <h3>🤖 Asisten AI Guru Darul Ulum</h3>
+ <p>Buat rancangan modul ajar dengan bantuan ChatGPT. Isi data, salin instruksi, buka ChatGPT, lalu tempel hasilnya kembali untuk diunduh sebagai Word.</p>
  <div class="cards">
-  <div class="card"><label for="cariBuku">Cari koleksi</label><input id="cariBuku" type="search" placeholder="Cari judul atau penulis" oninput="tampilkanKoleksiPerpustakaan()"></div>
-  <div class="card"><label for="filterKategoriBuku">Kategori</label><select id="filterKategoriBuku" onchange="tampilkanKoleksiPerpustakaan()"><option value="">Semua kategori</option><option>Buku Materi</option><option>Karya Ilmiah</option><option>Modul Ajar</option><option>Keislaman</option><option>Pengembangan Guru</option><option>Administrasi</option><option>Lainnya</option></select></div>
+  <div class="card"><label for="aiNamaGuru">Nama Guru</label><input id="aiNamaGuru" placeholder="Nama lengkap"></div>
+  <div class="card"><label for="aiLembaga">Lembaga</label><select id="aiLembaga"><option value="">Pilih lembaga</option><option>PAUD</option><option>MI</option><option>SMP</option><option>Madrasah Diniyah</option><option>TPQ</option></select></div>
+  <div class="card"><label for="aiJenjang">Jenjang / Kelas</label><input id="aiJenjang" placeholder="Contoh: SMP kelas 7"></div>
  </div>
- <div id="formUnggahBuku" class="info hidden">
-  <h3>Unggah Koleksi (Admin Utama)</h3>
-  <label for="judulBuku">Judul buku/dokumen</label><input id="judulBuku" maxlength="180" placeholder="Masukkan judul">
-  <label for="penulisBuku">Penulis / penerbit</label><input id="penulisBuku" maxlength="120" placeholder="Nama penulis atau sumber">
-  <label for="kategoriBuku">Kategori</label><select id="kategoriBuku"><option>Buku Materi</option><option>Karya Ilmiah</option><option>Modul Ajar</option><option>Keislaman</option><option>Pengembangan Guru</option><option>Administrasi</option><option>Lainnya</option></select>
-  <label for="deskripsiBuku">Keterangan</label><textarea id="deskripsiBuku" rows="2" placeholder="Deskripsi singkat / jenjang"></textarea>
-  <label for="fileBuku">Pilih PDF (maksimal 20 MB)</label><input id="fileBuku" type="file" accept="application/pdf,.pdf">
-  <button class="primary" type="button" onclick="unggahBukuPerpustakaan()">UNGGAH KOLEKSI</button><p id="pesanUnggahBuku"></p>
+ <div class="cards">
+  <div class="card"><label for="aiMapel">Mata Pelajaran</label><input id="aiMapel" placeholder="Contoh: IPS"></div>
+  <div class="card"><label for="aiSemester">Semester</label><select id="aiSemester"><option value="">Pilih semester</option><option>Ganjil</option><option>Genap</option></select></div>
+  <div class="card"><label for="aiJP">Alokasi Waktu (JP)</label><input id="aiJP" placeholder="Contoh: 2 JP"></div>
  </div>
- <div id="pesanPerpustakaan" class="info">Memuat koleksi...</div>
- <div id="daftarKoleksiPerpustakaan" class="cards"></div>
+ <label for="aiTema">Tema / Topik</label><input id="aiTema" placeholder="Tema atau topik pembelajaran">
+ <label for="aiTP">Tujuan Pembelajaran (TP)</label><textarea id="aiTP" rows="3" placeholder="Tuliskan TP yang ingin dicapai"></textarea>
+ <label for="aiMateri">Materi Pembelajaran</label><textarea id="aiMateri" rows="3" placeholder="Pokok materi yang akan diajarkan"></textarea>
+ <div class="cards">
+  <div class="card"><label for="aiModel">Model / Metode Pembelajaran</label><input id="aiModel" placeholder="Contoh: Problem Based Learning, diskusi"></div>
+  <div class="card"><label for="aiProfil">Dimensi Profil Lulusan / Pancasila</label><input id="aiProfil" placeholder="Contoh: bernalar kritis, gotong royong"></div>
+  <div class="card"><label for="aiAsesmen">Asesmen / Evaluasi</label><input id="aiAsesmen" placeholder="Contoh: diagnostik, formatif, sumatif"></div>
  </div>
- <div id="bagianKatalogGratis">
+ <label for="aiTambahan">Kebutuhan Tambahan</label><textarea id="aiTambahan" rows="3" placeholder="Contoh: sertakan LKPD, rubrik, remedial, pengayaan, dan diferensiasi"></textarea>
+ <button class="primary" type="button" onclick="buatPromptModul()">BUAT INSTRUKSI MODUL AJAR</button>
+ <button class="secondary" type="button" onclick="salinPromptModul()">SALIN INSTRUKSI</button>
+ <button class="export" type="button" onclick="bukaChatGPTModul()">BUKA CHATGPT</button>
+ <p id="pesanPromptModul" class="info">Isi data guru dan pembelajaran, lalu buat instruksi.</p>
+ <label for="aiPromptHasil">Instruksi untuk ChatGPT</label><textarea id="aiPromptHasil" rows="10" placeholder="Instruksi modul ajar akan muncul di sini..."></textarea>
  <hr style="border:0;border-top:1px solid #dbe5df;margin:22px 0">
- <h3>🌐 Katalog Sumber Bacaan Gratis</h3>
- <p>Pilih sumber di bawah untuk mencari buku, modul, kitab, atau karya ilmiah. Ketersediaan unduhan dan izin penggunaan mengikuti ketentuan masing-masing penerbit atau situs.</p>
- <div class="cards">
-  <div class="card"><div class="stat-kecil">BUKU PELAJARAN</div><h3>Buku Sekolah Elektronik</h3><p>Buku pelajaran dan bahan pendidikan dari layanan buku pemerintah.</p><a href="https://buku.kemdikbud.go.id/" target="_blank" rel="noopener noreferrer">Buka Buku Sekolah Elektronik ↗</a></div>
-  <div class="card"><div class="stat-kecil">JURNAL INDONESIA</div><h3>GARUDA</h3><p>Portal penelusuran jurnal dan publikasi ilmiah Indonesia.</p><a href="https://garuda.kemdikbud.go.id/" target="_blank" rel="noopener noreferrer">Cari karya ilmiah di GARUDA ↗</a></div>
-  <div class="card"><div class="stat-kecil">JURNAL AKSES TERBUKA</div><h3>DOAJ</h3><p>Direktori jurnal ilmiah akses terbuka dari berbagai bidang.</p><a href="https://doaj.org/" target="_blank" rel="noopener noreferrer">Buka DOAJ ↗</a></div>
-  <div class="card"><div class="stat-kecil">REFERENSI AKADEMIK</div><h3>Google Scholar</h3><p>Mesin pencari artikel, tesis, buku, dan publikasi ilmiah. Pilih hasil yang menyediakan teks lengkap secara terbuka.</p><a href="https://scholar.google.com/" target="_blank" rel="noopener noreferrer">Cari di Google Scholar ↗</a></div>
-  <div class="card"><div class="stat-kecil">LITERATUR ISLAM</div><h3>Maktabah Syamilah</h3><p>Katalog dan perpustakaan kitab-kitab berbahasa Arab. Periksa ketentuan penggunaan setiap edisi.</p><a href="https://shamela.ws/" target="_blank" rel="noopener noreferrer">Buka Maktabah Syamilah ↗</a></div>
-  <div class="card"><div class="stat-kecil">BUKU DIGITAL</div><h3>Internet Archive</h3><p>Koleksi buku dan dokumen digital; sebagian dapat dipinjam atau diunduh sesuai hak aksesnya.</p><a href="https://archive.org/" target="_blank" rel="noopener noreferrer">Jelajahi Internet Archive ↗</a></div>
- </div>
- </div>
+ <h3>📄 Hasil Modul Ajar</h3>
+ <p>Setelah ChatGPT selesai menyusun modul, salin seluruh hasilnya dan tempel di kotak berikut.</p>
+ <label for="aiHasilModul">Tempel hasil dari ChatGPT</label><textarea id="aiHasilModul" rows="16" placeholder="Tempel hasil modul ajar dari ChatGPT di sini..."></textarea>
+ <button class="export" type="button" onclick="unduhModulWord()">UNDUH MODUL AJAR WORD (.DOCX)</button>
+ <p id="pesanUnduhModul"></p>
 </div>
-<div id="pembacaPdf" class="hidden" role="dialog" aria-modal="true" aria-label="Pembaca PDF">
- <div class="pdf-toolbar"><span id="judulPembacaPdf">Membaca PDF</span><button class="danger" type="button" onclick="tutupPembacaPdf()">TUTUP ✕</button></div>
- <iframe id="framePembacaPdf" title="Isi dokumen PDF" src="about:blank"></iframe>
-</div>
+
 
 <div id="kepalaPanel" class="panel hidden">
  <h3 id="judulKepala">Dashboard Kepala Lembaga</h3>
@@ -893,7 +884,6 @@ async function mulaiAplikasi(){
  }
  document.getElementById("loginPanel").classList.add("hidden");
  document.getElementById("appPanel").classList.remove("hidden");
- document.getElementById("perpustakaanPanel").classList.remove("hidden");
  document.getElementById("identitas").textContent="Login: "+profil.full_name+" ("+profil.role+")";
  document.getElementById("formGuru").classList.toggle("hidden",profil.role!=="guru");
  document.getElementById("adminPanel").classList.toggle("hidden",profil.role!=="admin");
@@ -926,7 +916,6 @@ async function mulaiAplikasi(){
  await muatLokasiPesantren();
  await muatPengumumanGuru();
  await muatData();
- await muatPerpustakaan();
  await siapkanRuangDiskusi();
 
  if(profil.role==="guru"){
@@ -2223,126 +2212,7 @@ function bukaWhatsAppLaporan(){
 }
 
 </script>
-<script>
-const BUCKET_PERPUSTAKAAN = "perpustakaan-guru";
-let koleksiPerpustakaan = [];
-let pengaturanAksesPerpustakaan = {pdf_enabled:true,catalog_enabled:true};
 
-async function muatPengaturanAksesPerpustakaan(){
- const {data,error}=await db.from("library_access_settings").select("pdf_enabled,catalog_enabled").eq("id",1).maybeSingle();
- if(error){console.warn("Pengaturan perpustakaan:",error.message);return;}
- if(data)pengaturanAksesPerpustakaan=data;
- terapkanPengaturanAksesPerpustakaan();
-}
-
-function terapkanPengaturanAksesPerpustakaan(){
- const pdf=!!pengaturanAksesPerpustakaan.pdf_enabled;
- const katalog=!!pengaturanAksesPerpustakaan.catalog_enabled;
- document.getElementById("bagianPerpustakaanPdf")?.classList.toggle("hidden",!pdf);
- document.getElementById("bagianKatalogGratis")?.classList.toggle("hidden",!katalog);
- const kontrol=document.getElementById("pengaturanAksesPerpustakaan");
- if(kontrol)kontrol.classList.toggle("hidden",profil?.role!=="admin");
- const a=document.getElementById("aktifPerpustakaanPdf");if(a)a.checked=pdf;
- const b=document.getElementById("aktifKatalogGratis");if(b)b.checked=katalog;
- if(!pdf&&!katalog&&profil?.role!=="admin")document.getElementById("pesanPerpustakaan").textContent="Kedua layanan perpustakaan sedang dinonaktifkan oleh Admin Utama.";
-}
-
-async function simpanPengaturanAksesPerpustakaan(){
- if(profil?.role!=="admin")return;
- const pesan=document.getElementById("pesanPengaturanPerpustakaan");
- const nilai={pdf_enabled:document.getElementById("aktifPerpustakaanPdf").checked,catalog_enabled:document.getElementById("aktifKatalogGratis").checked,updated_at:new Date().toISOString(),updated_by:pengguna.id};
- pesan.textContent="Menyimpan pengaturan...";
- const {error}=await db.from("library_access_settings").update(nilai).eq("id",1);
- if(error){pesan.textContent="Gagal menyimpan: "+error.message+". Pastikan SQL pengaturan perpustakaan sudah dijalankan.";return;}
- pengaturanAksesPerpustakaan=nilai;terapkanPengaturanAksesPerpustakaan();
- pesan.textContent="Pengaturan berhasil disimpan dan berlaku untuk semua pengguna.";
-}
-
-async function muatPerpustakaan(){
- const panel=document.getElementById("perpustakaanPanel");
- if(!panel || !pengguna)return;
- panel.classList.remove("hidden");
- document.getElementById("formUnggahBuku").classList.toggle("hidden",profil?.role!=="admin");
- await muatPengaturanAksesPerpustakaan();
- const status=document.getElementById("pesanPerpustakaan");
- status.textContent="Memuat koleksi perpustakaan...";
- const {data,error}=await db.from("library_documents")
-  .select("id,title,author,category,description,file_path,created_at")
-  .order("created_at",{ascending:false});
- if(error){status.textContent="Gagal memuat koleksi: "+error.message+". Pastikan SQL perpustakaan sudah dijalankan.";return;}
- koleksiPerpustakaan=data||[];
- status.textContent=koleksiPerpustakaan.length?"Jumlah koleksi: "+koleksiPerpustakaan.length:"Belum ada koleksi. Admin dapat menambahkan PDF yang legal dibagikan.";
- tampilkanKoleksiPerpustakaan();
-}
-
-function tampilkanKoleksiPerpustakaan(){
- const target=document.getElementById("daftarKoleksiPerpustakaan");
- if(!target)return;
- const q=(document.getElementById("cariBuku")?.value||"").trim().toLowerCase();
- const kategori=document.getElementById("filterKategoriBuku")?.value||"";
- const data=koleksiPerpustakaan.filter(x=>(!kategori||x.category===kategori)&&(!q||[x.title,x.author,x.description].join(" ").toLowerCase().includes(q)));
- if(!data.length){target.innerHTML='<div class="info">Tidak ada koleksi yang cocok.</div>';return;}
- target.innerHTML=data.map(x=>`<div class="card"><div class="stat-kecil">${aman(x.category||"Lainnya")}</div><h3>${aman(x.title)}</h3><p>${aman(x.author||"Penulis tidak dicantumkan")}</p><p>${aman(x.description||"")}</p><button class="primary" type="button" onclick="bukaBukuPerpustakaan('${String(x.id).replace(/[^a-f0-9-]/gi,'')}')">BACA LANGSUNG</button>${profil?.role==="admin"?` <button class="danger" type="button" onclick="hapusBukuPerpustakaan('${String(x.id).replace(/[^a-f0-9-]/gi,'')}')">HAPUS</button>`:""}</div>`).join("");
-}
-
-async function unggahBukuPerpustakaan(){
- if(profil?.role!=="admin"){alert("Hanya Admin Utama yang dapat mengunggah koleksi.");return;}
- const title=document.getElementById("judulBuku").value.trim();
- const author=document.getElementById("penulisBuku").value.trim();
- const category=document.getElementById("kategoriBuku").value;
- const description=document.getElementById("deskripsiBuku").value.trim();
- const file=document.getElementById("fileBuku").files[0];
- const pesan=document.getElementById("pesanUnggahBuku");
- if(!title||!file){pesan.textContent="Judul dan file PDF wajib diisi.";return;}
- if(file.type!=="application/pdf"&&!file.name.toLowerCase().endsWith(".pdf")){pesan.textContent="File harus berformat PDF.";return;}
- if(file.size>20*1024*1024){pesan.textContent="Ukuran file maksimal 20 MB.";return;}
- pesan.textContent="Mengunggah PDF...";
- const path=`${pengguna.id}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,"_")}`;
- const up=await db.storage.from(BUCKET_PERPUSTAKAAN).upload(path,file,{contentType:"application/pdf",upsert:false});
- if(up.error){pesan.textContent="Gagal mengunggah file: "+up.error.message;return;}
- const ins=await db.from("library_documents").insert({title,author:author||null,category,description:description||null,file_path:path,uploaded_by:pengguna.id}).select().single();
- if(ins.error){await db.storage.from(BUCKET_PERPUSTAKAAN).remove([path]);pesan.textContent="Gagal menyimpan data koleksi: "+ins.error.message;return;}
- document.getElementById("judulBuku").value="";document.getElementById("penulisBuku").value="";document.getElementById("deskripsiBuku").value="";document.getElementById("fileBuku").value="";
- pesan.textContent="Koleksi berhasil diunggah.";await muatPerpustakaan();
-}
-
-async function bukaBukuPerpustakaan(id){
- const item=koleksiPerpustakaan.find(x=>x.id===id);if(!item)return;
- const judul=document.getElementById("judulPembacaPdf");
- const frame=document.getElementById("framePembacaPdf");
- const modal=document.getElementById("pembacaPdf");
- judul.textContent="Memuat: "+item.title;
- modal.classList.remove("hidden");
- frame.src="about:blank";
- const {data,error}=await db.storage.from(BUCKET_PERPUSTAKAAN).createSignedUrl(item.file_path,3600);
- if(error){tutupPembacaPdf();alert("Gagal membuka PDF: "+error.message);return;}
- judul.textContent=item.title;
- frame.src=data.signedUrl+"#toolbar=1&navpanes=0&view=FitH";
-}
-
-function tutupPembacaPdf(){
- const modal=document.getElementById("pembacaPdf");
- const frame=document.getElementById("framePembacaPdf");
- if(frame)frame.src="about:blank";
- if(modal)modal.classList.add("hidden");
-}
-
-async function hapusBukuPerpustakaan(id){
- if(profil?.role!=="admin")return;
- const item=koleksiPerpustakaan.find(x=>x.id===id);if(!item)return;
- if(!confirm("Hapus koleksi ini dari perpustakaan?"))return;
- const del=await db.from("library_documents").delete().eq("id",id);
- if(del.error){alert("Gagal menghapus data: "+del.error.message);return;}
- await db.storage.from(BUCKET_PERPUSTAKAAN).remove([item.file_path]);
- await muatPerpustakaan();
-}
-
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(err => console.warn("Service worker:", err));
-  });
-}
-</script>
 
 <script>
 // Accordion universal: judul setiap bagian dapat ditekan untuk buka/tutup.
@@ -2395,30 +2265,6 @@ document.addEventListener('DOMContentLoaded', function(){
     });
   }
 
-  // Perpustakaan utama dan kedua layanan di dalamnya dapat dibuka/tutup
-  // oleh Admin Utama maupun seluruh guru.
-  const perpustakaan = makeDetailsFromPanel(
-    document.getElementById('perpustakaanPanel'),
-    'Perpustakaan Digital Guru'
-  );
-  function makeLibrarySectionCollapsible(id, title) {
-    const el = document.getElementById(id);
-    if (!el || el.dataset.accordionDone === '1') return;
-    const d = document.createElement('details');
-    d.className = (el.className || '') + ' accordion-panel';
-    d.id = el.id;
-    d.dataset.accordionDone = '1';
-    const summary = document.createElement('summary');
-    summary.textContent = title;
-    const content = document.createElement('div');
-    content.className = 'accordion-content';
-    while (el.firstChild) content.appendChild(el.firstChild);
-    d.appendChild(summary);
-    d.appendChild(content);
-    el.replaceWith(d);
-  }
-  makeLibrarySectionCollapsible('bagianPerpustakaanPdf', '📖 Perpustakaan PDF — Baca Langsung');
-  makeLibrarySectionCollapsible('bagianKatalogGratis', '🌐 Katalog Sumber Bacaan Gratis');
 
   // Menu Kepala Lembaga dan riwayat guru juga dapat dilipat.
   makeDetailsFromPanel(document.getElementById('kepalaPanel'),'Dashboard Kepala Lembaga');
@@ -2442,6 +2288,47 @@ document.addEventListener('DOMContentLoaded', function(){
     foldHeadingSections(admin);
   }
 });
+if ("serviceWorker" in navigator) { window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js").catch(err => console.warn("Service worker:", err)); }); }
+
+function ambilNilaiAI(id){return (document.getElementById(id)?.value||"").trim();}
+function buatPromptModul(){
+ const data={nama:ambilNilaiAI("aiNamaGuru"),lembaga:ambilNilaiAI("aiLembaga"),jenjang:ambilNilaiAI("aiJenjang"),mapel:ambilNilaiAI("aiMapel"),semester:ambilNilaiAI("aiSemester"),jp:ambilNilaiAI("aiJP"),tema:ambilNilaiAI("aiTema"),tp:ambilNilaiAI("aiTP"),materi:ambilNilaiAI("aiMateri"),model:ambilNilaiAI("aiModel"),profil:ambilNilaiAI("aiProfil"),asesmen:ambilNilaiAI("aiAsesmen"),tambahan:ambilNilaiAI("aiTambahan")};
+ const wajib=[ ["aiNamaGuru","Nama guru"],["aiLembaga","Lembaga"],["aiJenjang","Jenjang / kelas"],["aiMapel","Mata pelajaran"],["aiJP","Alokasi waktu"],["aiTema","Tema / topik"],["aiTP","Tujuan pembelajaran"],["aiMateri","Materi pembelajaran"] ];
+ const kosong=wajib.filter(x=>!ambilNilaiAI(x[0]));
+ if(kosong.length){document.getElementById("pesanPromptModul").textContent="Mohon lengkapi: "+kosong.map(x=>x[1]).join(", ");return;}
+ const prompt=`Anda adalah ahli pengembangan pembelajaran di Indonesia. Susun MODUL AJAR yang lengkap, sistematis, praktis, dan siap digunakan guru berdasarkan data berikut. Jangan mengarang identitas atau tujuan yang tidak diberikan. Jika ada informasi yang belum tersedia, tandai sebagai bagian yang perlu dilengkapi. Gunakan bahasa Indonesia yang baik dan sesuai jenjang.\n\nDATA GURU DAN PEMBELAJARAN\nNama Guru: ${data.nama}\nLembaga: ${data.lembaga}\nJenjang/Kelas: ${data.jenjang}\nMata Pelajaran: ${data.mapel}\nSemester: ${data.semester||"Belum ditentukan"}\nAlokasi Waktu: ${data.jp}\nTema/Topik: ${data.tema}\nTujuan Pembelajaran: ${data.tp}\nMateri Pembelajaran: ${data.materi}\nModel/Metode: ${data.model||"Mohon pilih yang paling sesuai"}\nDimensi Profil: ${data.profil||"Pilih yang relevan"}\nAsesmen: ${data.asesmen||"Rancang sesuai tujuan pembelajaran"}\nKebutuhan tambahan: ${data.tambahan||"Tidak ada ketentuan tambahan"}\n\nSUSUN DOKUMEN DENGAN BAGIAN:\n1. Identitas modul\n2. Kompetensi/prasyarat awal\n3. Tujuan pembelajaran dan indikator ketercapaian\n4. Pemahaman bermakna dan pertanyaan pemantik\n5. Materi inti secara runtut\n6. Sarana, media, dan sumber belajar\n7. Langkah pembelajaran lengkap (pendahuluan, inti, penutup) dengan pembagian waktu yang sesuai total ${data.jp}\n8. LKPD yang siap digunakan peserta didik\n9. Asesmen diagnostik, formatif, dan/atau sumatif beserta instrumen dan kunci/rubrik\n10. Remedial dan pengayaan\n11. Refleksi guru dan peserta didik\n12. Daftar sumber/referensi yang benar-benar dapat diverifikasi; jangan membuat referensi fiktif.\n\nPastikan kegiatan, LKPD, dan asesmen selaras dengan tujuan pembelajaran dan materi. Formatkan dengan judul dan subjudul yang rapi agar mudah dipindahkan ke dokumen Word.`;
+ document.getElementById("aiPromptHasil").value=prompt;
+ document.getElementById("pesanPromptModul").textContent="Instruksi berhasil dibuat. Salin instruksi atau langsung buka ChatGPT.";
+}
+async function salinPromptModul(){
+ const el=document.getElementById("aiPromptHasil");if(!el.value.trim())buatPromptModul();if(!el.value.trim())return;
+ try{await navigator.clipboard.writeText(el.value);document.getElementById("pesanPromptModul").textContent="Instruksi berhasil disalin. Sekarang buka ChatGPT.";}
+ catch(e){el.focus();el.select();document.execCommand("copy");document.getElementById("pesanPromptModul").textContent="Instruksi disalin jika izin browser mengizinkan. Jika belum, salin manual.";}
+}
+function bukaChatGPTModul(){
+ if(!ambilNilaiAI("aiPromptHasil"))buatPromptModul();
+ if(!ambilNilaiAI("aiPromptHasil"))return;
+ salinPromptModul();
+ window.open("https://chatgpt.com/","_blank","noopener,noreferrer");
+ document.getElementById("pesanPromptModul").textContent="ChatGPT dibuka di tab baru. Tempel instruksi yang sudah disalin pada kolom chat.";
+}
+function xmlAman(teks){return String(teks).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");}
+async function unduhModulWord(){
+ const isi=ambilNilaiAI("aiHasilModul");const pesan=document.getElementById("pesanUnduhModul");
+ if(!isi){pesan.textContent="Tempel hasil modul dari ChatGPT terlebih dahulu.";return;}
+ if(typeof JSZip==="undefined"){pesan.textContent="Komponen pembuat Word belum termuat. Periksa koneksi internet lalu muat ulang aplikasi.";return;}
+ pesan.textContent="Menyiapkan dokumen Word...";
+ const baris=isi.replace(/\r/g,"").split("\n");
+ const paragraphs=baris.map(line=>{const t=line.trim();if(!t)return "<w:p/>";const heading=/^(MODUL AJAR|IDENTITAS MODUL|\d+[.)]\s|BAB\s)/i.test(t);return `<w:p><w:pPr>${heading?'<w:pStyle w:val="Heading1"/>':''}</w:pPr><w:r><w:t xml:space="preserve">${xmlAman(line)}</w:t></w:r></w:p>`;}).join("");
+ const zip=new JSZip();
+ zip.file("[Content_Types].xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`);
+ zip.folder("_rels").file(".rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`);
+ zip.folder("word").file("document.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${paragraphs}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134"/></w:sectPr></w:body></w:document>`);
+ zip.folder("word").file("styles.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:style w:type="paragraph" w:styleId="Normal"><w:name w:val="Normal"/><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="22"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:rPr><w:b/><w:sz w:val="28"/></w:rPr></w:style></w:styles>`);
+ zip.folder("word").folder("_rels").file("document.xml.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
+ try{const blob=await zip.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="Modul-Ajar-Darul-Ulum.docx";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);pesan.textContent="Dokumen Word berhasil dibuat dan diunduh.";}catch(e){pesan.textContent="Gagal membuat dokumen: "+e.message;}
+}
+
 </script>
 </body>
 </html>
