@@ -8,7 +8,6 @@
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
 <title>Absensi Digital Pesantren</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#1e293b}
@@ -250,42 +249,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <div class="card"><div>Hadir Hari Ini</div><h2 id="hadir">0</h2></div>
 <div class="card"><div>Izin / Sakit</div><h2 id="izin">0</h2></div>
 </div>
-
-<div id="asistenGuruPanel" class="panel">
- <h3>🤖 Asisten AI Guru Darul Ulum</h3>
- <p>Buat rancangan modul ajar dengan bantuan ChatGPT. Isi data, salin instruksi, buka ChatGPT, lalu tempel hasilnya kembali untuk diunduh sebagai Word.</p>
- <div class="cards">
-  <div class="card"><label for="aiNamaGuru">Nama Guru</label><input id="aiNamaGuru" placeholder="Nama lengkap"></div>
-  <div class="card"><label for="aiLembaga">Lembaga</label><select id="aiLembaga"><option value="">Pilih lembaga</option><option>PAUD</option><option>MI</option><option>SMP</option><option>Madrasah Diniyah</option><option>TPQ</option></select></div>
-  <div class="card"><label for="aiJenjang">Jenjang / Kelas</label><input id="aiJenjang" placeholder="Contoh: SMP kelas 7"></div>
- </div>
- <div class="cards">
-  <div class="card"><label for="aiMapel">Mata Pelajaran</label><input id="aiMapel" placeholder="Contoh: IPS"></div>
-  <div class="card"><label for="aiSemester">Semester</label><select id="aiSemester"><option value="">Pilih semester</option><option>Ganjil</option><option>Genap</option></select></div>
-  <div class="card"><label for="aiJP">Alokasi Waktu (JP)</label><input id="aiJP" placeholder="Contoh: 2 JP"></div>
- </div>
- <label for="aiTema">Tema / Topik</label><input id="aiTema" placeholder="Tema atau topik pembelajaran">
- <label for="aiTP">Tujuan Pembelajaran (TP)</label><textarea id="aiTP" rows="3" placeholder="Tuliskan TP yang ingin dicapai"></textarea>
- <label for="aiMateri">Materi Pembelajaran</label><textarea id="aiMateri" rows="3" placeholder="Pokok materi yang akan diajarkan"></textarea>
- <div class="cards">
-  <div class="card"><label for="aiModel">Model / Metode Pembelajaran</label><input id="aiModel" placeholder="Contoh: Problem Based Learning, diskusi"></div>
-  <div class="card"><label for="aiProfil">Dimensi Profil Lulusan / Pancasila</label><input id="aiProfil" placeholder="Contoh: bernalar kritis, gotong royong"></div>
-  <div class="card"><label for="aiAsesmen">Asesmen / Evaluasi</label><input id="aiAsesmen" placeholder="Contoh: diagnostik, formatif, sumatif"></div>
- </div>
- <label for="aiTambahan">Kebutuhan Tambahan</label><textarea id="aiTambahan" rows="3" placeholder="Contoh: sertakan LKPD, rubrik, remedial, pengayaan, dan diferensiasi"></textarea>
- <button class="primary" type="button" onclick="buatPromptModul()">BUAT INSTRUKSI MODUL AJAR</button>
- <button class="secondary" type="button" onclick="salinPromptModul()">SALIN INSTRUKSI</button>
- <button class="export" type="button" onclick="bukaChatGPTModul()">BUKA CHATGPT</button>
- <p id="pesanPromptModul" class="info">Isi data guru dan pembelajaran, lalu buat instruksi.</p>
- <label for="aiPromptHasil">Instruksi untuk ChatGPT</label><textarea id="aiPromptHasil" rows="10" placeholder="Instruksi modul ajar akan muncul di sini..."></textarea>
- <hr style="border:0;border-top:1px solid #dbe5df;margin:22px 0">
- <h3>📄 Hasil Modul Ajar</h3>
- <p>Setelah ChatGPT selesai menyusun modul, salin seluruh hasilnya dan tempel di kotak berikut.</p>
- <label for="aiHasilModul">Tempel hasil dari ChatGPT</label><textarea id="aiHasilModul" rows="16" placeholder="Tempel hasil modul ajar dari ChatGPT di sini..."></textarea>
- <button class="export" type="button" onclick="unduhModulWord()">UNDUH MODUL AJAR WORD (.DOCX)</button>
- <p id="pesanUnduhModul"></p>
-</div>
-
 
 <div id="kepalaPanel" class="panel hidden">
  <h3 id="judulKepala">Dashboard Kepala Lembaga</h3>
@@ -2266,8 +2229,7 @@ document.addEventListener('DOMContentLoaded', function(){
   }
 
 
-  // Asisten AI Guru, Menu Kepala Lembaga dan riwayat guru dapat dibuka-tutup.
-  makeDetailsFromPanel(document.getElementById('asistenGuruPanel'),'Asisten AI Guru Darul Ulum');
+  // Menu Kepala Lembaga dan riwayat guru dapat dibuka-tutup.
   makeDetailsFromPanel(document.getElementById('kepalaPanel'),'Dashboard Kepala Lembaga');
   makeDetailsFromPanel(document.getElementById('formGuru'),'Form Absensi Guru');
   makeDetailsFromPanel(document.getElementById('ruangDiskusiPanel'),'Ruang Diskusi Guru');
@@ -2290,45 +2252,6 @@ document.addEventListener('DOMContentLoaded', function(){
   }
 });
 if ("serviceWorker" in navigator) { window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js").catch(err => console.warn("Service worker:", err)); }); }
-
-function ambilNilaiAI(id){return (document.getElementById(id)?.value||"").trim();}
-function buatPromptModul(){
- const data={nama:ambilNilaiAI("aiNamaGuru"),lembaga:ambilNilaiAI("aiLembaga"),jenjang:ambilNilaiAI("aiJenjang"),mapel:ambilNilaiAI("aiMapel"),semester:ambilNilaiAI("aiSemester"),jp:ambilNilaiAI("aiJP"),tema:ambilNilaiAI("aiTema"),tp:ambilNilaiAI("aiTP"),materi:ambilNilaiAI("aiMateri"),model:ambilNilaiAI("aiModel"),profil:ambilNilaiAI("aiProfil"),asesmen:ambilNilaiAI("aiAsesmen"),tambahan:ambilNilaiAI("aiTambahan")};
- const wajib=[ ["aiNamaGuru","Nama guru"],["aiLembaga","Lembaga"],["aiJenjang","Jenjang / kelas"],["aiMapel","Mata pelajaran"],["aiJP","Alokasi waktu"],["aiTema","Tema / topik"],["aiTP","Tujuan pembelajaran"],["aiMateri","Materi pembelajaran"] ];
- const kosong=wajib.filter(x=>!ambilNilaiAI(x[0]));
- if(kosong.length){document.getElementById("pesanPromptModul").textContent="Mohon lengkapi: "+kosong.map(x=>x[1]).join(", ");return;}
- const prompt=`Anda adalah ahli pengembangan pembelajaran di Indonesia. Susun MODUL AJAR yang lengkap, sistematis, praktis, dan siap digunakan guru berdasarkan data berikut. Jangan mengarang identitas atau tujuan yang tidak diberikan. Jika ada informasi yang belum tersedia, tandai sebagai bagian yang perlu dilengkapi. Gunakan bahasa Indonesia yang baik dan sesuai jenjang.\n\nDATA GURU DAN PEMBELAJARAN\nNama Guru: ${data.nama}\nLembaga: ${data.lembaga}\nJenjang/Kelas: ${data.jenjang}\nMata Pelajaran: ${data.mapel}\nSemester: ${data.semester||"Belum ditentukan"}\nAlokasi Waktu: ${data.jp}\nTema/Topik: ${data.tema}\nTujuan Pembelajaran: ${data.tp}\nMateri Pembelajaran: ${data.materi}\nModel/Metode: ${data.model||"Mohon pilih yang paling sesuai"}\nDimensi Profil: ${data.profil||"Pilih yang relevan"}\nAsesmen: ${data.asesmen||"Rancang sesuai tujuan pembelajaran"}\nKebutuhan tambahan: ${data.tambahan||"Tidak ada ketentuan tambahan"}\n\nSUSUN DOKUMEN DENGAN BAGIAN:\n1. Identitas modul\n2. Kompetensi/prasyarat awal\n3. Tujuan pembelajaran dan indikator ketercapaian\n4. Pemahaman bermakna dan pertanyaan pemantik\n5. Materi inti secara runtut\n6. Sarana, media, dan sumber belajar\n7. Langkah pembelajaran lengkap (pendahuluan, inti, penutup) dengan pembagian waktu yang sesuai total ${data.jp}\n8. LKPD yang siap digunakan peserta didik\n9. Asesmen diagnostik, formatif, dan/atau sumatif beserta instrumen dan kunci/rubrik\n10. Remedial dan pengayaan\n11. Refleksi guru dan peserta didik\n12. Daftar sumber/referensi yang benar-benar dapat diverifikasi; jangan membuat referensi fiktif.\n\nPastikan kegiatan, LKPD, dan asesmen selaras dengan tujuan pembelajaran dan materi. Formatkan dengan judul dan subjudul yang rapi agar mudah dipindahkan ke dokumen Word.`;
- document.getElementById("aiPromptHasil").value=prompt;
- document.getElementById("pesanPromptModul").textContent="Instruksi berhasil dibuat. Salin instruksi atau langsung buka ChatGPT.";
-}
-async function salinPromptModul(){
- const el=document.getElementById("aiPromptHasil");if(!el.value.trim())buatPromptModul();if(!el.value.trim())return;
- try{await navigator.clipboard.writeText(el.value);document.getElementById("pesanPromptModul").textContent="Instruksi berhasil disalin. Sekarang buka ChatGPT.";}
- catch(e){el.focus();el.select();document.execCommand("copy");document.getElementById("pesanPromptModul").textContent="Instruksi disalin jika izin browser mengizinkan. Jika belum, salin manual.";}
-}
-function bukaChatGPTModul(){
- if(!ambilNilaiAI("aiPromptHasil"))buatPromptModul();
- if(!ambilNilaiAI("aiPromptHasil"))return;
- salinPromptModul();
- window.open("https://chatgpt.com/","_blank","noopener,noreferrer");
- document.getElementById("pesanPromptModul").textContent="ChatGPT dibuka di tab baru. Tempel instruksi yang sudah disalin pada kolom chat.";
-}
-function xmlAman(teks){return String(teks).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");}
-async function unduhModulWord(){
- const isi=ambilNilaiAI("aiHasilModul");const pesan=document.getElementById("pesanUnduhModul");
- if(!isi){pesan.textContent="Tempel hasil modul dari ChatGPT terlebih dahulu.";return;}
- if(typeof JSZip==="undefined"){pesan.textContent="Komponen pembuat Word belum termuat. Periksa koneksi internet lalu muat ulang aplikasi.";return;}
- pesan.textContent="Menyiapkan dokumen Word...";
- const baris=isi.replace(/\r/g,"").split("\n");
- const paragraphs=baris.map(line=>{const t=line.trim();if(!t)return "<w:p/>";const heading=/^(MODUL AJAR|IDENTITAS MODUL|\d+[.)]\s|BAB\s)/i.test(t);return `<w:p><w:pPr>${heading?'<w:pStyle w:val="Heading1"/>':''}</w:pPr><w:r><w:t xml:space="preserve">${xmlAman(line)}</w:t></w:r></w:p>`;}).join("");
- const zip=new JSZip();
- zip.file("[Content_Types].xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`);
- zip.folder("_rels").file(".rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`);
- zip.folder("word").file("document.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${paragraphs}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134"/></w:sectPr></w:body></w:document>`);
- zip.folder("word").file("styles.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:style w:type="paragraph" w:styleId="Normal"><w:name w:val="Normal"/><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="22"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:rPr><w:b/><w:sz w:val="28"/></w:rPr></w:style></w:styles>`);
- zip.folder("word").folder("_rels").file("document.xml.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
- try{const blob=await zip.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="Modul-Ajar-Darul-Ulum.docx";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);pesan.textContent="Dokumen Word berhasil dibuat dan diunduh.";}catch(e){pesan.textContent="Gagal membuat dokumen: "+e.message;}
-}
 
 </script>
 </body>
