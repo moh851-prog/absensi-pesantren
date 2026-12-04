@@ -298,6 +298,161 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 </div>
 
 <div id="adminPanel" class="panel hidden">
+ <div class="panel" id="panelBackupData">
+  <h3>💾 Backup Data Aplikasi</h3>
+  <p>Unduh salinan data penting aplikasi dalam satu berkas JSON. Backup hanya membaca data dan tidak mengubah atau menghapus data di Supabase.</p>
+  <div class="info">Backup mencakup data guru, penempatan lembaga, kepala lembaga, absensi, kalender libur, pengaturan waktu absensi, pengumuman, dan pengaturan lokasi. Data akun autentikasi/password tidak termasuk.</div>
+  <button class="export" type="button" onclick="unduhBackupData()">⬇ UNDUH BACKUP DATA</button>
+  <p id="pesanBackupData" aria-live="polite"></p>
+ </div>
+ <div class="panel">
+  <h3>📢 Pengumuman Beranda Guru</h3>
+  <p>Tulis informasi, pengumuman, nasihat, atau motivasi yang akan bergerak di halaman beranda guru.</p>
+  <textarea id="isiPengumumanGuru" rows="3" placeholder="Contoh: Tetap semangat mengajar. Disiplin adalah teladan bagi santri."></textarea>
+  <label style="display:flex;align-items:center;gap:10px;margin:12px 0">
+   <input type="checkbox" id="aktifkanPengumumanGuru" style="width:auto">
+   <span>Tampilkan pengumuman di beranda guru</span>
+  </label>
+  <button class="primary" onclick="simpanPengumumanGuru()">SIMPAN PENGUMUMAN</button>
+  <p id="pesanPengumumanGuru"></p>
+ </div>
+ <div class="panel">
+<h3>⏱️ Rekap Keterlambatan Guru</h3>
+<p>Perhitungan mengikuti jadwal lembaga. Toleransi 10 menit; keterlambatan dihitung jika melewati batas toleransi. Menit keterlambatan dihitung dari jam masuk resmi.</p>
+<div class="cards">
+ <div class="card"><label for="lembagaTerlambat">Lembaga</label><select id="lembagaTerlambat" onchange="buatRekapTerlambat()"><option value="SEMUA">Semua Lembaga</option><option value="PAUD">PAUD</option><option value="MI">MI</option><option value="SMP">SMP</option><option value="Madrasah Diniyah">Madrasah Diniyah</option><option value="TPQ">TPQ</option></select></div>
+ <div class="card"><label for="bulanTerlambat">Bulan</label><select id="bulanTerlambat" onchange="buatRekapTerlambat()"></select></div>
+ <div class="card"><label for="tahunTerlambat">Tahun</label><select id="tahunTerlambat" onchange="buatRekapTerlambat()"></select></div>
+</div>
+<div class="cards">
+ <div class="card"><div>Total Kejadian Terlambat</div><h2 id="totalKejadianTerlambat">0</h2></div>
+ <div class="card"><div>Guru Terlambat</div><h2 id="jumlahGuruTerlambat">0</h2></div>
+ <div class="card"><div>Total Menit Terlambat</div><h2 id="totalMenitTerlambat">0</h2></div>
+</div>
+<button class="export" onclick="unduhRekapTerlambat()">⬇ Unduh Rekap Keterlambatan CSV</button>
+<div class="table-wrap"><table><thead><tr><th>No</th><th>Tanggal</th><th>Lembaga</th><th>Nama Guru</th><th>Jam Masuk</th><th>Batas Toleransi</th><th>Menit Terlambat</th></tr></thead><tbody id="tabelRekapTerlambat"></tbody></table></div>
+<p id="pet;width:max-content!important}
+  .table-wrap th,.table-wrap td{padding:6px 5px!important;font-size:11px!important;white-space:nowrap}
+  .accordion-panel{margin-bottom:5px!important}
+  .accordion-panel>summary{padding:8px 10px!important;font-size:12px!important;min-height:0!important}
+  .accordion-content{padding:0 6px 6px!important}
+  .nama-edit{min-width:0!important;width:100%!important;padding:6px!important}
+  input,select{min-height:35px!important;padding:7px!important;font-size:14px!important}
+  button{min-height:32px!important;padding:6px 9px!important;font-size:11px!important;margin:2px!important}
+  .info{padding:7px!important;margin-bottom:6px!important}
+  hr{margin:10px 0!important}
+}
+@media(max-width:380px){
+  .cards:has(.card h2){gap:4px!important}
+  .cards:has(.card h2) .card>div{font-size:9px!important}
+  .cards:has(.card h2) .card h2{font-size:16px!important}
+  .ringkasan-riwayat>div{font-size:10px!important}
+}
+
+
+.badge-diskusi{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:#dc2626;color:#fff;font-size:12px;vertical-align:middle}
+/* Pembaca PDF langsung di dalam aplikasi */
+#pembacaPdf{position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.92);padding:12px;display:flex;flex-direction:column;gap:10px}
+#pembacaPdf.hidden{display:none}
+#pembacaPdf .pdf-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;color:white;flex-wrap:wrap}
+#judulPembacaPdf{font-weight:bold;overflow-wrap:anywhere}
+#framePembacaPdf{width:100%;flex:1;min-height:0;border:0;border-radius:8px;background:white}
+/* Ruang diskusi per lembaga */
+.diskusi-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin:10px 0}
+.diskusi-list{display:flex;flex-direction:column;gap:8px;max-height:420px;overflow-y:auto;padding:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px}
+.diskusi-item{background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:9px 11px;max-width:95%;align-self:flex-start}
+.diskusi-item.moderator{border-left:4px solid #0f766e;background:#ecfdf5}
+.diskusi-meta{font-size:11px;color:#64748b;margin-bottom:5px}
+.diskusi-text{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.diskusi-compose{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:9px;align-items:end}
+.diskusi-compose textarea{width:100%;min-height:66px;resize:vertical;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}
+@media(max-width:600px){.diskusi-toolbar{grid-template-columns:1fr}.diskusi-compose{grid-template-columns:1fr}.diskusi-list{max-height:52vh}.diskusi-item{max-width:100%}}
+</style>
+</head>
+<body>
+<header>
+<div style="font-size:35px">🏫</div>
+<h1>ABSENSI DIGITAL PESANTREN</h1>
+<p>DARUL ULUM SUMBER KUNING</p>
+<p>Sistem Kehadiran Guru dan Tenaga Pendidik</p>
+</header>
+<div class="container">
+<div id="bannerPengumumanGuru" class="banner-pengumuman hidden" aria-live="polite">
+ <div class="banner-pengumuman-track"><span id="teksPengumumanBerjalan"></span></div>
+</div>
+<div class="clock">
+<div id="tanggal"></div>
+<div id="jam">00:00:00</div>
+<div>Waktu Indonesia Barat (WIB)</div>
+</div>
+<div id="loginPanel" class="panel">
+<h3>🔐 Login Pengguna</h3>
+<label>Email</label>
+<input id="email" type="email" placeholder="Masukkan email">
+<label>Password</label>
+<input id="password" type="password" placeholder="Masukkan password">
+<button class="primary" onclick="login()">LOGIN</button>
+<div id="pesan"></div>
+</div>
+<div id="appPanel" class="hidden">
+<div class="info">
+<div id="identitas"></div>
+<button class="danger" onclick="logout()">KELUAR</button>
+</div>
+<div class="cards">
+<div class="card"><div>Jumlah Absensi</div><h2 id="total">0</h2></div>
+<div class="card"><div>Hadir Hari Ini</div><h2 id="hadir">0</h2></div>
+<div class="card"><div>Izin / Sakit</div><h2 id="izin">0</h2></div>
+</div>
+
+<div id="kepalaPanel" class="panel hidden">
+ <h3 id="judulKepala">Dashboard Kepala Lembaga</h3>
+ <p id="infoKepala">Data hanya untuk lembaga yang dikelola.</p>
+ <div class="cards">
+  <div class="card"><div>Guru Ditugaskan</div><h2 id="kepalaJumlahGuru">0</h2></div>
+  <div class="card"><div>Sudah Absen Hari Ini</div><h2 id="kepalaSudah">0</h2></div>
+  <div class="card"><div>Belum Absen Hari Ini</div><h2 id="kepalaBelum">0</h2></div>
+ </div>
+ <div class="cards">
+  <div class="card"><div>Hadir</div><h2 id="kepalaHadir">0</h2></div>
+  <div class="card"><div>Izin</div><h2 id="kepalaIzin">0</h2></div>
+  <div class="card"><div>Sakit</div><h2 id="kepalaSakit">0</h2></div>
+ </div>
+ <h3>Daftar Guru Lembaga</h3>
+ <div class="table-wrap"><table><thead><tr><th>No</th><th>Nama Guru</th><th>Status Hari Ini</th><th>Jam Masuk</th><th>Jam Pulang</th></tr></thead><tbody id="tabelGuruKepala"></tbody></table></div>
+ <p id="pesanKepala"></p>
+</div>
+
+<div id="ruangDiskusiPanel" class="panel hidden">
+ <h3>💬 Ruang Diskusi Guru <span id="badgePesanDiskusi" class="badge-diskusi" style="display:none">0</span></h3>
+ <p>Diskusi khusus sesuai lembaga. Kepala lembaga dapat memediasi dan memberi arahan di ruangnya.</p>
+ <div class="diskusi-toolbar">
+  <button class="secondary" type="button" onclick="aktifkanNotifikasiDiskusi()">🔔 AKTIFKAN NOTIFIKASI PESAN</button>
+  <div><label for="diskusiLembaga">Pilih Rumpun Pendidikan</label><select id="diskusiLembaga" onchange="muatPesanDiskusi()"></select></div>
+  <button class="secondary" type="button" onclick="muatPesanDiskusi()">↻ MUAT ULANG</button>
+ </div>
+ <div id="daftarPesanDiskusi" class="diskusi-list" aria-live="polite"><div class="diskusi-meta">Memuat ruang diskusi...</div></div>
+ <div class="diskusi-compose">
+  <textarea id="isiPesanDiskusi" maxlength="2000" placeholder="Tulis pesan atau tanggapan..." aria-label="Isi pesan diskusi"></textarea>
+  <button class="primary" type="button" id="kirimPesanDiskusi" onclick="kirimPesanDiskusi()">KIRIM</button>
+ </div>
+ <p id="statusDiskusi" class="stat-kecil">Gunakan ruang ini dengan bahasa yang santun dan saling menghargai.</p>
+</div>
+
+<div id="laporanWhatsAppPanel" class="panel hidden">
+ <h3>📲 Laporan Kehadiran Harian via WhatsApp</h3>
+ <p>Siapkan ringkasan kehadiran, lalu buka WhatsApp untuk memilih grup tujuan dan mengirim laporan.</p>
+ <div class="cards">
+  <div class="card"><label for="tanggalLaporanWA">Tanggal laporan</label><input type="date" id="tanggalLaporanWA"></div>
+  <div class="card" id="pilihanLembagaWAWrap"><label for="lembagaLaporanWA">Lembaga</label><select id="lembagaLaporanWA"><option value="SEMUA">Semua Lembaga</option><option value="PAUD">PAUD</option><option value="MI">MI</option><option value="SMP">SMP</option><option value="Madrasah Diniyah">Madrasah Diniyah</option><option value="TPQ">TPQ</option></select></div>
+ </div>
+ <button class="secondary" onclick="buatLaporanWhatsApp()">BUAT PRATINJAU LAPORAN</button>
+ <div id="pratinjauWhatsApp" class="info" style="white-space:pre-line;margin-top:12px">Pilih tanggal dan lembaga, lalu buat pratinjau.</div>
+ <button class="export" id="tombolKirimWhatsApp" onclick="bukaWhatsAppLaporan()" disabled>BUKA WHATSAPP</button>
+ <p id="pesanWhatsApp"></p>
+</div>
+
+<div id="adminPanel" class="panel hidden">
  <div class="panel">
   <h3>📢 Pengumuman Beranda Guru</h3>
   <p>Tulis informasi, pengumuman, nasihat, atau motivasi yang akan bergerak di halaman beranda guru.</p>
