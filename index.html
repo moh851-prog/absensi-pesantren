@@ -214,7 +214,27 @@ header .logo-pesantren{display:block;width:76px;height:76px;max-width:76px;max-h
 .diskusi-compose{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:9px;align-items:end}
 .diskusi-compose textarea{width:100%;min-height:66px;resize:vertical;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}
 @media(max-width:600px){.diskusi-toolbar{grid-template-columns:1fr}.diskusi-compose{grid-template-columns:1fr}.diskusi-list{max-height:52vh}.diskusi-item{max-width:100%}}
-@media print{body *{visibility:hidden!important}#kartuIdentitasGuru,#kartuIdentitasGuru *{visibility:visible!important}#kartuIdentitasGuru{display:block!important;position:absolute;left:0;top:0;width:100%;box-shadow:none;border:1px solid #333}}
+/* Kartu identitas bergaya e-KTP */
+.kartu-identitas-wrap{display:flex;justify-content:center;margin:16px 0 20px}
+.kartu-ktp{position:relative;overflow:hidden;width:85.6mm;min-height:54mm;box-sizing:border-box;padding:3.2mm 3.5mm;background:linear-gradient(125deg,#e8f7ff 0%,#d4efff 48%,#b8e0f5 100%);border:1px solid #7baecb;border-radius:3mm;color:#12344a;box-shadow:0 7px 20px rgba(15,55,85,.18);font-family:Arial,sans-serif}
+.kartu-ktp:before{content:"";position:absolute;width:52mm;height:52mm;border:1px solid rgba(31,115,157,.12);border-radius:50%;right:-13mm;top:5mm;box-shadow:0 0 0 5mm rgba(255,255,255,.12),0 0 0 10mm rgba(255,255,255,.10)}
+.ktp-head{position:relative;text-align:center;border-bottom:1px solid rgba(18,74,105,.28);padding-bottom:1.6mm;margin-bottom:2mm}
+.ktp-head strong{display:block;font-size:9pt;letter-spacing:.35px;color:#123d5a}
+.ktp-head span{display:block;font-size:5.3pt;font-weight:700;letter-spacing:.8px;margin-top:.5mm;color:#245b78}
+.ktp-body{position:relative;display:grid;grid-template-columns:19mm 1fr 19mm;gap:2mm;align-items:center}
+.ktp-photo{width:19mm;height:25mm;object-fit:cover;border:1px solid #6b9ab4;border-radius:1.2mm;background:#e8eef2}
+.ktp-details{min-width:0;font-size:6.1pt;line-height:1.55}
+.ktp-name{font-size:8pt;font-weight:800;line-height:1.15;margin-bottom:1.5mm;text-transform:uppercase;overflow-wrap:anywhere;color:#102f45}
+.ktp-row{display:flex;gap:1mm;align-items:flex-start}
+.ktp-row b{flex:0 0 17mm;font-weight:700;color:#315c73}
+.ktp-row span{min-width:0;overflow-wrap:anywhere;font-weight:600}
+.ktp-qr{position:relative;background:#fff;padding:1mm;border:.5px solid #6b9ab4;border-radius:1mm;width:19mm;height:19mm;display:flex;align-items:center;justify-content:center}
+.ktp-qr img,.ktp-qr canvas{width:17mm!important;height:17mm!important}
+.ktp-foot{position:relative;margin-top:1.8mm;padding-top:1mm;border-top:1px solid rgba(18,74,105,.25);display:flex;justify-content:space-between;gap:2mm;font-size:5pt;font-weight:700;color:#24536d}
+.ktp-chip{position:absolute;right:3.5mm;top:1.5mm;width:7mm;height:5mm;border:1px solid rgba(28,93,127,.35);border-radius:1mm;background:linear-gradient(135deg,#f4e6a7,#d4bd68);opacity:.8}
+@media(max-width:420px){.kartu-ktp{max-width:100%;transform:scale(.94);transform-origin:top center;margin-bottom:-3mm}}
+@media print{@page{size:90mm 60mm;margin:2mm}body *{visibility:hidden!important}#kartuIdentitasGuru,#kartuIdentitasGuru *{visibility:visible!important}#kartuIdentitasGuru{display:block!important;position:absolute!important;left:0!important;top:0!important;width:86mm!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:transparent!important}#kartuIdentitasGuru h3,#unggahFotoGuru,#kartuIdentitasGuru label,#pesanIdentitasGuru,#kartuIdentitasGuru button{display:none!important}.kartu-identitas-wrap{display:block!important;margin:0!important}.kartu-ktp{width:85.6mm!important;height:54mm!important;min-height:54mm!important;box-shadow:none!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+
 </style>
 </head>
 <body>
@@ -580,15 +600,27 @@ border-radius:10px;margin-bottom:15px">
 </div>
 <div id="kartuIdentitasGuru" class="panel hidden">
  <h3>🪪 Kartu Identitas Digital Guru</h3>
- <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
-  <img id="fotoIdentitasGuru" alt="Foto guru" style="width:104px;height:124px;object-fit:cover;border:1px solid #cbd5e1;border-radius:9px;background:#f1f5f9" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='104' height='124'%3E%3Crect width='100%25' height='100%25' fill='%23e2e8f0'/%3E%3Ctext x='50%25' y='52%25' text-anchor='middle' font-size='12' fill='%23475569'%3EFoto Guru%3C/text%3E%3C/svg%3E">
-  <div style="flex:1;min-width:180px"><strong id="kartuNamaGuru">Nama Guru</strong><p style="margin:5px 0">Nomor Identitas: <strong id="nomorIdentitasGuru">Memuat...</strong></p><p id="lembagaIdentitasGuru">Lembaga: memuat...</p></div>
-  <div id="qrIdentitasGuru" style="background:white;padding:8px;border:1px solid #e2e8f0;border-radius:8px;min-width:116px;min-height:116px"></div>
+ <div class="kartu-identitas-wrap">
+  <div class="kartu-ktp" id="permukaanKartuGuru">
+   <div class="ktp-chip" aria-hidden="true"></div>
+   <div class="ktp-head"><strong>PESANTREN DARUL ULUM</strong><span>SUMBER KUNING · KARTU IDENTITAS GURU</span></div>
+   <div class="ktp-body">
+    <img id="fotoIdentitasGuru" class="ktp-photo" alt="Foto guru" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='104' height='124'%3E%3Crect width='100%25' height='100%25' fill='%23dbeaf2'/%3E%3Ctext x='50%25' y='52%25' text-anchor='middle' font-size='12' fill='%2331556b'%3EFOTO%3C/text%3E%3C/svg%3E">
+    <div class="ktp-details">
+     <div class="ktp-name" id="kartuNamaGuru">Nama Guru</div>
+     <div class="ktp-row"><b>NIG</b><span id="nomorIdentitasGuru">Memuat...</span></div>
+     <div class="ktp-row"><b>STATUS</b><span>GURU / TENAGA PENDIDIK</span></div>
+     <div class="ktp-row"><b>LEMBAGA</b><span id="lembagaIdentitasGuru">Memuat...</span></div>
+    </div>
+    <div id="qrIdentitasGuru" class="ktp-qr" aria-label="QR Code identitas guru"></div>
+   </div>
+   <div class="ktp-foot"><span>IDENTITAS RESMI INTERNAL PESANTREN</span><span>QR VERIFIKASI</span></div>
+  </div>
  </div>
- <label for="unggahFotoGuru">Foto Profil (JPG/PNG, maksimal 2 MB)</label>
+ <label for="unggahFotoGuru">Ganti foto kartu (JPG/PNG, maksimal 2 MB)</label>
  <input id="unggahFotoGuru" type="file" accept="image/png,image/jpeg" onchange="unggahFotoIdentitasGuru()">
  <p id="pesanIdentitasGuru" aria-live="polite"></p>
- <button class="secondary" type="button" onclick="window.print()">CETAK KARTU IDENTITAS</button>
+ <button class="secondary" type="button" onclick="window.print()">CETAK KARTU</button>
 </div>
 
 <div id="formGuru" class="panel hidden">
