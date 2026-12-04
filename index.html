@@ -8,6 +8,7 @@
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
 <title>Absensi Digital Pesantren</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#1e293b}
@@ -213,6 +214,7 @@ header .logo-pesantren{display:block;width:76px;height:76px;max-width:76px;max-h
 .diskusi-compose{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:9px;align-items:end}
 .diskusi-compose textarea{width:100%;min-height:66px;resize:vertical;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}
 @media(max-width:600px){.diskusi-toolbar{grid-template-columns:1fr}.diskusi-compose{grid-template-columns:1fr}.diskusi-list{max-height:52vh}.diskusi-item{max-width:100%}}
+@media print{body *{visibility:hidden!important}#kartuIdentitasGuru,#kartuIdentitasGuru *{visibility:visible!important}#kartuIdentitasGuru{display:block!important;position:absolute;left:0;top:0;width:100%;box-shadow:none;border:1px solid #333}}
 </style>
 </head>
 <body>
@@ -576,6 +578,19 @@ border-radius:10px;margin-bottom:15px">
 <strong id="namaLiburGuru"></strong>
 <p id="keteranganLiburGuru"></p>
 </div>
+<div id="kartuIdentitasGuru" class="panel hidden">
+ <h3>🪪 Kartu Identitas Digital Guru</h3>
+ <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+  <img id="fotoIdentitasGuru" alt="Foto guru" style="width:104px;height:124px;object-fit:cover;border:1px solid #cbd5e1;border-radius:9px;background:#f1f5f9" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='104' height='124'%3E%3Crect width='100%25' height='100%25' fill='%23e2e8f0'/%3E%3Ctext x='50%25' y='52%25' text-anchor='middle' font-size='12' fill='%23475569'%3EFoto Guru%3C/text%3E%3C/svg%3E">
+  <div style="flex:1;min-width:180px"><strong id="kartuNamaGuru">Nama Guru</strong><p style="margin:5px 0">Nomor Identitas: <strong id="nomorIdentitasGuru">Memuat...</strong></p><p id="lembagaIdentitasGuru">Lembaga: memuat...</p></div>
+  <div id="qrIdentitasGuru" style="background:white;padding:8px;border:1px solid #e2e8f0;border-radius:8px;min-width:116px;min-height:116px"></div>
+ </div>
+ <label for="unggahFotoGuru">Foto Profil (JPG/PNG, maksimal 2 MB)</label>
+ <input id="unggahFotoGuru" type="file" accept="image/png,image/jpeg" onchange="unggahFotoIdentitasGuru()">
+ <p id="pesanIdentitasGuru" aria-live="polite"></p>
+ <button class="secondary" type="button" onclick="window.print()">CETAK KARTU IDENTITAS</button>
+</div>
+
 <div id="formGuru" class="panel hidden">
 <h3>📝 Form Absensi Guru</h3>
 <p id="namaGuru"></p>
@@ -830,6 +845,48 @@ async function kirimPesanDiskusi(){
  await muatPesanDiskusi();
 }
 
+async function muatKartuIdentitasGuru(){
+ const panel=document.getElementById("kartuIdentitasGuru");
+ if(!panel || !pengguna || !profil || profil.role!=="guru")return;
+ panel.classList.remove("hidden");
+ const status=document.getElementById("pesanIdentitasGuru");
+ document.getElementById("kartuNamaGuru").textContent=profil.full_name;
+ const pilihLembaga=document.getElementById("institution");
+ const lembaga=pilihLembaga?[...pilihLembaga.options].map(o=>o.value).filter(Boolean):[];
+ document.getElementById("lembagaIdentitasGuru").textContent="Lembaga: "+(lembaga.join(", ")||"Belum ditetapkan");
+ status.textContent="Memuat kartu identitas...";
+ const {data,error}=await db.from("teacher_profiles").select("employee_number,qr_token,photo_url").eq("teacher_id",pengguna.id).single();
+ if(error||!data){status.textContent="Kartu identitas belum dapat dimuat: "+(error?.message||"Profil identitas tidak ditemukan");return;}
+ document.getElementById("nomorIdentitasGuru").textContent=data.employee_number;
+ const qr=document.getElementById("qrIdentitasGuru");qr.innerHTML="";
+ if(window.QRCode){new QRCode(qr,{text:String(data.qr_token),width:112,height:112});}
+ else {qr.textContent="QR tidak dapat dimuat. Periksa koneksi internet.";}
+ const foto=document.getElementById("fotoIdentitasGuru");
+ foto.removeAttribute("src");
+ if(data.photo_url){
+  const {data:signed,error:fotoError}=await db.storage.from("teacher-profiles").createSignedUrl(data.photo_url,3600);
+  if(!fotoError && signed?.signedUrl)foto.src=signed.signedUrl;
+ }
+ status.textContent="Kartu identitas siap. QR ini untuk identifikasi; belum digunakan untuk mencatat absensi.";
+}
+
+async function unggahFotoIdentitasGuru(){
+ const input=document.getElementById("unggahFotoGuru");
+ const file=input?.files?.[0];
+ const status=document.getElementById("pesanIdentitasGuru");
+ if(!file)return;
+ if(!pengguna || !profil || profil.role!=="guru"){status.textContent="Hanya akun guru yang dapat mengunggah foto sendiri.";input.value="";return;}
+ if(!["image/jpeg","image/png"].includes(file.type) || file.size>2*1024*1024){status.textContent="Pilih foto JPG/PNG dengan ukuran maksimal 2 MB.";input.value="";return;}
+ status.textContent="Mengunggah foto...";
+ const ext=file.type==="image/png"?"png":"jpg";
+ const path= pengguna.id+"/profil-"+Date.now()+"."+ext;
+ const {error:uploadError}=await db.storage.from("teacher-profiles").upload(path,file,{upsert:true,contentType:file.type});
+ if(uploadError){status.textContent="Gagal mengunggah foto: "+uploadError.message;return;}
+ const {error:updateError}=await db.from("teacher_profiles").update({photo_url:path}).eq("teacher_id",pengguna.id);
+ if(updateError){status.textContent="Foto terunggah, tetapi profil gagal diperbarui: "+updateError.message;return;}
+ input.value="";await muatKartuIdentitasGuru();
+}
+
 async function login(){
  if(!db){pesan("Layanan koneksi belum termuat. Periksa internet lalu muat ulang halaman.");return;}
  const email=document.getElementById("email").value.trim();
@@ -892,6 +949,7 @@ async function mulaiAplikasi(){
  if(profil.role==="guru"){
   siapkanPilihanRiwayat();
   await muatPenempatanUntukGuru();
+  await muatKartuIdentitasGuru();
  }
  await muatPengaturanWaktuAbsensi();
  await muatLokasiPesantren();
