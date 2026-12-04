@@ -306,6 +306,18 @@ header .logo-pesantren{display:block;width:76px;height:76px;max-width:76px;max-h
   <button class="export" type="button" onclick="unduhBackupData()">⬇ UNDUH BACKUP DATA</button>
   <p id="pesanBackupData" aria-live="polite"></p>
  </div>
+ <div class="panel" id="panelPetugasQR">
+  <h3>📷 Pengaturan Petugas Pemindai QR</h3>
+  <p>Pilih guru aktif yang ditunjuk sebagai petugas pemindai. Petugas hanya dapat diberi wewenang pada lembaga tempat guru tersebut ditugaskan.</p>
+  <div class="table-wrap">
+   <table>
+    <thead><tr><th>No</th><th>Guru</th><th>Lembaga yang Diizinkan</th><th>Tindakan</th></tr></thead>
+    <tbody id="tabelPetugasQR"><tr><td colspan="4">Memuat data petugas...</td></tr></tbody>
+   </table>
+  </div>
+  <p id="pesanPetugasQR" aria-live="polite"></p>
+  <div class="info">Catatan: pengaturan ini hanya menetapkan siapa yang boleh menjadi petugas. Fitur pemindaian dan pencatatan absensi QR akan diaktifkan setelah fungsi keamanan server selesai disiapkan. Absensi manual tetap berjalan seperti biasa.</div>
+ </div>
  <div class="panel">
   <h3>📢 Pengumuman Beranda Guru</h3>
   <p>Tulis informasi, pengumuman, nasihat, atau motivasi yang akan bergerak di halaman beranda guru.</p>
@@ -639,6 +651,7 @@ let dataRekapSemester = [];
 let dataRekapTerlambat = [];
 let penempatanGuru = [];
 let penempatanKepala = [];
+let penugasanPetugasQR = [];
  let daftarHariLibur = [];
  let idHariLiburEdit = null;
 const KUNCI_PENGINGAT_GURU = "du_absensi_pengingat_guru_v1";
@@ -946,6 +959,7 @@ async function muatData(){
   if(errHead){alert("Gagal mengambil penempatan Kepala: "+errHead.message);return;}
   penempatanKepala=penempatanHead||[];
   tampilKelolaKepala();
+  await muatPetugasQR();
  }
  const namaGuru={};
  daftarGuru.forEach(t=>namaGuru[t.id]=t.full_name);
@@ -2003,6 +2017,61 @@ function unduhRekapTerlambat(){
  const rows=[["Tanggal","Lembaga","Nama Guru","Jam Masuk","Batas Toleransi","Menit Terlambat"],...dataRekapTerlambat.map(r=>[r.tanggal,r.institution,r.nama,r.masuk,r.batas,r.menitTerlambat])];
  const csv="\uFEFF"+rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n");
  const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`rekap-keterlambatan-${document.getElementById("bulanTerlambat").value}-${document.getElementById("tahunTerlambat").value}.csv`;a.click();URL.revokeObjectURL(a.href);
+}
+
+async function muatPetugasQR(){
+ if(!profil || profil.role!=="admin")return;
+ const pesanEl=document.getElementById("pesanPetugasQR");
+ const tbody=document.getElementById("tabelPetugasQR");
+ if(!tbody)return;
+ tbody.innerHTML='<tr><td colspan="4">Memuat data petugas...</td></tr>';
+ const {data,error}=await db.from("qr_scanner_assignments").select("scanner_teacher_id,institution");
+ if(error){
+  tbody.innerHTML='<tr><td colspan="4">Data petugas belum dapat dimuat.</td></tr>';
+  pesanEl.textContent="Gagal membaca pengaturan petugas QR: "+error.message;
+  return;
+ }
+ penugasanPetugasQR=data||[];
+ tampilPetugasQR();
+ pesanEl.textContent="Pengaturan petugas QR berhasil dimuat.";
+}
+
+function tampilPetugasQR(){
+ const tbody=document.getElementById("tabelPetugasQR");
+ if(!tbody)return;
+ const guru=daftarGuru.filter(g=>g.role==="guru" && g.is_active).sort((a,b)=>a.full_name.localeCompare(b.full_name,"id"));
+ tbody.innerHTML=guru.map((g,i)=>{
+  const lembagaGuru=[...new Set(penempatanGuru.filter(p=>p.teacher_id===g.id).map(p=>p.institution))].filter(l=>DAFTAR_LEMBAGA.includes(l));
+  const pilihan=lembagaGuru.map((l,j)=>{
+   const aktif=penugasanPetugasQR.some(p=>p.scanner_teacher_id===g.id && p.institution===l);
+   return `<label style="display:inline-flex;align-items:center;gap:5px;margin:5px 10px 5px 0;font-weight:normal;white-space:nowrap"><input type="checkbox" style="width:auto" id="petugasqr-${g.id}-${j}" value="${aman(l)}" ${aktif?"checked":""}> ${aman(l)}</label>`;
+  }).join("") || '<span class="stat-kecil">Belum memiliki penempatan lembaga</span>';
+  return `<tr><td>${i+1}</td><td>${aman(g.full_name)}</td><td>${pilihan}</td><td><button class="primary" ${lembagaGuru.length?"":"disabled"} onclick="simpanPetugasQR('${g.id}')">SIMPAN</button></td></tr>`;
+ }).join("") || '<tr><td colspan="4">Belum ada akun guru aktif.</td></tr>';
+}
+
+async function simpanPetugasQR(id){
+ if(!profil || profil.role!=="admin")return;
+ const guru=daftarGuru.find(g=>g.id===id && g.role==="guru" && g.is_active);
+ if(!guru)return;
+ const pesanEl=document.getElementById("pesanPetugasQR");
+ const lembagaGuru=[...new Set(penempatanGuru.filter(p=>p.teacher_id===id).map(p=>p.institution))].filter(l=>DAFTAR_LEMBAGA.includes(l));
+ const pilihan=lembagaGuru.filter((l,j)=>document.getElementById(`petugasqr-${id}-${j}`)?.checked);
+ pesanEl.textContent="Menyimpan penugasan petugas QR...";
+ for(const institution of lembagaGuru){
+  if(pilihan.includes(institution)){
+   const {error}=await db.from("qr_scanner_assignments").upsert({scanner_teacher_id:id,institution,assigned_by:pengguna.id},{onConflict:"scanner_teacher_id,institution"});
+   if(error){pesanEl.textContent="Gagal menyimpan petugas QR: "+error.message;return;}
+  }else{
+   const {error}=await db.from("qr_scanner_assignments").delete().eq("scanner_teacher_id",id).eq("institution",institution);
+   if(error){pesanEl.textContent="Gagal memperbarui petugas QR: "+error.message;return;}
+  }
+ }
+ const {data,error}=await db.from("qr_scanner_assignments").select("scanner_teacher_id,institution");
+ if(error){pesanEl.textContent="Penugasan tersimpan, tetapi gagal memuat ulang: "+error.message;return;}
+ penugasanPetugasQR=data||[];
+ tampilPetugasQR();
+ pesanEl.textContent=pilihan.length?"Petugas QR berhasil ditetapkan untuk: "+pilihan.join(", "):"Penugasan petugas QR guru ini telah dicabut.";
 }
 
 function tampilPenempatanGuru(){
