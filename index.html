@@ -1210,7 +1210,18 @@ async function bolehAbsenHadirHariIni(){
  }
 }
 
+function bolehMelakukanAbsensiHariIni(){
+ const tanggal=tanggalHariIni();
+ const hari=new Date(tanggal+"T12:00:00+07:00").getDay();
+ if(hari===5){
+  alert("Hari Jumat adalah hari libur. Semua aktivitas absensi (masuk, pulang, izin, dan sakit) tidak dapat dilakukan.");
+  return false;
+ }
+ return true;
+}
+
 async function absenMasuk(){
+ if(!bolehMelakukanAbsensiHariIni())return;
  const institution=document.getElementById("institution").value;
  if(!await pastikanPenempatan(institution))return;
  if(!await bolehAbsenHadirHariIni())return;
@@ -1232,6 +1243,7 @@ async function absenMasuk(){
 }
 
 async function absenPulang(){
+ if(!bolehMelakukanAbsensiHariIni())return;
  const institution=document.getElementById("institution").value;
  if(!await pastikanPenempatan(institution))return;
  if(!await bolehAbsenHadirHariIni())return;
@@ -1252,6 +1264,7 @@ async function absenPulang(){
 }
 
 async function absenIzin(){
+ if(!bolehMelakukanAbsensiHariIni())return;
  const institution=document.getElementById("institution").value;
  if(!await pastikanPenempatan(institution))return;
  const status=document.getElementById("status").value;
