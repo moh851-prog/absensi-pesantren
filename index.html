@@ -2395,6 +2395,31 @@ document.addEventListener('DOMContentLoaded', function(){
     });
   }
 
+  // Perpustakaan utama dan kedua layanan di dalamnya dapat dibuka/tutup
+  // oleh Admin Utama maupun seluruh guru.
+  const perpustakaan = makeDetailsFromPanel(
+    document.getElementById('perpustakaanPanel'),
+    'Perpustakaan Digital Guru'
+  );
+  function makeLibrarySectionCollapsible(id, title) {
+    const el = document.getElementById(id);
+    if (!el || el.dataset.accordionDone === '1') return;
+    const d = document.createElement('details');
+    d.className = (el.className || '') + ' accordion-panel';
+    d.id = el.id;
+    d.dataset.accordionDone = '1';
+    const summary = document.createElement('summary');
+    summary.textContent = title;
+    const content = document.createElement('div');
+    content.className = 'accordion-content';
+    while (el.firstChild) content.appendChild(el.firstChild);
+    d.appendChild(summary);
+    d.appendChild(content);
+    el.replaceWith(d);
+  }
+  makeLibrarySectionCollapsible('bagianPerpustakaanPdf', '📖 Perpustakaan PDF — Baca Langsung');
+  makeLibrarySectionCollapsible('bagianKatalogGratis', '🌐 Katalog Sumber Bacaan Gratis');
+
   // Menu Kepala Lembaga dan riwayat guru juga dapat dilipat.
   makeDetailsFromPanel(document.getElementById('kepalaPanel'),'Dashboard Kepala Lembaga');
   makeDetailsFromPanel(document.getElementById('formGuru'),'Form Absensi Guru');
