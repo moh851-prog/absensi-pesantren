@@ -57,6 +57,10 @@ th{background:#ecfdf5;color:#14532d}
 footer{text-align:center;padding:20px;color:#64748b}
 @media(max-width:600px){.cards{grid-template-columns:1fr}.panel{padding:15px}}
 
+.toggle-kartu-identitas{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;background:#e8f1f8;color:#123c5a;border:1px solid #c6d8e8;border-radius:9px;padding:14px 16px;margin:0 0 14px;font-size:15px;letter-spacing:.2px}
+.toggle-kartu-identitas:hover{background:#dceaf5}
+#isiKartuIdentitasGuru[hidden]{display:none!important}
+@media print{.toggle-kartu-identitas{display:none!important}}
 /* Penyempurnaan tampilan Android */
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{line-height:1.5}
@@ -599,7 +603,8 @@ border-radius:10px;margin-bottom:15px">
 <p id="keteranganLiburGuru"></p>
 </div>
 <div id="kartuIdentitasGuru" class="panel hidden">
- <h3>🪪 Kartu Identitas Digital Guru</h3>
+ <button class="toggle-kartu-identitas" type="button" aria-expanded="true" aria-controls="isiKartuIdentitasGuru" onclick="toggleKartuIdentitasGuru()">🪪 KARTU IDENTITAS DIGITAL GURU <span id="ikonToggleKartuGuru">▲</span></button>
+ <div id="isiKartuIdentitasGuru">
  <div class="kartu-identitas-wrap">
   <div class="kartu-ktp" id="permukaanKartuGuru">
    <div class="ktp-chip" aria-hidden="true"></div>
@@ -621,6 +626,7 @@ border-radius:10px;margin-bottom:15px">
  <input id="unggahFotoGuru" type="file" accept="image/png,image/jpeg" onchange="unggahFotoIdentitasGuru()">
  <p id="pesanIdentitasGuru" aria-live="polite"></p>
  <button class="secondary" type="button" onclick="window.print()">CETAK KARTU</button>
+ </div>
 </div>
 
 <div id="formGuru" class="panel hidden">
@@ -875,6 +881,17 @@ async function kirimPesanDiskusi(){
   status.textContent="Pesan berhasil dikirim, tetapi notifikasi push belum terkirim. Periksa Edge Function dan perangkat penerima.";
  }
  await muatPesanDiskusi();
+}
+
+function toggleKartuIdentitasGuru(){
+ const isi=document.getElementById("isiKartuIdentitasGuru");
+ const tombol=document.querySelector(".toggle-kartu-identitas");
+ const ikon=document.getElementById("ikonToggleKartuGuru");
+ if(!isi||!tombol)return;
+ const akanDibuka=isi.hidden;
+ isi.hidden=!akanDibuka;
+ tombol.setAttribute("aria-expanded",String(akanDibuka));
+ if(ikon)ikon.textContent=akanDibuka?"▲":"▼";
 }
 
 async function muatKartuIdentitasGuru(){
