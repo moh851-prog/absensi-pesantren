@@ -253,6 +253,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <div id="perpustakaanPanel" class="panel hidden">
  <h3>📚 Perpustakaan Digital Guru</h3>
  <p>Koleksi buku, modul, karya ilmiah, dan bahan ajar yang boleh dibagikan secara digital.</p>
+ <div id="pengaturanAksesPerpustakaan" class="info hidden">
+  <h3>⚙️ Pengaturan Akses Perpustakaan (Admin Utama)</h3>
+  <label style="display:flex;align-items:center;gap:10px;margin:10px 0"><input id="aktifPerpustakaanPdf" type="checkbox" style="width:auto"> Aktifkan Perpustakaan PDF (unggah dan baca langsung)</label>
+  <label style="display:flex;align-items:center;gap:10px;margin:10px 0"><input id="aktifKatalogGratis" type="checkbox" style="width:auto"> Aktifkan Katalog Sumber Bacaan Gratis</label>
+  <button class="primary" type="button" onclick="simpanPengaturanAksesPerpustakaan()">SIMPAN PENGATURAN</button>
+  <p id="pesanPengaturanPerpustakaan"></p>
+ </div>
+ <div id="bagianPerpustakaanPdf">
  <div class="cards">
   <div class="card"><label for="cariBuku">Cari koleksi</label><input id="cariBuku" type="search" placeholder="Cari judul atau penulis" oninput="tampilkanKoleksiPerpustakaan()"></div>
   <div class="card"><label for="filterKategoriBuku">Kategori</label><select id="filterKategoriBuku" onchange="tampilkanKoleksiPerpustakaan()"><option value="">Semua kategori</option><option>Buku Materi</option><option>Karya Ilmiah</option><option>Modul Ajar</option><option>Keislaman</option><option>Pengembangan Guru</option><option>Administrasi</option><option>Lainnya</option></select></div>
@@ -268,6 +276,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
  </div>
  <div id="pesanPerpustakaan" class="info">Memuat koleksi...</div>
  <div id="daftarKoleksiPerpustakaan" class="cards"></div>
+ </div>
+ <div id="bagianKatalogGratis">
  <hr style="border:0;border-top:1px solid #dbe5df;margin:22px 0">
  <h3>🌐 Katalog Sumber Bacaan Gratis</h3>
  <p>Pilih sumber di bawah untuk mencari buku, modul, kitab, atau karya ilmiah. Ketersediaan unduhan dan izin penggunaan mengikuti ketentuan masing-masing penerbit atau situs.</p>
@@ -278,6 +288,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <div class="card"><div class="stat-kecil">REFERENSI AKADEMIK</div><h3>Google Scholar</h3><p>Mesin pencari artikel, tesis, buku, dan publikasi ilmiah. Pilih hasil yang menyediakan teks lengkap secara terbuka.</p><a href="https://scholar.google.com/" target="_blank" rel="noopener noreferrer">Cari di Google Scholar ↗</a></div>
   <div class="card"><div class="stat-kecil">LITERATUR ISLAM</div><h3>Maktabah Syamilah</h3><p>Katalog dan perpustakaan kitab-kitab berbahasa Arab. Periksa ketentuan penggunaan setiap edisi.</p><a href="https://shamela.ws/" target="_blank" rel="noopener noreferrer">Buka Maktabah Syamilah ↗</a></div>
   <div class="card"><div class="stat-kecil">BUKU DIGITAL</div><h3>Internet Archive</h3><p>Koleksi buku dan dokumen digital; sebagian dapat dipinjam atau diunduh sesuai hak aksesnya.</p><a href="https://archive.org/" target="_blank" rel="noopener noreferrer">Jelajahi Internet Archive ↗</a></div>
+ </div>
  </div>
 </div>
 <div id="pembacaPdf" class="hidden" role="dialog" aria-modal="true" aria-label="Pembaca PDF">
@@ -2215,12 +2226,44 @@ function bukaWhatsAppLaporan(){
 <script>
 const BUCKET_PERPUSTAKAAN = "perpustakaan-guru";
 let koleksiPerpustakaan = [];
+let pengaturanAksesPerpustakaan = {pdf_enabled:true,catalog_enabled:true};
+
+async function muatPengaturanAksesPerpustakaan(){
+ const {data,error}=await db.from("library_access_settings").select("pdf_enabled,catalog_enabled").eq("id",1).maybeSingle();
+ if(error){console.warn("Pengaturan perpustakaan:",error.message);return;}
+ if(data)pengaturanAksesPerpustakaan=data;
+ terapkanPengaturanAksesPerpustakaan();
+}
+
+function terapkanPengaturanAksesPerpustakaan(){
+ const pdf=!!pengaturanAksesPerpustakaan.pdf_enabled;
+ const katalog=!!pengaturanAksesPerpustakaan.catalog_enabled;
+ document.getElementById("bagianPerpustakaanPdf")?.classList.toggle("hidden",!pdf);
+ document.getElementById("bagianKatalogGratis")?.classList.toggle("hidden",!katalog);
+ const kontrol=document.getElementById("pengaturanAksesPerpustakaan");
+ if(kontrol)kontrol.classList.toggle("hidden",profil?.role!=="admin");
+ const a=document.getElementById("aktifPerpustakaanPdf");if(a)a.checked=pdf;
+ const b=document.getElementById("aktifKatalogGratis");if(b)b.checked=katalog;
+ if(!pdf&&!katalog&&profil?.role!=="admin")document.getElementById("pesanPerpustakaan").textContent="Kedua layanan perpustakaan sedang dinonaktifkan oleh Admin Utama.";
+}
+
+async function simpanPengaturanAksesPerpustakaan(){
+ if(profil?.role!=="admin")return;
+ const pesan=document.getElementById("pesanPengaturanPerpustakaan");
+ const nilai={pdf_enabled:document.getElementById("aktifPerpustakaanPdf").checked,catalog_enabled:document.getElementById("aktifKatalogGratis").checked,updated_at:new Date().toISOString(),updated_by:pengguna.id};
+ pesan.textContent="Menyimpan pengaturan...";
+ const {error}=await db.from("library_access_settings").update(nilai).eq("id",1);
+ if(error){pesan.textContent="Gagal menyimpan: "+error.message+". Pastikan SQL pengaturan perpustakaan sudah dijalankan.";return;}
+ pengaturanAksesPerpustakaan=nilai;terapkanPengaturanAksesPerpustakaan();
+ pesan.textContent="Pengaturan berhasil disimpan dan berlaku untuk semua pengguna.";
+}
 
 async function muatPerpustakaan(){
  const panel=document.getElementById("perpustakaanPanel");
  if(!panel || !pengguna)return;
  panel.classList.remove("hidden");
  document.getElementById("formUnggahBuku").classList.toggle("hidden",profil?.role!=="admin");
+ await muatPengaturanAksesPerpustakaan();
  const status=document.getElementById("pesanPerpustakaan");
  status.textContent="Memuat koleksi perpustakaan...";
  const {data,error}=await db.from("library_documents")
