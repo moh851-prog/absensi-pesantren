@@ -642,7 +642,53 @@ function waktuBacaDiskusi(lembaga){try{const k=KUNCI_BACA_DISKUSI+pengguna.id+"_
 function simpanBacaDiskusi(lembaga){try{localStorage.setItem(KUNCI_BACA_DISKUSI+pengguna.id+"_"+lembaga,new Date().toISOString());}catch(e){}}
 function tampilBadgeDiskusi(){const b=document.getElementById("badgePesanDiskusi");if(!b)return;b.textContent=jumlahPesanBelumDibaca>99?"99+":String(jumlahPesanBelumDibaca);b.style.display=jumlahPesanBelumDibaca?"inline-flex":"none";}
 async function hitungPesanBelumDibaca(){if(!db||!pengguna||!daftarRuangDiskusi.length)return;let total=0;for(const l of daftarRuangDiskusi){const {count,error}=await db.from("institution_discussions").select("id",{count:"exact",head:true}).eq("institution",l).gt("created_at",waktuBacaDiskusi(l)).neq("sender_id",pengguna.id);if(!error)total+=count||0;}jumlahPesanBelumDibaca=total;tampilBadgeDiskusi();}
-async function aktifkanNotifikasiDiskusi(){if(!("Notification" in window)){alert("Browser ini belum mendukung notifikasi.");return;}const izin=await Notification.requestPermission();if(izin==="granted")alert("Notifikasi pesan diskusi sudah diaktifkan pada browser ini.");else alert("Izin notifikasi belum diberikan. Aktifkan melalui pengaturan browser.");}
+const VAPID_PUBLIC_KEY = "BKOKS7yQY3ppOS97LMgrT_DFFRYqN6Xe54tpU-wmFoOGoIkmPzWzOOquyW5_Lk2GfLdaaiqKHWjN4JtRSFcgsnQ";
+function kunciVapidKeBytes(base64String){
+ const padding="=".repeat((4-base64String.length%4)%4);
+ const base64=(base64String+padding).replace(/-/g,"+").replace(/_/g,"/");
+ const raw=atob(base64);
+ return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)));
+}
+async function simpanLanggananPush(registration, subscription){
+ const json=subscription.toJSON();
+ if(!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) throw new Error("Data langganan notifikasi tidak lengkap.");
+ const ruang=daftarRuangDiskusi.length?daftarRuangDiskusi:[...DAFTAR_LEMBAGA];
+ const rows=ruang.map(institution=>({
+  user_id:pengguna.id,
+  institution,
+  endpoint:json.endpoint,
+  p256dh:json.keys.p256dh,
+  auth_key:json.keys.auth
+ }));
+ const {error}=await db.from("discussion_push_subscriptions").upsert(rows,{onConflict:"user_id,institution,endpoint"});
+ if(error) throw error;
+ return rows.length;
+}
+async function aktifkanNotifikasiDiskusi(){
+ const status=document.getElementById("statusDiskusi");
+ if(!pengguna || !db){alert("Silakan masuk ke aplikasi terlebih dahulu.");return;}
+ if(!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)){
+  alert("Perangkat atau browser ini belum mendukung notifikasi pesan di latar belakang. Coba Chrome terbaru.");return;
+ }
+ try{
+  status.textContent="Meminta izin notifikasi...";
+  const izin=await Notification.requestPermission();
+  if(izin!=="granted"){status.textContent="Izin notifikasi belum diberikan.";return;}
+  const registration=await navigator.serviceWorker.ready;
+  let subscription=await registration.pushManager.getSubscription();
+  if(!subscription){
+   subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:kunciVapidKeBytes(VAPID_PUBLIC_KEY)});
+  }
+  status.textContent="Mendaftarkan perangkat untuk ruang diskusi...";
+  const jumlah=await simpanLanggananPush(registration,subscription);
+  status.textContent="Notifikasi pesan aktif untuk "+jumlah+" ruang lembaga pada perangkat ini. Pesan baru tetap dapat memberi notifikasi saat aplikasi tidak dibuka, selama perangkat terhubung internet.";
+  alert("Berhasil! Notifikasi pesan diskusi aktif untuk "+jumlah+" ruang lembaga.");
+ }catch(e){
+  console.error("Aktifkan push diskusi:",e);
+  status.textContent="Gagal mengaktifkan notifikasi: "+(e.message||"Periksa izin browser dan konfigurasi Supabase.");
+  alert(status.textContent);
+ }
+}
 const RADIUS_ABSENSI_METER = 300;
 
 function bagianWaktuWIB(){
@@ -708,9 +754,6 @@ async function siapkanRuangDiskusi(){
    const ruangTerbuka=document.getElementById("diskusiLembaga")?.value===pesanBaru.institution && !document.getElementById("ruangDiskusiPanel")?.classList.contains("hidden");
    if(ruangTerbuka){muatPesanDiskusi();}
    else if(pesanBaru.sender_id!==pengguna.id){jumlahPesanBelumDibaca++;tampilBadgeDiskusi();}
-   if(pesanBaru.sender_id!==pengguna.id && "Notification" in window && Notification.permission==="granted"){
-    try{new Notification("Pesan baru · "+pesanBaru.institution,{body:(pesanBaru.sender_name||"Anggota")+": "+(pesanBaru.message||"").slice(0,120)});}catch(e){}
-   }
   }).subscribe();
  await hitungPesanBelumDibaca();
 }
@@ -747,10 +790,19 @@ async function kirimPesanDiskusi(){
  if(!daftarRuangDiskusi.includes(lembaga)){status.textContent="Ruang diskusi tidak sesuai penempatan akun.";return;}
  if(!isi){status.textContent="Pesan masih kosong.";return;}
  tombol.disabled=true;status.textContent="Mengirim pesan...";
- const {error}=await db.from("institution_discussions").insert({institution:lembaga,sender_id:pengguna.id,message:isi});
+ const {data:pesanTersimpan,error}=await db.from("institution_discussions").insert({institution:lembaga,sender_id:pengguna.id,message:isi}).select("id").single();
  tombol.disabled=false;
  if(error){status.textContent="Pesan gagal dikirim: "+error.message;return;}
- input.value="";status.textContent="Pesan berhasil dikirim.";
+ input.value="";status.textContent="Pesan berhasil dikirim. Menyiapkan notifikasi...";
+ try{
+  const {data:hasilPush,error:errorPush}=await db.functions.invoke("kirim-notifikasi-diskusi",{body:{discussion_id:pesanTersimpan.id}});
+  if(errorPush) throw errorPush;
+  if(hasilPush?.error) throw new Error(hasilPush.error);
+  status.textContent="Pesan berhasil dikirim. Notifikasi dikirim ke "+(hasilPush?.berhasil||0)+" perangkat anggota.";
+ }catch(e){
+  console.warn("Notifikasi push tidak terkirim:",e);
+  status.textContent="Pesan berhasil dikirim, tetapi notifikasi push belum terkirim. Periksa Edge Function dan perangkat penerima.";
+ }
  await muatPesanDiskusi();
 }
 
