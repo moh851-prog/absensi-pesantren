@@ -244,6 +244,26 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <div class="card"><div>Izin / Sakit</div><h2 id="izin">0</h2></div>
 </div>
 
+<div id="perpustakaanPanel" class="panel hidden">
+ <h3>📚 Perpustakaan Digital Guru</h3>
+ <p>Koleksi buku, modul, karya ilmiah, dan bahan ajar yang boleh dibagikan secara digital.</p>
+ <div class="cards">
+  <div class="card"><label for="cariBuku">Cari koleksi</label><input id="cariBuku" type="search" placeholder="Cari judul atau penulis" oninput="tampilkanKoleksiPerpustakaan()"></div>
+  <div class="card"><label for="filterKategoriBuku">Kategori</label><select id="filterKategoriBuku" onchange="tampilkanKoleksiPerpustakaan()"><option value="">Semua kategori</option><option>Buku Materi</option><option>Karya Ilmiah</option><option>Modul Ajar</option><option>Keislaman</option><option>Pengembangan Guru</option><option>Administrasi</option><option>Lainnya</option></select></div>
+ </div>
+ <div id="formUnggahBuku" class="info hidden">
+  <h3>Unggah Koleksi (Admin Utama)</h3>
+  <label for="judulBuku">Judul buku/dokumen</label><input id="judulBuku" maxlength="180" placeholder="Masukkan judul">
+  <label for="penulisBuku">Penulis / penerbit</label><input id="penulisBuku" maxlength="120" placeholder="Nama penulis atau sumber">
+  <label for="kategoriBuku">Kategori</label><select id="kategoriBuku"><option>Buku Materi</option><option>Karya Ilmiah</option><option>Modul Ajar</option><option>Keislaman</option><option>Pengembangan Guru</option><option>Administrasi</option><option>Lainnya</option></select>
+  <label for="deskripsiBuku">Keterangan</label><textarea id="deskripsiBuku" rows="2" placeholder="Deskripsi singkat / jenjang"></textarea>
+  <label for="fileBuku">Pilih PDF (maksimal 20 MB)</label><input id="fileBuku" type="file" accept="application/pdf,.pdf">
+  <button class="primary" type="button" onclick="unggahBukuPerpustakaan()">UNGGAH KOLEKSI</button><p id="pesanUnggahBuku"></p>
+ </div>
+ <div id="pesanPerpustakaan" class="info">Memuat koleksi...</div>
+ <div id="daftarKoleksiPerpustakaan" class="cards"></div>
+</div>
+
 <div id="kepalaPanel" class="panel hidden">
  <h3 id="judulKepala">Dashboard Kepala Lembaga</h3>
  <p id="infoKepala">Data hanya untuk lembaga yang dikelola.</p>
@@ -841,6 +861,7 @@ async function mulaiAplikasi(){
  }
  document.getElementById("loginPanel").classList.add("hidden");
  document.getElementById("appPanel").classList.remove("hidden");
+ document.getElementById("perpustakaanPanel").classList.remove("hidden");
  document.getElementById("identitas").textContent="Login: "+profil.full_name+" ("+profil.role+")";
  document.getElementById("formGuru").classList.toggle("hidden",profil.role!=="guru");
  document.getElementById("adminPanel").classList.toggle("hidden",profil.role!=="admin");
@@ -873,6 +894,7 @@ async function mulaiAplikasi(){
  await muatLokasiPesantren();
  await muatPengumumanGuru();
  await muatData();
+ await muatPerpustakaan();
  await siapkanRuangDiskusi();
 
  if(profil.role==="guru"){
@@ -1180,9 +1202,26 @@ async function periksaLokasiDanAmbilKoordinat(){
  return {latitude:pos.latitude,longitude:pos.longitude,accuracy:pos.accuracy,distance:jarak};
 }
 
+async function bolehAbsenHadirHariIni(){
+ try{
+  const {data,error}=await db.from("academic_holidays")
+   .select("holiday_name").eq("holiday_date",tanggalHariIni()).maybeSingle();
+  if(error)throw error;
+  if(data){
+   alert("Hari ini libur: "+data.holiday_name+". Absensi masuk dan pulang tidak diperbolehkan. Izin dan sakit tetap dapat dicatat.");
+   return false;
+  }
+  return true;
+ }catch(e){
+  alert("Tidak dapat memeriksa kalender libur. Absensi masuk/pulang dibatalkan demi keamanan. "+e.message);
+  return false;
+ }
+}
+
 async function absenMasuk(){
  const institution=document.getElementById("institution").value;
  if(!await pastikanPenempatan(institution))return;
+ if(!await bolehAbsenHadirHariIni())return;
  if(!periksaWaktuAbsensi(institution,"masuk"))return;
  if(document.getElementById("status").value!=="hadir"){alert("Pilih status Hadir untuk absensi masuk.");return;}
  try{
@@ -1203,6 +1242,7 @@ async function absenMasuk(){
 async function absenPulang(){
  const institution=document.getElementById("institution").value;
  if(!await pastikanPenempatan(institution))return;
+ if(!await bolehAbsenHadirHariIni())return;
  if(!periksaWaktuAbsensi(institution,"pulang"))return;
  try{
   const item=await cariAbsensiHariIni(institution);
@@ -2152,6 +2192,73 @@ function bukaWhatsAppLaporan(){
 
 </script>
 <script>
+const BUCKET_PERPUSTAKAAN = "perpustakaan-guru";
+let koleksiPerpustakaan = [];
+
+async function muatPerpustakaan(){
+ const panel=document.getElementById("perpustakaanPanel");
+ if(!panel || !pengguna)return;
+ panel.classList.remove("hidden");
+ document.getElementById("formUnggahBuku").classList.toggle("hidden",profil?.role!=="admin");
+ const status=document.getElementById("pesanPerpustakaan");
+ status.textContent="Memuat koleksi perpustakaan...";
+ const {data,error}=await db.from("library_documents")
+  .select("id,title,author,category,description,file_path,created_at")
+  .order("created_at",{ascending:false});
+ if(error){status.textContent="Gagal memuat koleksi: "+error.message+". Pastikan SQL perpustakaan sudah dijalankan.";return;}
+ koleksiPerpustakaan=data||[];
+ status.textContent=koleksiPerpustakaan.length?"Jumlah koleksi: "+koleksiPerpustakaan.length:"Belum ada koleksi. Admin dapat menambahkan PDF yang legal dibagikan.";
+ tampilkanKoleksiPerpustakaan();
+}
+
+function tampilkanKoleksiPerpustakaan(){
+ const target=document.getElementById("daftarKoleksiPerpustakaan");
+ if(!target)return;
+ const q=(document.getElementById("cariBuku")?.value||"").trim().toLowerCase();
+ const kategori=document.getElementById("filterKategoriBuku")?.value||"";
+ const data=koleksiPerpustakaan.filter(x=>(!kategori||x.category===kategori)&&(!q||[x.title,x.author,x.description].join(" ").toLowerCase().includes(q)));
+ if(!data.length){target.innerHTML='<div class="info">Tidak ada koleksi yang cocok.</div>';return;}
+ target.innerHTML=data.map(x=>`<div class="card"><div class="stat-kecil">${aman(x.category||"Lainnya")}</div><h3>${aman(x.title)}</h3><p>${aman(x.author||"Penulis tidak dicantumkan")}</p><p>${aman(x.description||"")}</p><button class="primary" type="button" onclick="bukaBukuPerpustakaan('${String(x.id).replace(/[^a-f0-9-]/gi,'')}')">BUKA / UNDUH PDF</button>${profil?.role==="admin"?` <button class="danger" type="button" onclick="hapusBukuPerpustakaan('${String(x.id).replace(/[^a-f0-9-]/gi,'')}')">HAPUS</button>`:""}</div>`).join("");
+}
+
+async function unggahBukuPerpustakaan(){
+ if(profil?.role!=="admin"){alert("Hanya Admin Utama yang dapat mengunggah koleksi.");return;}
+ const title=document.getElementById("judulBuku").value.trim();
+ const author=document.getElementById("penulisBuku").value.trim();
+ const category=document.getElementById("kategoriBuku").value;
+ const description=document.getElementById("deskripsiBuku").value.trim();
+ const file=document.getElementById("fileBuku").files[0];
+ const pesan=document.getElementById("pesanUnggahBuku");
+ if(!title||!file){pesan.textContent="Judul dan file PDF wajib diisi.";return;}
+ if(file.type!=="application/pdf"&&!file.name.toLowerCase().endsWith(".pdf")){pesan.textContent="File harus berformat PDF.";return;}
+ if(file.size>20*1024*1024){pesan.textContent="Ukuran file maksimal 20 MB.";return;}
+ pesan.textContent="Mengunggah PDF...";
+ const path=`${pengguna.id}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,"_")}`;
+ const up=await db.storage.from(BUCKET_PERPUSTAKAAN).upload(path,file,{contentType:"application/pdf",upsert:false});
+ if(up.error){pesan.textContent="Gagal mengunggah file: "+up.error.message;return;}
+ const ins=await db.from("library_documents").insert({title,author:author||null,category,description:description||null,file_path:path,uploaded_by:pengguna.id}).select().single();
+ if(ins.error){await db.storage.from(BUCKET_PERPUSTAKAAN).remove([path]);pesan.textContent="Gagal menyimpan data koleksi: "+ins.error.message;return;}
+ document.getElementById("judulBuku").value="";document.getElementById("penulisBuku").value="";document.getElementById("deskripsiBuku").value="";document.getElementById("fileBuku").value="";
+ pesan.textContent="Koleksi berhasil diunggah.";await muatPerpustakaan();
+}
+
+async function bukaBukuPerpustakaan(id){
+ const item=koleksiPerpustakaan.find(x=>x.id===id);if(!item)return;
+ const {data,error}=await db.storage.from(BUCKET_PERPUSTAKAAN).createSignedUrl(item.file_path,300);
+ if(error){alert("Gagal membuka PDF: "+error.message);return;}
+ window.open(data.signedUrl,"_blank","noopener,noreferrer");
+}
+
+async function hapusBukuPerpustakaan(id){
+ if(profil?.role!=="admin")return;
+ const item=koleksiPerpustakaan.find(x=>x.id===id);if(!item)return;
+ if(!confirm("Hapus koleksi ini dari perpustakaan?"))return;
+ const del=await db.from("library_documents").delete().eq("id",id);
+ if(del.error){alert("Gagal menghapus data: "+del.error.message);return;}
+ await db.storage.from(BUCKET_PERPUSTAKAAN).remove([item.file_path]);
+ await muatPerpustakaan();
+}
+
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./sw.js").catch(err => console.warn("Service worker:", err));
