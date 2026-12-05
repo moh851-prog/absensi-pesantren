@@ -1317,7 +1317,7 @@ async function absenMasuk(){
   if(item){alert("Absensi hari ini sudah tercatat.");return;}
   const {error}=await db.from("attendance").insert({
    id:crypto.randomUUID(),teacher_id:pengguna.id,attendance_date:tanggalHariIni(),
-   check_in:jamSekarang(),check_in_latitude:lokasi?.latitude??null,check_in_longitude:lokasi?.longitude??null,
+   check_in:jamSekarang(),
    status:"hadir",institution
   });
   if(error)throw error;
@@ -1339,7 +1339,7 @@ async function absenPulang(){
   if(item.check_out){alert("Absensi pulang sudah tercatat.");return;}
   const lokasi=null; // GPS dinonaktifkan; absensi tidak memeriksa lokasi.
   const {error}=await db.from("attendance").update({
-   check_out:jamSekarang(),check_out_latitude:lokasi?.latitude??null,check_out_longitude:lokasi?.longitude??null
+   check_out:jamSekarang()
   }).eq("id",item.id);
   if(error)throw error;
   alert("Absensi pulang berhasil disimpan.");
