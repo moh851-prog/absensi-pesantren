@@ -1226,6 +1226,12 @@ async function mulaiAplikasi(){
  document.getElementById("adminPanel").classList.toggle("hidden",profil.role!=="admin");
  document.getElementById("kepalaPanel").classList.toggle("hidden",profil.role!=="kepala");
  document.getElementById("ruangDiskusiPanel").classList.toggle("hidden",!(profil.role==="admin"||profil.role==="kepala"||profil.role==="guru"));
+ // Siapkan ruang diskusi segera setelah profil dan hak akses siap, sebelum proses data lain.
+ try{await siapkanRuangDiskusi();}catch(e){
+  const statusDiskusi=document.getElementById("statusDiskusi");
+  if(statusDiskusi)statusDiskusi.textContent="Ruang diskusi gagal disiapkan: "+(e?.message||e);
+  console.error("Gagal menyiapkan ruang diskusi:",e);
+ }
  document.getElementById("laporanWhatsAppPanel").classList.toggle("hidden",!(profil.role==="admin"||profil.role==="kepala"));
  document.getElementById("pilihanLembagaWAWrap").classList.toggle("hidden",profil.role!=="admin");
  if(profil.role==="kepala"){
@@ -1257,7 +1263,6 @@ async function mulaiAplikasi(){
  await muatLokasiPesantren();
  await muatPengumumanGuru();
  await muatData();
- await siapkanRuangDiskusi();
 
  if(profil.role==="guru"){
   await muatHariLibur();
