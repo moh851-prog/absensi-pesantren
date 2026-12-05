@@ -388,17 +388,8 @@ header .logo-pesantren{display:block;width:76px;height:76px;max-width:76px;max-h
 </div>
  <div class="panel">
 <h3>📍 Pengaturan Lokasi Absensi</h3>
-<p>Satu titik lokasi digunakan bersama untuk PAUD, MI, SMP, Madrasah Diniyah, dan TPQ.</p>
-<div id="statusLokasiPesantren" class="info">Memuat pengaturan lokasi...</div>
-<p><strong>Titik koordinat pesantren:</strong> -7.047956, 113.387761</p>
-<p><strong>Radius:</strong> 300 meter</p>
-<label style="display:flex;align-items:center;gap:10px;margin:14px 0">
- <input type="checkbox" id="aktifkanLokasiAbsensi" style="width:auto">
- <span>AKTIFKAN PEMBATASAN LOKASI GPS</span>
-</label>
-<button class="primary" onclick="simpanStatusLokasiAbsensi()">SIMPAN PENGATURAN LOKASI</button>
-<p id="pesanLokasiPesantren"></p>
-<div class="info">Jika dinonaktifkan, guru dapat melakukan absensi tanpa pemeriksaan GPS. Jika diaktifkan, guru wajib berada maksimal 300 meter dari titik pesantren.</div>
+<div id="statusLokasiPesantren" class="info">PEMERIKSAAN GPS DINONAKTIFKAN. Guru dapat melakukan absensi tanpa pemeriksaan lokasi.</div>
+<p>Pemeriksaan lokasi tidak digunakan pada absensi masuk maupun pulang. Aturan hari kerja, kalender libur, penempatan lembaga, jadwal waktu, dan pencegahan absensi ganda tetap berlaku.</p>
 </div>
  <div class="panel">
 <h3>📅 Pengaturan Kalender Akademik</h3>
@@ -1243,38 +1234,13 @@ async function simpanPengumumanGuru(){
 }
 
 async function muatLokasiPesantren(){
- const {data,error}=await db.from("attendance_location_settings").select("*").eq("id",1).maybeSingle();
- if(error){
-  console.error("Gagal memuat pengaturan lokasi:",error.message);
-  lokasiPesantren=null;
-  if(profil?.role==="admin")document.getElementById("statusLokasiPesantren").textContent="Gagal memuat pengaturan: "+error.message;
-  return;
- }
- lokasiPesantren=data||null;
- if(profil?.role==="admin"){
-  const aktif=!!data?.is_enabled;
-  document.getElementById("aktifkanLokasiAbsensi").checked=aktif;
-  document.getElementById("statusLokasiPesantren").textContent=aktif
-   ?"PEMBATASAN GPS AKTIF. Guru wajib berada dalam radius 300 meter."
-   :"PEMBATASAN GPS NONAKTIF. Absensi tidak dibatasi oleh lokasi.";
- }
+ lokasiPesantren=null;
+ const status=document.getElementById("statusLokasiPesantren");
+ if(status)status.textContent="PEMERIKSAAN GPS DINONAKTIFKAN. Guru dapat melakukan absensi tanpa pemeriksaan lokasi.";
 }
 
 async function simpanStatusLokasiAbsensi(){
- if(!profil||profil.role!=="admin"){alert("Hanya Admin Utama yang boleh mengatur lokasi.");return;}
- const aktif=document.getElementById("aktifkanLokasiAbsensi").checked;
- const pesanEl=document.getElementById("pesanLokasiPesantren");
- pesanEl.textContent="Menyimpan pengaturan lokasi...";
- const {data,error}=await db.from("attendance_location_settings").upsert({
-  id:1,latitude:-7.047956,longitude:113.387761,radius_meters:300,
-  is_enabled:aktif,updated_at:new Date().toISOString(),updated_by:pengguna.id
- },{onConflict:"id"}).select().single();
- if(error){pesanEl.textContent="Gagal menyimpan: "+error.message;return;}
- lokasiPesantren=data;
- document.getElementById("statusLokasiPesantren").textContent=aktif
-  ?"PEMBATASAN GPS AKTIF. Guru wajib berada dalam radius 300 meter."
-  :"PEMBATASAN GPS NONAKTIF. Absensi tidak dibatasi oleh lokasi.";
- pesanEl.textContent="Pengaturan lokasi berhasil disimpan.";
+ alert("Pemeriksaan GPS sudah dinonaktifkan dan tidak lagi digunakan untuk absensi.");
 }
 
 function posisiGPS(){
@@ -1346,7 +1312,7 @@ async function absenMasuk(){
  if(!periksaWaktuAbsensi(institution,"masuk"))return;
  if(document.getElementById("status").value!=="hadir"){alert("Pilih status Hadir untuk absensi masuk.");return;}
  try{
-  const lokasi=await periksaLokasiDanAmbilKoordinat();
+  const lokasi=null; // GPS dinonaktifkan; absensi tidak memeriksa lokasi.
   const item=await cariAbsensiHariIni(institution);
   if(item){alert("Absensi hari ini sudah tercatat.");return;}
   const {error}=await db.from("attendance").insert({
@@ -1371,7 +1337,7 @@ async function absenPulang(){
   if(!item){alert("Silakan absensi masuk terlebih dahulu.");return;}
   if(item.status!=="hadir"){alert("Data sudah tercatat sebagai izin atau sakit.");return;}
   if(item.check_out){alert("Absensi pulang sudah tercatat.");return;}
-  const lokasi=await periksaLokasiDanAmbilKoordinat();
+  const lokasi=null; // GPS dinonaktifkan; absensi tidak memeriksa lokasi.
   const {error}=await db.from("attendance").update({
    check_out:jamSekarang(),check_out_latitude:lokasi?.latitude??null,check_out_longitude:lokasi?.longitude??null
   }).eq("id",item.id);
