@@ -360,6 +360,21 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
  <div class="table-wrap"><table><thead><tr><th>No</th><th>NIS</th><th>Nama Siswa</th><th>Kelas</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alpa</th><th>% Hadir</th></tr></thead><tbody id="tabelRekapBulananSiswa"><tr><td colspan="9">Pilih lembaga dan bulan.</td></tr></tbody></table></div>
  <p id="pesanRekapBulananSiswa" aria-live="polite"></p>
 </div>
+
+<div id="panelRekapSemesterSiswa" class="panel hidden">
+ <h3>📚 Rekap Semester Absensi Siswa</h3>
+ <p>Semester 1: Juli–Desember. Semester 2: Januari–Juni. Rekap dipisahkan berdasarkan lembaga.</p>
+ <label>Lembaga</label><select id="rekapSemesterLembaga"></select>
+ <label>Tahun Ajaran (tahun mulai, contoh 2026 untuk 2026/2027)</label><input id="rekapSemesterTahun" type="number" min="2000" max="2100">
+ <label>Semester</label><select id="rekapSemesterPilihan"><option value="1">Semester 1 (Juli–Desember)</option><option value="2">Semester 2 (Januari–Juni)</option></select>
+ <label>Kelas (opsional)</label><select id="rekapSemesterKelas"><option value="">Semua kelas</option></select>
+ <button class="primary" type="button" onclick="muatRekapSemesterSiswa()">TAMPILKAN REKAP SEMESTER</button>
+ <button class="secondary" type="button" onclick="unduhRekapSemesterSiswaCSV()">UNDUH CSV</button>
+ <button class="secondary" type="button" onclick="cetakRekapSemesterSiswa()">CETAK / SIMPAN PDF</button>
+ <div id="ringkasanRekapSemesterSiswa" class="cards" style="margin-top:12px"></div>
+ <div class="table-wrap"><table><thead><tr><th>No</th><th>NIS</th><th>Nama Siswa</th><th>Kelas</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alpa</th><th>% Hadir</th></tr></thead><tbody id="tabelRekapSemesterSiswa"><tr><td colspan="9">Pilih lembaga, tahun ajaran, dan semester.</td></tr></tbody></table></div>
+ <p id="pesanRekapSemesterSiswa" aria-live="polite"></p>
+</div>
 <div class="cards">
 <div class="card"><div>Jumlah Absensi</div><h2 id="total">0</h2></div>
 <div class="card"><div>Hadir Hari Ini</div><h2 id="hadir">0</h2></div>
@@ -2922,16 +2937,71 @@ function cetakRekapBulananSiswa(){
  w.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Rekap Bulanan Siswa</title><style>body{font-family:Arial;padding:24px}h2,p{text-align:center}table{width:100%;border-collapse:collapse;margin-top:18px}th,td{border:1px solid #333;padding:7px;text-align:left}th{text-align:center}</style></head><body><h2>PESANTREN DARUL ULUM SUMBER KUNING</h2><p>REKAP BULANAN ABSENSI SISWA</p><p>Lembaga: ${aman(lembaga)} | Bulan: ${aman(bulan)}</p><table><thead><tr><th>No</th><th>NIS</th><th>Nama</th><th>Kelas</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alpa</th><th>% Hadir</th></tr></thead><tbody>${rows}</tbody></table><script>window.onload=()=>{window.focus();window.print();};<\/script></body></html>`);w.document.close();
 }
 
+
+let dataRekapSemesterSiswa=[];
+async function siapkanFilterRekapSemesterSiswa(){
+ const role=profil?.role,daftar=role==="admin"?[...DAFTAR_LEMBAGA]:role==="kepala"?[window.lembagaKepalaAktif].filter(Boolean):[];
+ const sel=document.getElementById("rekapSemesterLembaga");if(!sel)return;
+ sel.innerHTML=daftar.map(l=>`<option value="${aman(l)}">${aman(l)}</option>`).join("");
+ if(daftar.length)sel.value=daftar[0];
+ const th=document.getElementById("rekapSemesterTahun");
+ if(th&&!th.value)th.value=new Date().getMonth()>=6?new Date().getFullYear():new Date().getFullYear()-1;
+ await muatKelasFilterRekapSemesterSiswa();
+}
+async function muatKelasFilterRekapSemesterSiswa(){
+ const lembaga=document.getElementById("rekapSemesterLembaga")?.value,sel=document.getElementById("rekapSemesterKelas");if(!sel)return;
+ sel.innerHTML='<option value="">Semua kelas</option>';if(!lembaga)return;
+ const {data,error}=await db.from("students").select("class_name").eq("institution",lembaga);
+ if(error){document.getElementById("pesanRekapSemesterSiswa").textContent="Gagal memuat kelas: "+error.message;return;}
+ [...new Set((data||[]).map(x=>x.class_name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"id",{numeric:true})).forEach(k=>sel.add(new Option(k,k)));
+}
+async function muatRekapSemesterSiswa(){
+ const lembaga=document.getElementById("rekapSemesterLembaga").value,tahun=Number(document.getElementById("rekapSemesterTahun").value);
+ const semester=document.getElementById("rekapSemesterPilihan").value,kelas=document.getElementById("rekapSemesterKelas").value,msg=document.getElementById("pesanRekapSemesterSiswa");
+ dataRekapSemesterSiswa=[];
+ if(!lembaga||!Number.isInteger(tahun)||tahun<2000||tahun>2100){msg.textContent="Pilih lembaga dan tahun ajaran yang benar.";return;}
+ const awal=semester==="1"?`${tahun}-07-01`:`${tahun+1}-01-01`,akhir=semester==="1"?`${tahun}-12-31`:`${tahun+1}-06-30`;
+ let q=db.from("student_attendance").select("student_id,institution,class_name,attendance_date,status").eq("institution",lembaga).gte("attendance_date",awal).lte("attendance_date",akhir).order("class_name");
+ if(kelas)q=q.eq("class_name",kelas);
+ const {data,error}=await q;if(error){msg.textContent="Gagal memuat rekap semester: "+error.message;return;}
+ const ids=[...new Set((data||[]).map(x=>x.student_id))];let students=[];
+ if(ids.length){const r=await db.from("students").select("id,student_code,full_name,class_name").in("id",ids);if(r.error){msg.textContent="Gagal membaca data siswa: "+r.error.message;return;}students=r.data||[];}
+ const byId=new Map(students.map(x=>[x.id,x])),map=new Map();
+ (data||[]).forEach(a=>{const st=byId.get(a.student_id);if(!st)return;let row=map.get(a.student_id);if(!row){row={student_id:a.student_id,student_code:st.student_code,full_name:st.full_name,class_name:st.class_name,hadir:0,sakit:0,izin:0,alpa:0,total:0};map.set(a.student_id,row);}if(Object.prototype.hasOwnProperty.call(row,a.status)){row[a.status]++;row.total++;}});
+ dataRekapSemesterSiswa=[...map.values()].map(x=>({...x,persen:x.total?Math.round(x.hadir/x.total*100):0})).sort((a,b)=>String(a.class_name).localeCompare(String(b.class_name),"id",{numeric:true})||String(a.full_name).localeCompare(String(b.full_name),"id"));
+ const total={hadir:0,sakit:0,izin:0,alpa:0};dataRekapSemesterSiswa.forEach(x=>Object.keys(total).forEach(k=>total[k]+=x[k]));
+ document.getElementById("ringkasanRekapSemesterSiswa").innerHTML=`<div class="card"><div>Hadir</div><h2>${total.hadir}</h2></div><div class="card"><div>Sakit</div><h2>${total.sakit}</h2></div><div class="card"><div>Izin</div><h2>${total.izin}</h2></div><div class="card"><div>Alpa</div><h2>${total.alpa}</h2></div>`;
+ document.getElementById("tabelRekapSemesterSiswa").innerHTML=dataRekapSemesterSiswa.map((x,i)=>`<tr><td>${i+1}</td><td>${aman(x.student_code||"-")}</td><td>${aman(x.full_name)}</td><td>${aman(x.class_name)}</td><td>${x.hadir}</td><td>${x.sakit}</td><td>${x.izin}</td><td>${x.alpa}</td><td>${x.persen}%</td></tr>`).join("")||'<tr><td colspan="9">Belum ada catatan absensi pada semester ini.</td></tr>';
+ msg.textContent=`Rekap ${lembaga}, Semester ${semester} (${awal} sampai ${akhir}): ${dataRekapSemesterSiswa.length} siswa.`;
+}
+function unduhRekapSemesterSiswaCSV(){
+ if(!dataRekapSemesterSiswa.length){alert("Tampilkan rekap semester terlebih dahulu.");return;}
+ const lembaga=document.getElementById("rekapSemesterLembaga").value,tahun=document.getElementById("rekapSemesterTahun").value,semester=document.getElementById("rekapSemesterPilihan").value;
+ const rows=[["NIS","Nama Siswa","Kelas","Hadir","Sakit","Izin","Alpa","Persentase Hadir"],...dataRekapSemesterSiswa.map(x=>[x.student_code||"",x.full_name,x.class_name,x.hadir,x.sakit,x.izin,x.alpa,x.persen+"%"])];
+ const csv="\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=`rekap-semester-siswa-${lembaga}-${tahun}-${semester}.csv`;a.click();URL.revokeObjectURL(url);
+}
+function cetakRekapSemesterSiswa(){
+ if(!dataRekapSemesterSiswa.length){alert("Tampilkan rekap semester terlebih dahulu.");return;}
+ const lembaga=document.getElementById("rekapSemesterLembaga").value,tahun=document.getElementById("rekapSemesterTahun").value,semester=document.getElementById("rekapSemesterPilihan").value;
+ const awal=semester==="1"?`${tahun}-07-01`:`${Number(tahun)+1}-01-01`,akhir=semester==="1"?`${tahun}-12-31`:`${Number(tahun)+1}-06-30`;
+ const rows=dataRekapSemesterSiswa.map((x,i)=>`<tr><td>${i+1}</td><td>${aman(x.student_code||"-")}</td><td>${aman(x.full_name)}</td><td>${aman(x.class_name)}</td><td>${x.hadir}</td><td>${x.sakit}</td><td>${x.izin}</td><td>${x.alpa}</td><td>${x.persen}%</td></tr>`).join("");
+ const w=window.open("","_blank");if(!w){alert("Izinkan pop-up untuk mencetak laporan.");return;}
+ w.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Rekap Semester Siswa</title><style>body{font-family:Arial;padding:24px}h2,p{text-align:center}table{width:100%;border-collapse:collapse;margin-top:18px}th,td{border:1px solid #333;padding:7px;text-align:left}th{text-align:center}</style></head><body><h2>PESANTREN DARUL ULUM SUMBER KUNING</h2><p>REKAP SEMESTER ABSENSI SISWA</p><p>Lembaga: ${aman(lembaga)} | Tahun Ajaran: ${tahun}/${Number(tahun)+1} | Semester: ${semester}</p><p>Periode: ${awal} sampai ${akhir}</p><table><thead><tr><th>No</th><th>NIS</th><th>Nama</th><th>Kelas</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alpa</th><th>% Hadir</th></tr></thead><tbody>${rows}</tbody></table><script>window.onload=()=>{window.focus();window.print();};<\/script></body></html>`);w.document.close();
+}
+
 async function siapkanMenuSiswa(){
  const role=profil?.role;
  const panelData=document.getElementById("panelDataSiswa");
  const panelAbsensi=document.getElementById("panelAbsensiSiswa");
  const panelRekap=document.getElementById("panelRekapAbsensiSiswa");
  const panelBulanan=document.getElementById("panelRekapBulananSiswa");
+ const panelSemester=document.getElementById("panelRekapSemesterSiswa");
  if(panelData) panelData.classList.toggle("hidden",!(role==="admin"||role==="kepala"));
  if(panelAbsensi) panelAbsensi.classList.toggle("hidden",role!=="guru");
  if(panelRekap) panelRekap.classList.toggle("hidden",!(role==="admin"||role==="kepala"));
  if(panelBulanan) panelBulanan.classList.toggle("hidden",!(role==="admin"||role==="kepala"));
+ if(panelSemester) panelSemester.classList.toggle("hidden",!(role==="admin"||role==="kepala"));
  isiPilihanLembagaSiswa();
  if(role==="admin"||role==="kepala"){
   const daftar=lembagaSiswaDiizinkan();
@@ -2943,6 +3013,7 @@ async function siapkanMenuSiswa(){
   await muatDataSiswa();
   await siapkanFilterRekapSiswa();
   await siapkanFilterRekapBulananSiswa();
+  await siapkanFilterRekapSemesterSiswa();
  }
  if(role==="guru"){
   const tgl=document.getElementById("absSiswaTanggal");tgl.value=tanggalHariIni();
@@ -2967,6 +3038,7 @@ document.addEventListener('DOMContentLoaded', function(){
   makeDetailsFromPanel(document.getElementById('panelAbsensiSiswa'),'Absensi Siswa');
   makeDetailsFromPanel(document.getElementById('panelRekapAbsensiSiswa'),'Rekap Harian Absensi Siswa');
   makeDetailsFromPanel(document.getElementById('panelRekapBulananSiswa'),'Rekap Bulanan Absensi Siswa');
+  makeDetailsFromPanel(document.getElementById('panelRekapSemesterSiswa'),'Rekap Semester Absensi Siswa');
 
   // Bagian dalam dashboard Kepala dan area Guru ikut menjadi sub-menu lipat.
   foldHeadingSections(document.getElementById('kepalaPanel'));
