@@ -208,6 +208,18 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .logo-pesantren-wrap{display:flex;justify-content:center;align-items:center;min-height:42px;margin-bottom:5px}
 #logoPesantren{width:68px;height:68px;object-fit:contain;border-radius:50%;background:#fff;padding:3px}
 .identitas-wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+/* Identitas akun ringkas di pojok kanan atas area aplikasi */
+.akun-bar{display:flex;justify-content:flex-end;align-items:center;margin:0 0 12px;width:100%}
+.akun-bar .identitas-wrap{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:nowrap;background:#ecfdf5;border:1px solid #ccebdc;border-radius:12px;padding:7px 10px;max-width:100%;font-size:13px}
+.akun-bar #identitas{font-weight:600;overflow-wrap:anywhere}
+.akun-bar .foto-profil-wrap{width:38px;height:38px;flex:0 0 38px}
+.akun-bar button{padding:9px 12px;margin:0;white-space:nowrap}
+@media(max-width:600px){
+ .akun-bar{justify-content:flex-end;margin-bottom:10px}
+ .akun-bar .identitas-wrap{gap:7px;padding:6px 8px;font-size:11px;border-radius:10px}
+ .akun-bar .foto-profil-wrap{width:32px;height:32px;flex-basis:32px}
+ .akun-bar button{font-size:11px;padding:8px 10px}
+}
 .foto-profil-wrap{width:58px;height:58px;flex:0 0 58px;border-radius:50%;overflow:hidden;background:#e2e8f0;border:2px solid #d1fae5}
 .foto-profil-wrap img{width:100%;height:100%;object-fit:cover;display:block}
 @media(max-width:600px){#logoPesantren{width:58px;height:58px}.foto-profil-wrap{width:48px;height:48px;flex-basis:48px}}
@@ -277,6 +289,16 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <div id="pesan"></div>
 </div>
 <div id="appPanel" class="hidden">
+<div class="akun-bar">
+ <div class="identitas-wrap">
+  <div id="fotoProfilWrap" class="foto-profil-wrap" style="display:none">
+   <img id="fotoProfilGuru" alt="Foto profil pengguna">
+  </div>
+  <div id="identitas"></div>
+  <button class="danger" type="button" onclick="logout()">KELUAR</button>
+ </div>
+</div>
+
 
 <div id="panelDataSiswa" class="panel hidden">
  <h3>👩‍🎓 Data Siswa</h3>
@@ -337,13 +359,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
  <div id="ringkasanRekapBulananSiswa" class="cards" style="margin-top:12px"></div>
  <div class="table-wrap"><table><thead><tr><th>No</th><th>NIS</th><th>Nama Siswa</th><th>Kelas</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alpa</th><th>% Hadir</th></tr></thead><tbody id="tabelRekapBulananSiswa"><tr><td colspan="9">Pilih lembaga dan bulan.</td></tr></tbody></table></div>
  <p id="pesanRekapBulananSiswa" aria-live="polite"></p>
-</div>
-<div class="info identitas-wrap">
- <div id="fotoProfilWrap" class="foto-profil-wrap" style="display:none">
-  <img id="fotoProfilGuru" alt="Foto profil pengguna">
- </div>
- <div id="identitas"></div>
- <button class="danger" onclick="logout()">KELUAR</button>
 </div>
 <div class="cards">
 <div class="card"><div>Jumlah Absensi</div><h2 id="total">0</h2></div>
