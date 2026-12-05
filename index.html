@@ -995,7 +995,22 @@ async function siapkanRuangDiskusi(){
  if(profil.role==="admin"){
   ruang=[...DAFTAR_LEMBAGA];
  }else if(profil.role==="kepala"){
-  ruang=[window.lembagaKepalaAktif].filter(Boolean);
+  // Ambil ulang langsung dari database agar dropdown tidak kosong jika
+  // variabel sesi lembaga belum terbaca saat panel diskusi disiapkan.
+  let lembagaKepala=window.lembagaKepalaAktif;
+  if(!lembagaKepala){
+   const {data:penempatanKepala,error:errorKepala}=await db.from("head_institutions")
+    .select("institution").eq("teacher_id",pengguna.id).maybeSingle();
+   if(errorKepala){
+    pilih.innerHTML='<option value="">Gagal memuat lembaga</option>';
+    pilih.disabled=true;
+    status.textContent="Gagal memuat lembaga ruang diskusi: "+errorKepala.message;
+    return;
+   }
+   lembagaKepala=penempatanKepala?.institution||"";
+   if(lembagaKepala)window.lembagaKepalaAktif=lembagaKepala;
+  }
+  ruang=lembagaKepala?[lembagaKepala]:[];
  }else if(profil.role==="guru"){
   const {data,error}=await db.from("teacher_institutions").select("institution").eq("teacher_id",pengguna.id);
   if(error){status.textContent="Gagal memuat penempatan ruang diskusi: "+error.message;return;}
@@ -1003,18 +1018,23 @@ async function siapkanRuangDiskusi(){
  }
  daftarRuangDiskusi=ruang;
  pilih.innerHTML=ruang.map(x=>`<option value="${aman(x)}">${aman(x)}</option>`).join("");
- pilih.disabled=profil.role==="kepala"||ruang.length<=1;
+ // Kepala hanya memiliki satu ruang sesuai penugasan; Guru dengan beberapa
+ // penempatan dan Admin tetap dapat memilih dari daftar yang diizinkan.
+ pilih.disabled=(profil.role==="kepala")||ruang.length<=1;
  if(!ruang.length){
   pilih.innerHTML='<option value="">Belum ada penempatan lembaga</option>';
+  pilih.disabled=true;
   document.getElementById("daftarPesanDiskusi").textContent="Akun ini belum memiliki penempatan lembaga untuk ruang diskusi.";
   document.getElementById("isiPesanDiskusi").disabled=true;
   document.getElementById("kirimPesanDiskusi").disabled=true;
+  status.textContent="Penempatan lembaga belum ditemukan. Hubungi Admin untuk memeriksa penugasan akun.";
   return;
  }
  document.getElementById("isiPesanDiskusi").disabled=false;
  document.getElementById("kirimPesanDiskusi").disabled=false;
  lembagaDiskusiAktif=ruang[0];
  pilih.value=lembagaDiskusiAktif;
+ if(profil.role==="kepala")status.textContent="Ruang diskusi otomatis mengikuti lembaga tugas Anda: "+lembagaDiskusiAktif+".";
  await muatPesanDiskusi();
  if(channelDiskusi){try{await db.removeChannel(channelDiskusi);}catch(e){console.warn(e);}}
  channelDiskusi=db.channel("ruang-diskusi-"+pengguna.id)
