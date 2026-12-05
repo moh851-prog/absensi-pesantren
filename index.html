@@ -8,7 +8,6 @@
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
 <title>Absensi Digital Pesantren</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#1e293b}
@@ -220,30 +219,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .diskusi-compose{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:9px;align-items:end}
 .diskusi-compose textarea{width:100%;min-height:66px;resize:vertical;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}
 @media(max-width:600px){.diskusi-toolbar{grid-template-columns:1fr}.diskusi-compose{grid-template-columns:1fr}.diskusi-list{max-height:52vh}.diskusi-item{max-width:100%}}
-
-/* Kartu identitas digital guru */
-.kartu-identitas-wrap{display:flex;justify-content:center;margin:16px 0 20px}
-.kartu-ktp{position:relative;overflow:hidden;width:85.6mm;min-height:54mm;box-sizing:border-box;padding:3.2mm 3.5mm;background:linear-gradient(125deg,#e8f7ff 0%,#d4efff 48%,#b8e0f5 100%);border:1px solid #7baecb;border-radius:3mm;color:#12344a;box-shadow:0 7px 20px rgba(15,55,85,.18);font-family:Arial,sans-serif}
-.kartu-ktp:before{content:"";position:absolute;width:52mm;height:52mm;border:1px solid rgba(31,115,157,.12);border-radius:50%;right:-13mm;top:5mm;box-shadow:0 0 0 5mm rgba(255,255,255,.12),0 0 0 10mm rgba(255,255,255,.10)}
-.ktp-head{position:relative;text-align:center;border-bottom:1px solid rgba(18,74,105,.28);padding-bottom:1.6mm;margin-bottom:2mm}
-.ktp-head strong{display:block;font-size:9pt;letter-spacing:.35px;color:#123d5a}
-.ktp-head span{display:block;font-size:5.3pt;font-weight:700;letter-spacing:.8px;margin-top:.5mm;color:#245b78}
-.ktp-body{position:relative;display:grid;grid-template-columns:19mm 1fr 19mm;gap:2mm;align-items:center}
-.ktp-photo{width:19mm;height:25mm;object-fit:cover;border:1px solid #6b9ab4;border-radius:1.2mm;background:#e8eef2}
-.ktp-details{min-width:0;font-size:6.1pt;line-height:1.55}
-.ktp-name{font-size:8pt;font-weight:800;line-height:1.15;margin-bottom:1.5mm;text-transform:uppercase;overflow-wrap:anywhere;color:#102f45}
-.ktp-row{display:flex;gap:1mm;align-items:flex-start}
-.ktp-row b{flex:0 0 17mm;font-weight:700;color:#315c73}
-.ktp-row span{min-width:0;overflow-wrap:anywhere;font-weight:600}
-.ktp-qr{position:relative;background:#fff;padding:1mm;border:.5px solid #6b9ab4;border-radius:1mm;width:19mm;height:19mm;display:flex;align-items:center;justify-content:center}
-.ktp-qr img,.ktp-qr canvas{width:17mm!important;height:17mm!important}
-.ktp-foot{position:relative;margin-top:1.8mm;padding-top:1mm;border-top:1px solid rgba(18,74,105,.25);display:flex;justify-content:space-between;gap:2mm;font-size:5pt;font-weight:700;color:#24536d}
-.ktp-chip{position:absolute;right:3.5mm;top:1.5mm;width:7mm;height:5mm;border:1px solid rgba(28,93,127,.35);border-radius:1mm;background:linear-gradient(135deg,#f4e6a7,#d4bd68);opacity:.8}
-.toggle-kartu-identitas{width:100%;display:flex;justify-content:space-between;align-items:center;background:#e8f1f8;color:#23445b;border:1px solid #c5d7e4;text-align:left}
-#isiKartuIdentitasGuru[hidden]{display:none!important}
-@media(max-width:420px){.kartu-ktp{max-width:100%;transform:scale(.94);transform-origin:top center;margin-bottom:-3mm}}
-@media print{@page{size:90mm 60mm;margin:2mm}body *{visibility:hidden!important}#kartuIdentitasGuru,#kartuIdentitasGuru *{visibility:visible!important}#kartuIdentitasGuru{display:block!important;position:absolute!important;left:0!important;top:0!important;width:86mm!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:transparent!important}#kartuIdentitasGuru h3,#unggahFotoGuru,#kartuIdentitasGuru label,#pesanIdentitasGuru,#kartuIdentitasGuru button{display:none!important}.kartu-identitas-wrap{display:block!important;margin:0!important}.kartu-ktp{width:85.6mm!important;height:54mm!important;min-height:54mm!important;box-shadow:none!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
-
 </style>
 </head>
 <body>
@@ -605,33 +580,6 @@ border-radius:10px;margin-bottom:15px">
 <strong id="namaLiburGuru"></strong>
 <p id="keteranganLiburGuru"></p>
 </div>
-<div id="kartuIdentitasGuru" class="panel hidden">
- <button class="toggle-kartu-identitas" type="button" aria-expanded="true" aria-controls="isiKartuIdentitasGuru" onclick="toggleKartuIdentitasGuru()">🪪 KARTU IDENTITAS DIGITAL GURU <span id="ikonToggleKartuGuru">▲</span></button>
- <div id="isiKartuIdentitasGuru">
-  <div class="kartu-identitas-wrap">
-   <div class="kartu-ktp" id="permukaanKartuGuru">
-    <div class="ktp-chip" aria-hidden="true"></div>
-    <div class="ktp-head"><strong>PESANTREN DARUL ULUM</strong><span>SUMBER KUNING · KARTU IDENTITAS GURU</span></div>
-    <div class="ktp-body">
-     <img id="fotoIdentitasGuru" class="ktp-photo" alt="Foto guru" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='104' height='124'%3E%3Crect width='100%25' height='100%25' fill='%23dbeaf2'/%3E%3Ctext x='50%25' y='52%25' text-anchor='middle' font-size='12' fill='%2331556b'%3EFOTO%3C/text%3E%3C/svg%3E">
-     <div class="ktp-details">
-      <div class="ktp-name" id="kartuNamaGuru">Nama Guru</div>
-      <div class="ktp-row"><b>NIG</b><span id="nomorIdentitasGuru">Memuat...</span></div>
-      <div class="ktp-row"><b>STATUS</b><span>GURU / TENAGA PENDIDIK</span></div>
-      <div class="ktp-row"><b>LEMBAGA</b><span id="lembagaIdentitasGuru">Memuat...</span></div>
-     </div>
-     <div id="qrIdentitasGuru" class="ktp-qr" aria-label="QR Code identitas guru"></div>
-    </div>
-    <div class="ktp-foot"><span>IDENTITAS RESMI INTERNAL PESANTREN</span><span>QR VERIFIKASI</span></div>
-   </div>
-  </div>
-  <label for="unggahFotoGuru">Ganti foto kartu (JPG/PNG, maksimal 2 MB)</label>
-  <input id="unggahFotoGuru" type="file" accept="image/png,image/jpeg" onchange="unggahFotoIdentitasGuru()">
-  <p id="pesanIdentitasGuru" aria-live="polite"></p>
-  <button class="secondary" type="button" onclick="window.print()">CETAK KARTU</button>
- </div>
-</div>
-
 <div id="formGuru" class="panel hidden">
 <h3>📝 Form Absensi Guru</h3>
 <p id="namaGuru"></p>
@@ -652,6 +600,46 @@ border-radius:10px;margin-bottom:15px">
 <button class="secondary" onclick="absenPulang()">ABSENSI PULANG</button>
 <button class="export" onclick="absenIzin()">SIMPAN IZIN / SAKIT</button>
 </div>
+</div>
+
+<div id="jurnalGuruPanel" class="panel hidden">
+<h3>📖 Jurnal Mengajar Guru</h3>
+<p>Isi jurnal setiap selesai mengajar. Pengisian bebas dan tidak bergantung pada jadwal. Riwayat tersimpan terpisah berdasarkan lembaga.</p>
+<label for="jurnalTanggal">Tanggal Mengajar</label>
+<input type="date" id="jurnalTanggal">
+<label for="jurnalLembaga">Lembaga</label>
+<select id="jurnalLembaga"></select>
+<label for="jurnalKelas">Kelas</label>
+<input id="jurnalKelas" type="text" placeholder="Contoh: Kelas 7A">
+<label for="jurnalMapel">Mata Pelajaran</label>
+<input id="jurnalMapel" type="text" placeholder="Contoh: IPS">
+<label for="jurnalPertemuan">Pertemuan Ke-</label>
+<input id="jurnalPertemuan" type="number" min="1" placeholder="Contoh: 1">
+<label for="jurnalMateri">Materi yang Dibahas</label>
+<textarea id="jurnalMateri" rows="3" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:7px;font:inherit"></textarea>
+<label for="jurnalTP">Tujuan Pembelajaran (TP)</label>
+<textarea id="jurnalTP" rows="2" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:7px;font:inherit"></textarea>
+<label for="jurnalJP">Jumlah Jam Pelajaran (JP)</label>
+<input id="jurnalJP" type="number" min="1" placeholder="Contoh: 2">
+<label for="jurnalMetode">Metode Mengajar</label>
+<input id="jurnalMetode" type="text" placeholder="Contoh: Ceramah, diskusi, tanya jawab">
+<label for="jurnalHasil">Hasil Pembelajaran</label>
+<textarea id="jurnalHasil" rows="3" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:7px;font:inherit"></textarea>
+<label for="jurnalKendala">Kendala yang Dihadapi</label>
+<textarea id="jurnalKendala" rows="2" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:7px;font:inherit"></textarea>
+<label for="jurnalRencana">Rencana Pertemuan Berikutnya</label>
+<textarea id="jurnalRencana" rows="2" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:7px;font:inherit"></textarea>
+<button class="primary" type="button" id="tombolSimpanJurnal" onclick="simpanJurnalGuru()">💾 SIMPAN JURNAL</button>
+<button class="secondary" type="button" onclick="batalEditJurnal()">BATAL EDIT</button>
+<p id="pesanJurnalGuru" aria-live="polite"></p>
+<hr>
+<h3>📚 Riwayat Jurnal Mengajar</h3>
+<label for="filterJurnalLembaga">Filter Lembaga</label>
+<select id="filterJurnalLembaga" onchange="muatJurnalGuru()"><option value="SEMUA">Semua Lembaga</option></select>
+<div class="table-wrap"><table>
+<thead><tr><th>No</th><th>Tanggal</th><th>Lembaga</th><th>Kelas</th><th>Mapel</th><th>Materi</th><th>Tindakan</th></tr></thead>
+<tbody id="tabelJurnalGuru"><tr><td colspan="7">Belum ada jurnal.</td></tr></tbody>
+</table></div>
 </div>
 
 <div id="riwayatGuruPanel" class="panel hidden">
@@ -709,6 +697,120 @@ let penempatanKepala = [];
 const KUNCI_PENGINGAT_GURU = "du_absensi_pengingat_guru_v1";
 let pengingatGuruTimer = null;
 const DAFTAR_LEMBAGA = ["PAUD","MI","SMP","Madrasah Diniyah","TPQ"];
+let idJurnalSedangEdit = null;
+let daftarJurnalGuru = [];
+
+async function siapkanJurnalGuru(){
+ const pilih=document.getElementById("jurnalLembaga");
+ const filter=document.getElementById("filterJurnalLembaga");
+ const status=document.getElementById("pesanJurnalGuru");
+ if(!pilih || !filter || !pengguna)return;
+ const {data,error}=await db.from("teacher_institutions")
+  .select("institution").eq("teacher_id",pengguna.id);
+ if(error){status.textContent="Gagal memuat penempatan lembaga: "+error.message;return;}
+ const lembaga=[...new Set((data||[]).map(x=>x.institution))]
+  .filter(x=>DAFTAR_LEMBAGA.includes(x));
+ pilih.innerHTML=lembaga.map(x=>`<option value="${aman(x)}">${aman(x)}</option>`).join("");
+ filter.innerHTML='<option value="SEMUA">Semua Lembaga</option>'+
+  lembaga.map(x=>`<option value="${aman(x)}">${aman(x)}</option>`).join("");
+ if(!lembaga.length){
+  pilih.innerHTML='<option value="">Belum ada penempatan lembaga</option>';
+  status.textContent="Akun belum memiliki penempatan lembaga. Hubungi Admin.";
+  document.getElementById("tabelJurnalGuru").innerHTML='<tr><td colspan="7">Belum ada penempatan lembaga.</td></tr>';
+  return;
+ }
+ pilih.value=lembaga[0];
+ document.getElementById("jurnalTanggal").value=tanggalHariIni();
+ await muatJurnalGuru();
+}
+
+async function simpanJurnalGuru(){
+ const status=document.getElementById("pesanJurnalGuru");
+ const tombol=document.getElementById("tombolSimpanJurnal");
+ if(!pengguna || !profil || profil.role!=="guru")return;
+ const data={
+  teacher_id:pengguna.id,
+  journal_date:document.getElementById("jurnalTanggal").value,
+  institution:document.getElementById("jurnalLembaga").value,
+  class_name:document.getElementById("jurnalKelas").value.trim(),
+  subject:document.getElementById("jurnalMapel").value.trim(),
+  meeting_number:Number(document.getElementById("jurnalPertemuan").value)||null,
+  material:document.getElementById("jurnalMateri").value.trim(),
+  learning_objectives:document.getElementById("jurnalTP").value.trim(),
+  lesson_hours:Number(document.getElementById("jurnalJP").value)||null,
+  teaching_method:document.getElementById("jurnalMetode").value.trim(),
+  learning_outcomes:document.getElementById("jurnalHasil").value.trim(),
+  obstacles:document.getElementById("jurnalKendala").value.trim(),
+  next_plan:document.getElementById("jurnalRencana").value.trim(),
+  updated_at:new Date().toISOString()
+ };
+ if(!data.journal_date || !data.institution || !data.class_name || !data.subject || !data.material){
+  status.textContent="Tanggal, lembaga, kelas, mata pelajaran, dan materi wajib diisi.";return;
+ }
+ const {data:tempat,error:errTempat}=await db.from("teacher_institutions")
+  .select("institution").eq("teacher_id",pengguna.id)
+  .eq("institution",data.institution).maybeSingle();
+ if(errTempat || !tempat){status.textContent="Lembaga tidak sesuai penempatan akun guru.";return;}
+ tombol.disabled=true;status.textContent="Menyimpan jurnal...";
+ let hasil;
+ if(idJurnalSedangEdit){
+  hasil=await db.from("teacher_teaching_journals").update(data)
+   .eq("id",idJurnalSedangEdit).eq("teacher_id",pengguna.id);
+ }else{
+  hasil=await db.from("teacher_teaching_journals").insert(data);
+ }
+ tombol.disabled=false;
+ if(hasil.error){status.textContent="Gagal menyimpan jurnal: "+hasil.error.message;return;}
+ status.textContent="Jurnal berhasil disimpan.";
+ batalEditJurnal();
+ await muatJurnalGuru();
+}
+
+async function muatJurnalGuru(){
+ if(!pengguna || !db)return;
+ const tbody=document.getElementById("tabelJurnalGuru");
+ const filter=document.getElementById("filterJurnalLembaga").value;
+ tbody.innerHTML='<tr><td colspan="7">Memuat jurnal...</td></tr>';
+ let q=db.from("teacher_teaching_journals").select("*")
+  .eq("teacher_id",pengguna.id).order("journal_date",{ascending:false})
+  .order("created_at",{ascending:false});
+ if(filter && filter!=="SEMUA")q=q.eq("institution",filter);
+ const {data,error}=await q;
+ if(error){tbody.innerHTML=`<tr><td colspan="7">Gagal memuat jurnal: ${aman(error.message)}</td></tr>`;return;}
+ daftarJurnalGuru=data||[];
+ if(!daftarJurnalGuru.length){tbody.innerHTML='<tr><td colspan="7">Belum ada jurnal mengajar.</td></tr>';return;}
+ tbody.innerHTML=daftarJurnalGuru.map((x,i)=>`<tr>
+  <td>${i+1}</td><td>${aman(x.journal_date||"")}</td>
+  <td>${aman(x.institution||"")}</td><td>${aman(x.class_name||"")}</td>
+  <td>${aman(x.subject||"")}</td><td>${aman(x.material||"")}</td>
+  <td><button class="secondary" type="button" onclick="editJurnalGuru('${x.id}')">EDIT</button></td>
+ </tr>`).join("");
+}
+
+function editJurnalGuru(id){
+ const x=daftarJurnalGuru.find(j=>j.id===id);if(!x)return;
+ idJurnalSedangEdit=id;
+ const isi={
+  jurnalTanggal:x.journal_date,jurnalLembaga:x.institution,jurnalKelas:x.class_name,
+  jurnalMapel:x.subject,jurnalPertemuan:x.meeting_number,jurnalMateri:x.material,
+  jurnalTP:x.learning_objectives,jurnalJP:x.lesson_hours,jurnalMetode:x.teaching_method,
+  jurnalHasil:x.learning_outcomes,jurnalKendala:x.obstacles,jurnalRencana:x.next_plan
+ };
+ Object.entries(isi).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.value=v??"";});
+ document.getElementById("pesanJurnalGuru").textContent="Mode edit aktif. Ubah data lalu tekan SIMPAN JURNAL.";
+ document.getElementById("tombolSimpanJurnal").textContent="💾 PERBARUI JURNAL";
+ document.getElementById("jurnalGuruPanel").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+function batalEditJurnal(){
+ idJurnalSedangEdit=null;
+ ["jurnalKelas","jurnalMapel","jurnalPertemuan","jurnalMateri","jurnalTP",
+  "jurnalJP","jurnalMetode","jurnalHasil","jurnalKendala","jurnalRencana"]
+  .forEach(id=>document.getElementById(id).value="");
+ document.getElementById("jurnalTanggal").value=tanggalHariIni();
+ document.getElementById("tombolSimpanJurnal").textContent="💾 SIMPAN JURNAL";
+}
+
 let pengaturanWaktuAbsensi = {};
 let lokasiPesantren = null;
 let pengumumanGuru = null;
@@ -911,69 +1013,6 @@ function tampilkanFotoProfil(data){
  img.src=url;
 }
 
-function toggleKartuIdentitasGuru(){
- const isi=document.getElementById("isiKartuIdentitasGuru");
- const tombol=document.querySelector(".toggle-kartu-identitas");
- const ikon=document.getElementById("ikonToggleKartuGuru");
- if(!isi||!tombol)return;
- const akanDibuka=isi.hidden;
- isi.hidden=!akanDibuka;
- tombol.setAttribute("aria-expanded",String(akanDibuka));
- if(ikon)ikon.textContent=akanDibuka?"▲":"▼";
-}
-
-async function muatKartuIdentitasGuru(){
- const panel=document.getElementById("kartuIdentitasGuru");
- if(!panel || !pengguna || !profil || profil.role!=="guru")return;
- panel.classList.remove("hidden");
- const status=document.getElementById("pesanIdentitasGuru");
- document.getElementById("kartuNamaGuru").textContent=profil.full_name||"Nama Guru";
- const pilihLembaga=document.getElementById("institution");
- const lembaga=pilihLembaga?[...pilihLembaga.options].map(o=>o.value).filter(Boolean):[];
- document.getElementById("lembagaIdentitasGuru").textContent="Lembaga: "+(lembaga.join(", ")||"Belum ditetapkan");
- status.textContent="Memuat kartu identitas...";
- const {data,error}=await db.from("teacher_profiles").select("employee_number,qr_token,photo_url").eq("teacher_id",pengguna.id).maybeSingle();
- if(error||!data){status.textContent="Kartu identitas belum dapat dimuat: "+(error?.message||"Profil identitas tidak ditemukan");return;}
- document.getElementById("nomorIdentitasGuru").textContent=data.employee_number||"Belum tersedia";
- const qr=document.getElementById("qrIdentitasGuru");qr.innerHTML="";
- if(window.QRCode && data.qr_token){new QRCode(qr,{text:String(data.qr_token),width:112,height:112});}
- else {qr.textContent="QR belum tersedia";}
- const foto=document.getElementById("fotoIdentitasGuru");
- const fotoProfil=document.getElementById("fotoProfilGuru");
- const fotoWrap=document.getElementById("fotoProfilWrap");
- if(data.photo_url){
-  const {data:signed,error:fotoError}=await db.storage.from("teacher-profiles").createSignedUrl(data.photo_url,3600);
-  if(!fotoError && signed?.signedUrl){
-   foto.src=signed.signedUrl;
-   if(fotoProfil && fotoWrap){fotoProfil.src=signed.signedUrl;fotoWrap.style.display="block";}
-  }else{
-   status.textContent="Foto belum dapat dimuat: "+(fotoError?.message||"Tautan foto tidak tersedia");
-  }
- }else{
-  foto.src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='104' height='124'%3E%3Crect width='100%25' height='100%25' fill='%23dbeaf2'/%3E%3Ctext x='50%25' y='52%25' text-anchor='middle' font-size='12' fill='%2331556b'%3EFOTO%3C/text%3E%3C/svg%3E";
-  if(fotoWrap)fotoWrap.style.display="none";
- }
- if(!status.textContent.startsWith("Foto belum"))status.textContent="Kartu identitas siap. QR ini untuk identifikasi; belum digunakan untuk mencatat absensi.";
-}
-
-async function unggahFotoIdentitasGuru(){
- const input=document.getElementById("unggahFotoGuru");
- const file=input?.files?.[0];
- const status=document.getElementById("pesanIdentitasGuru");
- if(!file)return;
- if(!pengguna || !profil || profil.role!=="guru"){status.textContent="Hanya akun guru yang dapat mengunggah foto sendiri.";input.value="";return;}
- if(!["image/jpeg","image/png"].includes(file.type) || file.size>2*1024*1024){status.textContent="Pilih foto JPG/PNG dengan ukuran maksimal 2 MB.";input.value="";return;}
- status.textContent="Mengunggah foto...";
- const ext=file.type==="image/png"?"png":"jpg";
- const path=pengguna.id+"/profil-"+Date.now()+"."+ext;
- const {error:uploadError}=await db.storage.from("teacher-profiles").upload(path,file,{upsert:true,contentType:file.type});
- if(uploadError){status.textContent="Gagal mengunggah foto: "+uploadError.message;return;}
- const {error:updateError}=await db.from("teacher_profiles").update({photo_url:path}).eq("teacher_id",pengguna.id);
- if(updateError){status.textContent="Foto terunggah, tetapi profil gagal diperbarui: "+updateError.message;return;}
- input.value="";
- await muatKartuIdentitasGuru();
-}
-
 async function login(){
  if(!db){pesan("Layanan koneksi belum termuat. Periksa internet lalu muat ulang halaman.");return;}
  const email=document.getElementById("email").value.trim();
@@ -1028,6 +1067,7 @@ async function mulaiAplikasi(){
  document.getElementById("pratinjauWhatsApp").textContent="Pilih tanggal dan lembaga, lalu buat pratinjau.";
  document.getElementById("tombolKirimWhatsApp").disabled=true;
  document.getElementById("riwayatGuruPanel").classList.toggle("hidden",profil.role!=="guru");
+ document.getElementById("jurnalGuruPanel").classList.toggle("hidden",profil.role!=="guru");
  document.getElementById("namaGuru").textContent="Nama: "+profil.full_name;
  if(profil.role==="admin"){
   const inputTanggalDashboard=document.getElementById("tanggalDashboard");
@@ -1037,7 +1077,7 @@ async function mulaiAplikasi(){
  if(profil.role==="guru"){
   siapkanPilihanRiwayat();
   await muatPenempatanUntukGuru();
-  await muatKartuIdentitasGuru();
+  await siapkanJurnalGuru();
  }
  await muatPengaturanWaktuAbsensi();
  await muatLokasiPesantren();
