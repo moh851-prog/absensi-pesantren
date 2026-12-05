@@ -2592,8 +2592,7 @@ function bukaWhatsAppLaporan(){
 
 <script>
 // Accordion universal: judul setiap bagian dapat ditekan untuk buka/tutup.
-document.addEventListener('DOMContentLoaded', function(){
-  function makeDetailsFromPanel(el, fallback){
+function makeDetailsFromPanel(el, fallback){
     if(!el || el.dataset.accordionDone==='1') return;
     const heading=el.querySelector(':scope > h3');
     if(!heading) return;
@@ -2772,10 +2771,18 @@ async function simpanAbsensiSiswa(){
 }
 async function siapkanMenuSiswa(){
  const role=profil?.role;
- document.getElementById("panelDataSiswa").classList.toggle("hidden",!(role==="admin"||role==="kepala"));
- document.getElementById("panelAbsensiSiswa").classList.toggle("hidden",role!=="guru");
+ const panelData=document.getElementById("panelDataSiswa");
+ const panelAbsensi=document.getElementById("panelAbsensiSiswa");
+ if(panelData) panelData.classList.toggle("hidden",!(role==="admin"||role==="kepala"));
+ if(panelAbsensi) panelAbsensi.classList.toggle("hidden",role!=="guru");
  isiPilihanLembagaSiswa();
  if(role==="admin"||role==="kepala"){
+  const daftar=lembagaSiswaDiizinkan();
+  const pilih=document.getElementById("siswaLembaga");
+  if(pilih && daftar.length){
+   pilih.innerHTML=daftar.map(l=>`<option value="${aman(l)}">${aman(l)}</option>`).join("");
+   pilih.value=daftar[0];
+  }
   await muatDataSiswa();
  }
  if(role==="guru"){
@@ -2789,6 +2796,7 @@ async function siapkanMenuSiswa(){
  }
 }
 
+document.addEventListener('DOMContentLoaded', function(){
   // Menu Kepala Lembaga dan riwayat guru dapat dibuka-tutup.
   makeDetailsFromPanel(document.getElementById('kepalaPanel'),'Dashboard Kepala Lembaga');
   makeDetailsFromPanel(document.getElementById('formGuru'),'Form Absensi Guru');
