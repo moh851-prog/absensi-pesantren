@@ -202,6 +202,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #pembacaPdf .pdf-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;color:white;flex-wrap:wrap}
 #judulPembacaPdf{font-weight:bold;overflow-wrap:anywhere}
 #framePembacaPdf{width:100%;flex:1;min-height:0;border:0;border-radius:8px;background:white}
+/* Logo pesantren dan foto profil akun */
+.logo-pesantren-wrap{display:flex;justify-content:center;align-items:center;min-height:42px;margin-bottom:5px}
+#logoPesantren{width:68px;height:68px;object-fit:contain;border-radius:50%;background:#fff;padding:3px}
+.identitas-wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.foto-profil-wrap{width:58px;height:58px;flex:0 0 58px;border-radius:50%;overflow:hidden;background:#e2e8f0;border:2px solid #d1fae5}
+.foto-profil-wrap img{width:100%;height:100%;object-fit:cover;display:block}
+@media(max-width:600px){#logoPesantren{width:58px;height:58px}.foto-profil-wrap{width:48px;height:48px;flex-basis:48px}}
 /* Ruang diskusi per lembaga */
 .diskusi-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin:10px 0}
 .diskusi-list{display:flex;flex-direction:column;gap:8px;max-height:420px;overflow-y:auto;padding:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px}
@@ -216,7 +223,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 </head>
 <body>
 <header>
-<div style="font-size:35px">🏫</div>
+<div class="logo-pesantren-wrap">
+ <img id="logoPesantren" src="./logo-pesantren.png" alt="Logo Pesantren Darul Ulum Sumber Kuning"
+      onerror="this.style.display='none';document.getElementById('logoPesantrenFallback').style.display='block'">
+ <div id="logoPesantrenFallback" style="font-size:35px">🏫</div>
+</div>
 <h1>ABSENSI DIGITAL PESANTREN</h1>
 <p>DARUL ULUM SUMBER KUNING</p>
 <p>Sistem Kehadiran Guru dan Tenaga Pendidik</p>
@@ -240,9 +251,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <div id="pesan"></div>
 </div>
 <div id="appPanel" class="hidden">
-<div class="info">
-<div id="identitas"></div>
-<button class="danger" onclick="logout()">KELUAR</button>
+<div class="info identitas-wrap">
+ <div id="fotoProfilWrap" class="foto-profil-wrap" style="display:none">
+  <img id="fotoProfilGuru" alt="Foto profil pengguna">
+ </div>
+ <div id="identitas"></div>
+ <button class="danger" onclick="logout()">KELUAR</button>
 </div>
 <div class="cards">
 <div class="card"><div>Jumlah Absensi</div><h2 id="total">0</h2></div>
@@ -803,7 +817,14 @@ async function kirimPesanDiskusi(){
  if(!daftarRuangDiskusi.includes(lembaga)){status.textContent="Ruang diskusi tidak sesuai penempatan akun.";return;}
  if(!isi){status.textContent="Pesan masih kosong.";return;}
  tombol.disabled=true;status.textContent="Mengirim pesan...";
- const {data:pesanTersimpan,error}=await db.from("institution_discussions").insert({institution:lembaga,sender_id:pengguna.id,message:isi}).select("id").single();
+ const {data:pesanTersimpan,error}=await db.from("institution_discussions").insert({
+  institution:lembaga,
+  sender_id:pengguna.id,
+  sender_name:profil.full_name,
+  sender_role:profil.role,
+  message:isi,
+  is_mediator:profil.role==="kepala"
+ }).select("id").single();
  tombol.disabled=false;
  if(error){status.textContent="Pesan gagal dikirim: "+error.message;return;}
  input.value="";status.textContent="Pesan berhasil dikirim. Menyiapkan notifikasi...";
@@ -817,6 +838,25 @@ async function kirimPesanDiskusi(){
   status.textContent="Pesan berhasil dikirim, tetapi notifikasi push belum terkirim. Periksa Edge Function dan perangkat penerima.";
  }
  await muatPesanDiskusi();
+}
+
+function tampilkanFotoProfil(data){
+ const wrap=document.getElementById("fotoProfilWrap");
+ const img=document.getElementById("fotoProfilGuru");
+ if(!wrap||!img)return;
+ const kandidat=[
+  data?.photo_url,data?.avatar_url,data?.foto_url,data?.profile_photo_url,
+  data?.image_url,data?.photo,data?.foto,data?.avatar
+ ].find(v=>typeof v==="string" && v.trim());
+ if(!kandidat){wrap.style.display="none";img.removeAttribute("src");return;}
+ const url=kandidat.trim();
+ // Hanya gunakan URL absolut atau data URL yang memang tersimpan di profil.
+ if(!(url.startsWith("https://") || url.startsWith("http://") || url.startsWith("data:image/"))){
+  wrap.style.display="none";img.removeAttribute("src");return;
+ }
+ img.onerror=()=>{wrap.style.display="none";img.removeAttribute("src");};
+ img.onload=()=>{wrap.style.display="block";};
+ img.src=url;
 }
 
 async function login(){
@@ -835,7 +875,7 @@ async function login(){
 
 async function mulaiAplikasi(){
  if(!db || !pengguna){pesan("Sesi belum siap. Silakan login kembali.");return;}
- const {data,error}=await db.from("teachers").select("id,full_name,role,is_active").eq("id",pengguna.id).single();
+ const {data,error}=await db.from("teachers").select("*").eq("id",pengguna.id).single();
  if(error||!data){
   pesan("Kesalahan: "+(error?.message || "Profil tidak ditemukan"));
   console.log(error);
@@ -855,6 +895,7 @@ async function mulaiAplikasi(){
  document.getElementById("loginPanel").classList.add("hidden");
  document.getElementById("appPanel").classList.remove("hidden");
  document.getElementById("identitas").textContent="Login: "+profil.full_name+" ("+profil.role+")";
+  tampilkanFotoProfil(profil);
  document.getElementById("formGuru").classList.toggle("hidden",profil.role!=="guru");
  document.getElementById("adminPanel").classList.toggle("hidden",profil.role!=="admin");
  document.getElementById("kepalaPanel").classList.toggle("hidden",profil.role!=="kepala");
@@ -2261,6 +2302,7 @@ document.addEventListener('DOMContentLoaded', function(){
       node=next;
     }
     d.appendChild(summary); d.appendChild(content);
+    if(el.id==='ruangDiskusiPanel') d.open=true;
     el.replaceWith(d);
     return d;
   }
