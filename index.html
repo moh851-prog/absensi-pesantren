@@ -8,6 +8,7 @@
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
 <title>Absensi Digital Pesantren</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
 *{box-sizing:border-box}
@@ -276,6 +277,42 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <div id="pesan"></div>
 </div>
 <div id="appPanel" class="hidden">
+
+<div id="panelDataSiswa" class="panel hidden">
+ <h3>👩‍🎓 Data Siswa</h3>
+ <p>Kelola data siswa sesuai lembaga. Kepala hanya dapat mengelola lembaganya sendiri.</p>
+ <label>Lembaga</label><select id="siswaLembaga"></select>
+ <label>NIS / Kode Siswa (boleh dikosongkan)</label><input id="siswaKode" type="text" placeholder="Nomor induk siswa">
+ <label>Nama Lengkap Siswa</label><input id="siswaNama" type="text" placeholder="Nama lengkap">
+ <label>Jenis Kelamin</label><select id="siswaGender"><option value="">Tidak ditentukan</option><option value="L">Laki-laki</option><option value="P">Perempuan</option></select>
+ <label>Kelas / Rombel</label><input id="siswaKelas" type="text" placeholder="Contoh: Kelas 1, Kelompok A, atau 7A">
+ <button class="primary" type="button" onclick="simpanDataSiswa()">SIMPAN SISWA</button>
+ <button class="secondary" type="button" onclick="batalEditSiswa()">BATAL EDIT</button>
+ <p id="pesanDataSiswa" aria-live="polite"></p>
+ <hr>
+ <h3>📥 Impor Data dari Excel</h3>
+ <p>Unggah berkas .xlsx, .xls, atau .csv. Kolom yang dibaca: NIS, Nama, Jenis Kelamin, Kelas. Lembaga mengikuti pilihan di atas.</p>
+ <input id="fileImporSiswa" type="file" accept=".xlsx,.xls,.csv">
+ <button class="export" type="button" onclick="imporDataSiswa()">IMPOR DATA SISWA</button>
+ <button class="secondary" type="button" onclick="unduhTemplateSiswa()">UNDUH TEMPLATE CSV</button>
+ <p id="pesanImporSiswa" aria-live="polite"></p>
+ <hr>
+ <h3>Daftar Siswa</h3>
+ <label>Filter Kelas</label><input id="filterKelasSiswa" type="text" placeholder="Kosongkan untuk semua kelas" oninput="tampilkanDaftarSiswa()">
+ <button class="secondary" type="button" onclick="muatDataSiswa()">MUAT ULANG</button>
+ <div class="table-wrap"><table><thead><tr><th>No</th><th>NIS</th><th>Nama</th><th>Kelas</th><th>Status</th><th>Tindakan</th></tr></thead><tbody id="tabelDataSiswa"><tr><td colspan="6">Belum dimuat.</td></tr></tbody></table></div>
+</div>
+<div id="panelAbsensiSiswa" class="panel hidden">
+ <h3>📝 Absensi Siswa</h3>
+ <p>Pilih lembaga, kelas, dan tanggal. Kemudian tentukan status setiap siswa.</p>
+ <label>Lembaga</label><select id="absSiswaLembaga" onchange="muatKelasAbsensiSiswa()"></select>
+ <label>Kelas</label><select id="absSiswaKelas" onchange="muatDaftarAbsensiSiswa()"><option value="">Pilih kelas</option></select>
+ <label>Tanggal Absensi</label><input type="date" id="absSiswaTanggal">
+ <button class="primary" type="button" onclick="muatDaftarAbsensiSiswa()">TAMPILKAN SISWA</button>
+ <div class="table-wrap"><table><thead><tr><th>No</th><th>Nama Siswa</th><th>Status</th><th>Keterangan</th></tr></thead><tbody id="tabelAbsensiSiswa"><tr><td colspan="4">Pilih lembaga dan kelas.</td></tr></tbody></table></div>
+ <button class="primary" type="button" onclick="simpanAbsensiSiswa()">💾 SIMPAN ABSENSI SISWA</button>
+ <p id="pesanAbsensiSiswa" aria-live="polite"></p>
+</div>
 <div class="info identitas-wrap">
  <div id="fotoProfilWrap" class="foto-profil-wrap" style="display:none">
   <img id="fotoProfilGuru" alt="Foto profil pengguna">
@@ -1184,6 +1221,7 @@ async function mulaiAplikasi(){
  document.getElementById("riwayatGuruPanel").classList.toggle("hidden",profil.role!=="guru");
  document.getElementById("jurnalGuruPanel").classList.toggle("hidden",profil.role!=="guru");
  document.getElementById("namaGuru").textContent="Nama: "+profil.full_name;
+ await siapkanMenuSiswa();
  if(profil.role==="admin"){
   const inputTanggalDashboard=document.getElementById("tanggalDashboard");
   if(inputTanggalDashboard)inputTanggalDashboard.value=tanggalHariIni();
@@ -2605,6 +2643,152 @@ document.addEventListener('DOMContentLoaded', function(){
   }
 
 
+
+// ================= ABSENSI SISWA =================
+let daftarSiswaAktif = [];
+let editSiswaId = null;
+
+function lembagaSiswaDiizinkan(){
+ if(!profil) return [];
+ if(profil.role==="admin") return [...DAFTAR_LEMBAGA];
+ if(profil.role==="kepala") return [window.lembagaKepalaAktif].filter(Boolean);
+ return [];
+}
+function isiPilihanLembagaSiswa(){
+ const daftar=profil?.role==="guru" ? (Array.from(document.getElementById("institution")?.options||[]).map(o=>o.value).filter(v=>v && DAFTAR_LEMBAGA.includes(v))) : lembagaSiswaDiizinkan();
+ for(const id of ["siswaLembaga","absSiswaLembaga"]){
+  const el=document.getElementById(id); if(!el) continue;
+  el.innerHTML=daftar.map(l=>`<option value="${aman(l)}">${aman(l)}</option>`).join("");
+  if(daftar.length===1) el.value=daftar[0];
+ }
+}
+async function muatDataSiswa(){
+ const lembaga=document.getElementById("siswaLembaga")?.value;
+ if(!lembaga){return;}
+ const {data,error}=await db.from("students").select("id,student_code,full_name,gender,institution,class_name,is_active").eq("institution",lembaga).order("class_name").order("full_name");
+ if(error){document.getElementById("pesanDataSiswa").textContent="Gagal memuat: "+error.message;return;}
+ daftarSiswaAktif=data||[]; tampilkanDaftarSiswa();
+}
+function tampilkanDaftarSiswa(){
+ const filter=(document.getElementById("filterKelasSiswa")?.value||"").trim().toLowerCase();
+ const rows=daftarSiswaAktif.filter(x=>!filter||String(x.class_name).toLowerCase().includes(filter));
+ const body=document.getElementById("tabelDataSiswa");
+ if(!body)return;
+ body.innerHTML=rows.map((x,i)=>`<tr><td>${i+1}</td><td>${aman(x.student_code||"-")}</td><td>${aman(x.full_name)}</td><td>${aman(x.class_name)}</td><td>${x.is_active?"Aktif":"Nonaktif"}</td><td><button class="secondary" type="button" onclick="editDataSiswa('${x.id}')">EDIT</button><button class="danger" type="button" onclick="ubahStatusSiswa('${x.id}',${!x.is_active})">${x.is_active?"NONAKTIFKAN":"AKTIFKAN"}</button></td></tr>`).join("")||'<tr><td colspan="6">Belum ada data siswa.</td></tr>';
+}
+async function simpanDataSiswa(){
+ const institution=document.getElementById("siswaLembaga").value;
+ const full_name=document.getElementById("siswaNama").value.trim();
+ const class_name=document.getElementById("siswaKelas").value.trim();
+ const student_code=document.getElementById("siswaKode").value.trim()||null;
+ const gender=document.getElementById("siswaGender").value||null;
+ const msg=document.getElementById("pesanDataSiswa");
+ if(!institution||!full_name||!class_name){msg.textContent="Lembaga, nama, dan kelas wajib diisi.";return;}
+ if(profil.role==="kepala" && institution!==window.lembagaKepalaAktif){msg.textContent="Anda hanya dapat mengelola lembaga sendiri.";return;}
+ const payload={student_code,full_name,gender,institution,class_name,is_active:true};
+ let q;
+ if(editSiswaId) q=await db.from("students").update(payload).eq("id",editSiswaId).select().single();
+ else q=await db.from("students").insert({...payload,created_by:pengguna.id}).select().single();
+ if(q.error){msg.textContent="Gagal menyimpan: "+q.error.message;return;}
+ msg.textContent="Data siswa berhasil disimpan.";
+ batalEditSiswa(); await muatDataSiswa();
+}
+function editDataSiswa(id){
+ const x=daftarSiswaAktif.find(a=>a.id===id);if(!x)return;
+ editSiswaId=id;document.getElementById("siswaKode").value=x.student_code||"";
+ document.getElementById("siswaNama").value=x.full_name;document.getElementById("siswaGender").value=x.gender||"";
+ document.getElementById("siswaKelas").value=x.class_name;document.getElementById("siswaLembaga").value=x.institution;
+ document.getElementById("pesanDataSiswa").textContent="Sedang mengedit: "+x.full_name;
+ document.getElementById("panelDataSiswa").scrollIntoView({behavior:"smooth"});
+}
+function batalEditSiswa(){
+ editSiswaId=null;
+ for(const id of ["siswaKode","siswaNama","siswaKelas"])document.getElementById(id).value="";
+ document.getElementById("siswaGender").value="";
+}
+async function ubahStatusSiswa(id,is_active){
+ const {error}=await db.from("students").update({is_active}).eq("id",id);
+ if(error){alert("Gagal mengubah status: "+error.message);return;}
+ await muatDataSiswa();
+}
+function unduhTemplateSiswa(){
+ const csv="NIS,Nama,Jenis Kelamin,Kelas\n12345,Ahmad,L,Kelas 1\n";
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.download="template-data-siswa.csv";a.click();URL.revokeObjectURL(a.href);
+}
+async function imporDataSiswa(){
+ const file=document.getElementById("fileImporSiswa").files[0],institution=document.getElementById("siswaLembaga").value,msg=document.getElementById("pesanImporSiswa");
+ if(!file||!institution){msg.textContent="Pilih lembaga dan berkas terlebih dahulu.";return;}
+ try{
+  let rows;
+  if(file.name.toLowerCase().endsWith(".csv")){
+   const text=await file.text(); const lines=text.replace(/^\uFEFF/,"").split(/\r?\n/).filter(Boolean);
+   const parseLine=line=>line.split(",").map(v=>v.trim().replace(/^"|"$/g,""));
+   const heads=parseLine(lines.shift()).map(h=>h.toLowerCase());
+   rows=lines.map(line=>{const a=parseLine(line);return Object.fromEntries(heads.map((h,i)=>[h,a[i]||""]));});
+  }else{
+   if(!window.XLSX)throw new Error("Pembaca Excel belum termuat. Coba muat ulang halaman.");
+   const wb=XLSX.read(await file.arrayBuffer(),{type:"array"});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:""});
+  }
+  const norm=v=>String(v||"").trim().toLowerCase().replace(/[\s_/-]+/g,"");
+  const get=(r,keys)=>{const k=Object.keys(r).find(x=>keys.includes(norm(x)));return k?r[k]:"";};
+  const data=rows.map(r=>({student_code:String(get(r,["nis","kode","nomorinduk"])||"").trim()||null,full_name:String(get(r,["nama","namasiswa","namalengkap"])||"").trim(),gender:(()=>{const g=String(get(r,["jeniskelamin","gender"])||"").trim().toUpperCase();return ["L","P"].includes(g)?g:null;})(),class_name:String(get(r,["kelas","rombel"])||"").trim(),institution,is_active:true,created_by:pengguna.id})).filter(x=>x.full_name&&x.class_name);
+  if(!data.length)throw new Error("Tidak ada baris valid. Pastikan kolom Nama dan Kelas terisi.");
+  const {error}=await db.from("students").insert(data);
+  if(error)throw error;
+  msg.textContent=`Berhasil mengimpor ${data.length} siswa.`;document.getElementById("fileImporSiswa").value="";await muatDataSiswa();
+ }catch(e){msg.textContent="Impor gagal: "+(e.message||e);}
+}
+async function muatKelasAbsensiSiswa(){
+ const institution=document.getElementById("absSiswaLembaga").value,sel=document.getElementById("absSiswaKelas");
+ sel.innerHTML='<option value="">Memuat kelas...</option>';
+ if(!institution){sel.innerHTML='<option value="">Pilih kelas</option>';return;}
+ const {data,error}=await db.from("students").select("class_name").eq("institution",institution).eq("is_active",true);
+ if(error){sel.innerHTML='<option value="">Gagal memuat kelas</option>';return;}
+ const classes=[...new Set((data||[]).map(x=>x.class_name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"id",{numeric:true}));
+ sel.innerHTML='<option value="">Pilih kelas</option>'+classes.map(k=>`<option value="${aman(k)}">${aman(k)}</option>`).join("");
+ document.getElementById("tabelAbsensiSiswa").innerHTML='<tr><td colspan="4">Pilih kelas.</td></tr>';
+}
+async function muatDaftarAbsensiSiswa(){
+ const institution=document.getElementById("absSiswaLembaga").value,class_name=document.getElementById("absSiswaKelas").value,date=document.getElementById("absSiswaTanggal").value;
+ const body=document.getElementById("tabelAbsensiSiswa");
+ if(!institution||!class_name||!date){body.innerHTML='<tr><td colspan="4">Pilih lembaga, kelas, dan tanggal.</td></tr>';return;}
+ const {data:students,error}=await db.from("students").select("id,full_name").eq("institution",institution).eq("class_name",class_name).eq("is_active",true).order("full_name");
+ if(error){body.innerHTML=`<tr><td colspan="4">${aman(error.message)}</td></tr>`;return;}
+ const {data:att,error:ea}=await db.from("student_attendance").select("student_id,status,notes").eq("institution",institution).eq("class_name",class_name).eq("attendance_date",date);
+ if(ea){document.getElementById("pesanAbsensiSiswa").textContent="Gagal membaca absensi: "+ea.message;return;}
+ const map=new Map((att||[]).map(x=>[x.student_id,x]));
+ body.innerHTML=(students||[]).map((x,i)=>{const a=map.get(x.id)||{};return `<tr><td>${i+1}</td><td>${aman(x.full_name)}</td><td><select class="status-abs-siswa" data-id="${x.id}"><option value="hadir" ${a.status==="hadir"?"selected":""}>Hadir</option><option value="sakit" ${a.status==="sakit"?"selected":""}>Sakit</option><option value="izin" ${a.status==="izin"?"selected":""}>Izin</option><option value="alpa" ${a.status==="alpa"?"selected":""}>Alpa</option></select></td><td><input class="catatan-abs-siswa" data-id="${x.id}" value="${aman(a.notes||"")}" placeholder="Opsional"></td></tr>`;}).join("")||'<tr><td colspan="4">Belum ada siswa aktif di kelas ini.</td></tr>';
+ document.getElementById("pesanAbsensiSiswa").textContent=`Memuat ${students?.length||0} siswa.`;
+}
+async function simpanAbsensiSiswa(){
+ const institution=document.getElementById("absSiswaLembaga").value,class_name=document.getElementById("absSiswaKelas").value,attendance_date=document.getElementById("absSiswaTanggal").value,msg=document.getElementById("pesanAbsensiSiswa");
+ if(!institution||!class_name||!attendance_date){msg.textContent="Pilih lembaga, kelas, dan tanggal.";return;}
+ const statuses=[...document.querySelectorAll(".status-abs-siswa")];
+ if(!statuses.length){msg.textContent="Daftar siswa belum ditampilkan.";return;}
+ const rows=statuses.map(el=>({student_id:el.dataset.id,institution,class_name,attendance_date,status:el.value,notes:document.querySelector(`.catatan-abs-siswa[data-id="${el.dataset.id}"]`)?.value.trim()||null,recorded_by:pengguna.id}));
+ const {error}=await db.from("student_attendance").upsert(rows,{onConflict:"student_id,attendance_date"});
+ if(error){msg.textContent="Gagal menyimpan: "+error.message;return;}
+ msg.textContent=`Berhasil menyimpan absensi ${rows.length} siswa.`;
+}
+async function siapkanMenuSiswa(){
+ const role=profil?.role;
+ document.getElementById("panelDataSiswa").classList.toggle("hidden",!(role==="admin"||role==="kepala"));
+ document.getElementById("panelAbsensiSiswa").classList.toggle("hidden",role!=="guru");
+ isiPilihanLembagaSiswa();
+ if(role==="admin"||role==="kepala"){
+  await muatDataSiswa();
+ }
+ if(role==="guru"){
+  const tgl=document.getElementById("absSiswaTanggal");tgl.value=tanggalHariIni();
+  const {data,error}=await db.from("teacher_institutions").select("institution").eq("teacher_id",pengguna.id);
+  if(error){document.getElementById("pesanAbsensiSiswa").textContent="Gagal membaca penempatan: "+error.message;return;}
+  const lembaga=[...new Set((data||[]).map(x=>x.institution).filter(x=>DAFTAR_LEMBAGA.includes(x)))];
+  const sel=document.getElementById("absSiswaLembaga");
+  sel.innerHTML=lembaga.map(l=>`<option value="${aman(l)}">${aman(l)}</option>`).join("");
+  if(lembaga.length)await muatKelasAbsensiSiswa();
+ }
+}
+
   // Menu Kepala Lembaga dan riwayat guru dapat dibuka-tutup.
   makeDetailsFromPanel(document.getElementById('kepalaPanel'),'Dashboard Kepala Lembaga');
   makeDetailsFromPanel(document.getElementById('formGuru'),'Form Absensi Guru');
@@ -2612,6 +2796,8 @@ document.addEventListener('DOMContentLoaded', function(){
   makeDetailsFromPanel(document.getElementById('riwayatGuruPanel'),'Riwayat Absensi Saya');
   makeDetailsFromPanel(document.getElementById('jurnalGuruPanel'),'Jurnal Mengajar Guru');
   makeDetailsFromPanel(document.getElementById('laporanWhatsAppPanel'),'Laporan Kehadiran Harian via WhatsApp');
+  makeDetailsFromPanel(document.getElementById('panelDataSiswa'),'Data Siswa');
+  makeDetailsFromPanel(document.getElementById('panelAbsensiSiswa'),'Absensi Siswa');
 
   // Bagian dalam dashboard Kepala dan area Guru ikut menjadi sub-menu lipat.
   foldHeadingSections(document.getElementById('kepalaPanel'));
