@@ -265,6 +265,51 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .rekap-kepala-tombol{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
 .rekap-kepala-tombol button{margin:0}
 .menu-group-title{margin:18px 2px 8px;padding:9px 12px;border-left:4px solid #176b45;border-radius:7px;background:#e8f3ed;color:#18583b;font-size:12px;font-weight:800;letter-spacing:.6px}
+
+/* TEMA IDENTITAS PESANTREN DARUL ULUM: hijau, emas, dan krem */
+:root{--du-hijau:#075b3b;--du-hijau-gelap:#063d2d;--du-emas:#c99a32;--du-krem:#f6f7f1;--du-teks:#18352b;--du-garis:#dce8df}
+html{background:var(--du-krem)}
+body{background:linear-gradient(180deg,#edf4ef 0%,#f7f8f3 42%,#f4f6f2 100%);color:var(--du-teks)}
+header{position:relative;background:linear-gradient(125deg,var(--du-hijau-gelap),#087447 72%,#0d6845);color:#fff;padding:22px 18px 25px;border-bottom:4px solid var(--du-emas);box-shadow:0 7px 22px rgba(4,55,38,.18)}
+header:after{content:"";display:block;width:76px;height:3px;border-radius:9px;background:var(--du-emas);margin:14px auto 0}
+header h1{font-weight:800;letter-spacing:.6px;text-shadow:0 1px 2px rgba(0,0,0,.15)}
+header p{color:#e8f4e9!important}
+.logo-pesantren-wrap{display:flex;justify-content:center;align-items:center;margin:0 auto 8px;min-height:74px}
+
+#logoPesantrenFallback{display:none!important}
+.container{max-width:1120px}
+.panel,.clock,.card,.accordion-panel{border:1px solid var(--du-garis);box-shadow:0 5px 17px rgba(19,67,45,.065)}
+.panel,.clock,.card{border-radius:15px}
+.clock{background:linear-gradient(135deg,#fff,#f5faf6);border-top:3px solid var(--du-emas)}
+#jam{color:var(--du-hijau);font-variant-numeric:tabular-nums}
+h3,.accordion-panel>summary{color:var(--du-hijau)}
+.primary,.activate{background:linear-gradient(135deg,#087447,var(--du-hijau-gelap));color:#fff}
+.primary:hover,.activate:hover{filter:brightness(1.07)}
+.secondary{background:#315f9a;color:#fff}
+.export{background:#a8791e;color:#fff}
+button{transition:transform .15s ease,filter .15s ease,box-shadow .15s ease}
+button:hover{filter:brightness(1.04);box-shadow:0 3px 8px rgba(8,58,39,.13)}
+button:active{transform:translateY(1px)}
+input:focus,select:focus{border-color:#0c8052;box-shadow:0 0 0 3px rgba(12,128,82,.12);outline:none}
+th{background:#e8f2eb;color:var(--du-hijau-gelap)}
+.info,.ringkasan-riwayat div{background:#edf6ef;border:1px solid #d8e9dc}
+.accordion-panel{border-radius:12px;background:#fff}
+.accordion-panel>summary{background:linear-gradient(90deg,#f0f7f1,#fff);border-left:4px solid var(--du-emas);padding:13px 15px}
+.accordion-panel[open]>summary{background:#e9f3ec}
+footer{color:#60776a}
+@media(max-width:700px){
+ header{padding:16px 12px 19px}
+ #logoPesantren{width:68px;height:68px;border-radius:15px}
+ header h1{font-size:19px;letter-spacing:.3px}
+ .clock{border-top-width:3px}
+ .accordion-panel>summary{padding:11px 12px}
+}
+
+
+/* Logo tanpa latar putih tambahan */
+.logo-pesantren-wrap{display:flex;justify-content:center;align-items:center;margin:0 auto 8px;min-height:74px}
+#logoPesantren{display:block;width:82px;height:82px;object-fit:contain;border-radius:0;background:transparent;padding:0;border:0;box-shadow:none}
+@media(max-width:700px){#logoPesantren{width:68px;height:68px;border-radius:0}}
 </style>
 </head>
 <body>
