@@ -2742,7 +2742,7 @@ function makeDetailsFromPanel(el, fallback){
       node=next;
     }
     d.appendChild(summary); d.appendChild(content);
-    if(el.id==='ruangDiskusiPanel') d.open=true;
+    // Semua menu accordion, termasuk Ruang Diskusi, dimulai dalam keadaan tertutup.
     el.replaceWith(d);
     return d;
   }
