@@ -589,102 +589,65 @@ header p{font-size:clamp(15px,2.5vw,21px)!important;margin:8px 0!important;color
 }
 
 
-/* ADMIN UTAMA: menu berjajar seperti ikon aplikasi di layar HP */
-#adminPanel .admin-icon-grid {
-  display: grid !important;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  gap: 12px !important;
-  align-items: stretch;
-  padding: 10px 2px 14px !important;
+/* ADMIN UTAMA: menu berbentuk ikon aplikasi berjajar seperti contoh */
+#adminPanel.admin-icon-grid{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:14px!important;
+  align-items:start!important;
 }
-#adminPanel .admin-icon-grid > details.accordion-panel {
-  min-width: 0;
-  min-height: 112px;
-  margin: 0 !important;
-  padding: 0 !important;
-  border: 1px solid #dce9e1 !important;
-  border-radius: 14px !important;
-  background: linear-gradient(145deg,#ffffff,#eff8f2) !important;
-  box-shadow: 0 4px 11px rgba(20,70,48,.08) !important;
-  overflow: hidden;
+#adminPanel.admin-icon-grid > .admin-menu-tile{
+  min-width:0!important;
+  margin:0!important;
+  padding:0!important;
+  border:1px solid #d7eadf!important;
+  border-radius:20px!important;
+  background:linear-gradient(145deg,#f8fffa 0%,#e8f7ee 100%)!important;
+  box-shadow:0 4px 12px rgba(12,91,57,.10)!important;
+  overflow:hidden!important;
 }
-#adminPanel .admin-icon-grid > details.accordion-panel > summary {
-  min-height: 112px !important;
-  height: 100%;
-  box-sizing: border-box;
-  padding: 13px 7px !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 9px !important;
-  text-align: center !important;
-  list-style: none;
-  color: #155b40 !important;
-  font-size: 12px !important;
-  line-height: 1.25 !important;
-  font-weight: 700 !important;
+#adminPanel.admin-icon-grid > .admin-menu-tile > summary{
+  min-height:150px!important;
+  box-sizing:border-box!important;
+  padding:16px 9px 13px!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:12px!important;
+  text-align:center!important;
+  list-style:none!important;
+  color:#073f2b!important;
+  background:transparent!important;
+  border:0!important;
+  font-size:14px!important;
+  line-height:1.25!important;
+  font-weight:700!important;
+  cursor:pointer!important;
 }
-#adminPanel .admin-icon-grid > details.accordion-panel > summary::-webkit-details-marker {
-  display: none;
+#adminPanel.admin-icon-grid > .admin-menu-tile > summary::-webkit-details-marker{display:none!important}
+#adminPanel.admin-icon-grid .admin-tile-icon{display:block!important;font-size:43px!important;line-height:1!important}
+#adminPanel.admin-icon-grid .admin-tile-label{display:block!important;max-width:100%;overflow-wrap:anywhere!important}
+#adminPanel.admin-icon-grid > .admin-menu-tile[open]{grid-column:1/-1!important;background:#fff!important}
+#adminPanel.admin-icon-grid > .admin-menu-tile[open] > summary{
+  min-height:52px!important;height:auto!important;padding:11px 15px!important;
+  flex-direction:row!important;justify-content:flex-start!important;gap:10px!important;
+  text-align:left!important;border-bottom:1px solid #dcebe2!important;
+  background:#e8f7ee!important;font-size:15px!important;
 }
-#adminPanel .admin-icon-grid > details.accordion-panel > summary:after {
-  content: none !important;
+#adminPanel.admin-icon-grid > .admin-menu-tile[open] .admin-tile-icon{font-size:23px!important}
+#adminPanel.admin-icon-grid .admin-menu-content{padding:14px!important;min-width:0}
+@media(max-width:700px){
+ #adminPanel.admin-icon-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important}
+ #adminPanel.admin-icon-grid > .admin-menu-tile > summary{min-height:126px!important;padding:12px 5px!important;gap:9px!important;font-size:12px!important}
+ #adminPanel.admin-icon-grid .admin-tile-icon{font-size:36px!important}
+ #adminPanel.admin-icon-grid .admin-menu-content{padding:10px!important}
 }
-#adminPanel .admin-icon-grid .admin-tile-icon {
-  display: block;
-  font-size: 29px;
-  line-height: 1;
+@media(max-width:380px){
+ #adminPanel.admin-icon-grid{gap:7px!important}
+ #adminPanel.admin-icon-grid > .admin-menu-tile > summary{min-height:112px!important;font-size:10px!important}
+ #adminPanel.admin-icon-grid .admin-tile-icon{font-size:31px!important}
 }
-#adminPanel .admin-icon-grid .admin-tile-label {
-  display: block;
-  overflow-wrap: anywhere;
-}
-#adminPanel .admin-icon-grid > details.accordion-panel[open] {
-  grid-column: 1 / -1;
-  min-height: 0;
-}
-#adminPanel .admin-icon-grid > details.accordion-panel[open] > summary {
-  min-height: 45px !important;
-  height: auto;
-  flex-direction: row !important;
-  justify-content: flex-start !important;
-  text-align: left !important;
-  padding: 10px 12px !important;
-  border-bottom: 1px solid #e2eee6;
-}
-#adminPanel .admin-icon-grid > details.accordion-panel[open] .admin-tile-icon {
-  font-size: 19px;
-}
-#adminPanel .admin-icon-grid > details.accordion-panel[open] .accordion-content {
-  padding: 10px !important;
-}
-@media(max-width:700px) {
-  #adminPanel .admin-icon-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    gap: 8px !important;
-    padding: 8px 1px 11px !important;
-  }
-  #adminPanel .admin-icon-grid > details.accordion-panel,
-  #adminPanel .admin-icon-grid > details.accordion-panel > summary {
-    min-height: 100px !important;
-  }
-  #adminPanel .admin-icon-grid > details.accordion-panel > summary {
-    padding: 10px 4px !important;
-    gap: 7px !important;
-    font-size: 11px !important;
-  }
-  #adminPanel .admin-icon-grid .admin-tile-icon { font-size: 26px; }
-}
-@media(max-width:360px) {
-  #adminPanel .admin-icon-grid { gap: 6px !important; }
-  #adminPanel .admin-icon-grid > details.accordion-panel,
-  #adminPanel .admin-icon-grid > details.accordion-panel > summary {
-    min-height: 92px !important;
-  }
-  #adminPanel .admin-icon-grid > details.accordion-panel > summary { font-size: 10px !important; }
-}
-
 </style>
 </head>
 <body>
@@ -3745,38 +3708,73 @@ function rapikanMenuAdminUtamaMenjadiFolder() {
 document.addEventListener('DOMContentLoaded', rapikanMenuAdminUtamaMenjadiFolder);
 
 
-/* Susun sub-menu Admin Utama sebagai grid ikon 3 kolom.
-   Isi folder tetap berada di dalam details yang sama. */
+/* Ubah bagian-bagian menu Admin Utama menjadi kartu ikon 3 kolom.
+   Seluruh elemen, ID, form, tabel, dan handler asli dipindahkan utuh ke dalam panelnya. */
 function susunMenuAdminUtamaBerjajar() {
   const root = document.getElementById('adminPanel');
-  if (!root) return;
-  root.querySelectorAll('.accordion-content').forEach(content => {
-    const items = Array.from(content.children).filter(el =>
-      el.matches && el.matches('details.accordion-panel')
-    );
-    if (items.length < 2) return;
-    const meaningful = Array.from(content.children).filter(el =>
-      el.nodeType === 1 && !['BR','HR'].includes(el.tagName)
-    );
-    if (items.length !== meaningful.length) return;
-    content.classList.add('admin-icon-grid');
-    items.forEach(item => {
-      const summary = item.querySelector(':scope > summary');
-      if (!summary || summary.dataset.iconTile === '1') return;
-      const label = (summary.textContent || 'Menu').trim();
-      const match = label.match(/^(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*)\s*/u);
-      const icon = match ? match[1] : '📁';
-      const title = match ? label.slice(match[0].length).trim() : label;
-      summary.innerHTML = '<span class="admin-tile-icon"></span><span class="admin-tile-label"></span>';
-      summary.querySelector('.admin-tile-icon').textContent = icon;
-      summary.querySelector('.admin-tile-label').textContent = title;
-      summary.dataset.iconTile = '1';
-    });
+  if (!root || root.dataset.iconGridBuilt === '1') return;
+
+  const original = Array.from(root.childNodes).filter(n =>
+    n.nodeType === Node.ELEMENT_NODE && !(n.tagName === 'SCRIPT' || n.tagName === 'STYLE')
+  );
+  if (!original.length) return;
+
+  const groups = [];
+  let current = null;
+  const finish = () => { if (current && current.nodes.length) groups.push(current); current = null; };
+
+  original.forEach(node => {
+    if (node.matches && node.matches('.panel')) {
+      finish();
+      groups.push({nodes:[node]});
+      return;
+    }
+    if (node.tagName === 'HR') { finish(); return; }
+    if (node.tagName === 'H3') {
+      finish();
+      current = {nodes:[node]};
+      return;
+    }
+    if (!current) current = {nodes:[]};
+    current.nodes.push(node);
   });
+  finish();
+
+  const fragment = document.createDocumentFragment();
+  groups.forEach((group, index) => {
+    const firstHeading = group.nodes.find(n => n.tagName === 'H3') ||
+      group.nodes.find(n => n.querySelector && n.querySelector('h3'));
+    let heading = firstHeading && firstHeading.tagName === 'H3' ? firstHeading :
+      (firstHeading && firstHeading.querySelector ? firstHeading.querySelector('h3') : null);
+    const rawTitle = heading ? heading.textContent.trim() : 'Menu Admin ' + (index + 1);
+    const emojiMatch = rawTitle.match(/^(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*)\s*/u);
+    const icon = emojiMatch ? emojiMatch[1] : '📁';
+    const label = emojiMatch ? rawTitle.slice(emojiMatch[0].length).trim() : rawTitle;
+
+    const details = document.createElement('details');
+    details.className = 'admin-menu-tile';
+    const summary = document.createElement('summary');
+    const iconSpan = document.createElement('span');
+    iconSpan.className = 'admin-tile-icon';
+    iconSpan.textContent = icon;
+    const labelSpan = document.createElement('span');
+    labelSpan.className = 'admin-tile-label';
+    labelSpan.textContent = label;
+    summary.append(iconSpan, labelSpan);
+    const content = document.createElement('div');
+    content.className = 'admin-menu-content';
+    group.nodes.forEach(node => content.appendChild(node));
+    details.append(summary, content);
+    fragment.appendChild(details);
+  });
+
+  root.replaceChildren(fragment);
+  root.classList.add('admin-icon-grid');
+  root.dataset.iconGridBuilt = '1';
 }
 document.addEventListener('DOMContentLoaded', () => {
+  susunMenuAdminUtamaBerjajar();
   requestAnimationFrame(susunMenuAdminUtamaBerjajar);
-  setTimeout(susunMenuAdminUtamaBerjajar, 300);
 });
 
 </script>
