@@ -357,6 +357,99 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 }
 /* ===== AKHIR GRID MENU UTAMA ===== */
 
+
+
+/* ===== KOREKSI LEBAR DAN GRID MENU: SEMUA AKUN ===== */
+/* Wadah utama tetap selebar kontainer; jangan jadikan seluruh dashboard grid. */
+#appPanel:not(.hidden){
+  display:block!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+}
+#appPanel:not(.hidden)>.identitas-wrap,
+#appPanel:not(.hidden)>.cards,
+#appPanel:not(.hidden)>#kepalaPanel,
+#appPanel:not(.hidden)>#adminPanel,
+#appPanel:not(.hidden)>#formGuru,
+#appPanel:not(.hidden)>#riwayatGuruPanel,
+#appPanel:not(.hidden)>#ruangDiskusiPanel{
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+}
+/* Menu di dalam panel admin menjadi kartu-kartu sejajar. */
+#adminPanel:not(.hidden){
+  display:grid!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  align-items:stretch;
+  gap:14px!important;
+  box-sizing:border-box!important;
+}
+#adminPanel:not(.hidden)>h3,
+#adminPanel:not(.hidden)>p,
+#adminPanel:not(.hidden)>hr{
+  grid-column:1/-1!important;
+}
+#adminPanel:not(.hidden)>.accordion-panel,
+#adminPanel:not(.hidden)>.panel{
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  margin:0!important;
+  box-sizing:border-box!important;
+}
+#adminPanel:not(.hidden)>.accordion-panel>summary,
+#adminPanel:not(.hidden)>.panel>summary{
+  min-height:132px!important;
+  padding:16px 10px!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:11px!important;
+  text-align:center!important;
+  line-height:1.35!important;
+}
+/* Bagian dashboard Kepala dan Guru memakai grid pada kartu menu, tanpa mengubah isi. */
+#kepalaPanel:not(.hidden),
+#formGuru:not(.hidden),
+#riwayatGuruPanel:not(.hidden),
+#ruangDiskusiPanel:not(.hidden){
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+}
+#kepalaPanel:not(.hidden)>.accordion-panel,
+#formGuru:not(.hidden)>.accordion-panel,
+#riwayatGuruPanel:not(.hidden)>.accordion-panel,
+#ruangDiskusiPanel:not(.hidden)>.accordion-panel{
+  width:100%!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+}
+@media(max-width:900px){
+  #adminPanel:not(.hidden){grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media(max-width:600px){
+  #adminPanel:not(.hidden){grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;padding:10px!important}
+  #adminPanel:not(.hidden)>h3,
+  #adminPanel:not(.hidden)>p,
+  #adminPanel:not(.hidden)>hr{grid-column:1/-1!important}
+  #adminPanel:not(.hidden)>.accordion-panel>summary,
+  #adminPanel:not(.hidden)>.panel>summary{min-height:112px!important;padding:12px 7px!important;font-size:12px!important}
+}
+@media(max-width:360px){
+  #adminPanel:not(.hidden){gap:8px!important}
+}
+/* ===== AKHIR KOREKSI LEBAR DAN GRID ===== */
+
 </style>
 </head>
 <body>
