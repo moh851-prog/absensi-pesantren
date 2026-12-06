@@ -3280,6 +3280,17 @@ document.addEventListener('DOMContentLoaded', function(){
     if(firstCom){app.insertBefore(label('grupKomunikasi','KOMUNIKASI & LAPORAN'),firstCom);moveBefore([disk,wa],null);}
     const firstGuru=guruForm||riwayat||jurnal;
     if(firstGuru){app.insertBefore(label('grupKehadiranGuru','KEHADIRAN GURU'),firstGuru);moveBefore([guruForm,riwayat,jurnal],firstGuru);}
+
+    // Khusus Admin Utama: tombol KELUAR/identitas berada tepat sebelum ringkasan.
+    // Akun Guru dan Kepala tidak mengalami perubahan urutan.
+    if(profil && profil.role === 'admin'){
+      const akun=app.querySelector('.akun-bar');
+      const ringLabel=app.querySelector('#grupRingkasan');
+      if(akun && ringLabel){
+        app.insertBefore(ringLabel, akun.nextSibling);
+        if(stats) app.insertBefore(stats, ringLabel.nextSibling);
+      }
+    }
   }
 
   // Bagian dalam dashboard Kepala dan area Guru ikut menjadi sub-menu lipat.
