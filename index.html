@@ -8,6 +8,8 @@
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
 <title>Absensi Digital Pesantren</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#1e293b}
@@ -206,6 +208,18 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .logo-pesantren-wrap{display:flex;justify-content:center;align-items:center;min-height:42px;margin-bottom:5px}
 #logoPesantren{width:68px;height:68px;object-fit:contain;border-radius:50%;background:#fff;padding:3px}
 .identitas-wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+/* Identitas akun ringkas di pojok kanan atas area aplikasi */
+.akun-bar{display:flex;justify-content:flex-end;align-items:center;margin:0 0 12px;width:100%}
+.akun-bar .identitas-wrap{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:nowrap;background:#ecfdf5;border:1px solid #ccebdc;border-radius:12px;padding:7px 10px;max-width:100%;font-size:13px}
+.akun-bar #identitas{font-weight:600;overflow-wrap:anywhere}
+.akun-bar .foto-profil-wrap{width:38px;height:38px;flex:0 0 38px}
+.akun-bar button{padding:9px 12px;margin:0;white-space:nowrap}
+@media(max-width:600px){
+ .akun-bar{justify-content:flex-end;margin-bottom:10px}
+ .akun-bar .identitas-wrap{gap:7px;padding:6px 8px;font-size:11px;border-radius:10px}
+ .akun-bar .foto-profil-wrap{width:32px;height:32px;flex-basis:32px}
+ .akun-bar button{font-size:11px;padding:8px 10px}
+}
 .foto-profil-wrap{width:58px;height:58px;flex:0 0 58px;border-radius:50%;overflow:hidden;background:#e2e8f0;border:2px solid #d1fae5}
 .foto-profil-wrap img{width:100%;height:100%;object-fit:cover;display:block}
 @media(max-width:600px){#logoPesantren{width:58px;height:58px}.foto-profil-wrap{width:48px;height:48px;flex-basis:48px}}
@@ -220,242 +234,83 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .diskusi-compose textarea{width:100%;min-height:66px;resize:vertical;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}
 @media(max-width:600px){.diskusi-toolbar{grid-template-columns:1fr}.diskusi-compose{grid-template-columns:1fr}.diskusi-list{max-height:52vh}.diskusi-item{max-width:100%}}
 
+/* Kartu identitas digital guru */
+.kartu-identitas-wrap{display:flex;justify-content:center;margin:16px 0 20px}
+.kartu-ktp{position:relative;overflow:hidden;width:85.6mm;min-height:54mm;box-sizing:border-box;padding:3.2mm 3.5mm;background:linear-gradient(125deg,#e8f7ff 0%,#d4efff 48%,#b8e0f5 100%);border:1px solid #7baecb;border-radius:3mm;color:#12344a;box-shadow:0 7px 20px rgba(15,55,85,.18);font-family:Arial,sans-serif}
+.kartu-ktp:before{content:"";position:absolute;width:52mm;height:52mm;border:1px solid rgba(31,115,157,.12);border-radius:50%;right:-13mm;top:5mm;box-shadow:0 0 0 5mm rgba(255,255,255,.12),0 0 0 10mm rgba(255,255,255,.10)}
+.ktp-head{position:relative;text-align:center;border-bottom:1px solid rgba(18,74,105,.28);padding-bottom:1.6mm;margin-bottom:2mm}
+.ktp-head strong{display:block;font-size:9pt;letter-spacing:.35px;color:#123d5a}
+.ktp-head span{display:block;font-size:5.3pt;font-weight:700;letter-spacing:.8px;margin-top:.5mm;color:#245b78}
+.ktp-body{position:relative;display:grid;grid-template-columns:19mm 1fr 19mm;gap:2mm;align-items:center}
+.ktp-photo{width:19mm;height:25mm;object-fit:cover;border:1px solid #6b9ab4;border-radius:1.2mm;background:#e8eef2}
+.ktp-details{min-width:0;font-size:6.1pt;line-height:1.55}
+.ktp-name{font-size:8pt;font-weight:800;line-height:1.15;margin-bottom:1.5mm;text-transform:uppercase;overflow-wrap:anywhere;color:#102f45}
+.ktp-row{display:flex;gap:1mm;align-items:flex-start}
+.ktp-row b{flex:0 0 17mm;font-weight:700;color:#315c73}
+.ktp-row span{min-width:0;overflow-wrap:anywhere;font-weight:600}
+.ktp-qr{position:relative;background:#fff;padding:1mm;border:.5px solid #6b9ab4;border-radius:1mm;width:19mm;height:19mm;display:flex;align-items:center;justify-content:center}
+.ktp-qr img,.ktp-qr canvas{width:17mm!important;height:17mm!important}
+.ktp-foot{position:relative;margin-top:1.8mm;padding-top:1mm;border-top:1px solid rgba(18,74,105,.25);display:flex;justify-content:space-between;gap:2mm;font-size:5pt;font-weight:700;color:#24536d}
+.ktp-chip{position:absolute;right:3.5mm;top:1.5mm;width:7mm;height:5mm;border:1px solid rgba(28,93,127,.35);border-radius:1mm;background:linear-gradient(135deg,#f4e6a7,#d4bd68);opacity:.8}
+.toggle-kartu-identitas{width:100%;display:flex;justify-content:space-between;align-items:center;background:#e8f1f8;color:#23445b;border:1px solid #c5d7e4;text-align:left}
+#isiKartuIdentitasGuru[hidden]{display:none!important}
+@media(max-width:420px){.kartu-ktp{max-width:100%;transform:scale(.94);transform-origin:top center;margin-bottom:-3mm}}
+@media print{@page{size:90mm 60mm;margin:2mm}body *{visibility:hidden!important}#kartuIdentitasGuru,#kartuIdentitasGuru *{visibility:visible!important}#kartuIdentitasGuru{display:block!important;position:absolute!important;left:0!important;top:0!important;width:86mm!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:transparent!important}#kartuIdentitasGuru h3,#unggahFotoGuru,#kartuIdentitasGuru label,#pesanIdentitasGuru,#kartuIdentitasGuru button{display:none!important}.kartu-identitas-wrap{display:block!important;margin:0!important}.kartu-ktp{width:85.6mm!important;height:54mm!important;min-height:54mm!important;box-shadow:none!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 
-/* ===== GRID MENU UTAMA UNTUK SEMUA PERAN ===== */
-/* Hanya mengatur tata letak; tidak memindahkan, menambah, atau menghapus elemen. */
-#appPanel:not(.hidden){
-  display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr));
-  gap:14px;
-  align-items:start;
-}
-#appPanel:not(.hidden)>.identitas-wrap,
-#appPanel:not(.hidden)>.cards,
-#appPanel:not(.hidden)>#notifikasiLiburGuru{
-  grid-column:1/-1;
-  width:100%;
-}
-#appPanel:not(.hidden)>.accordion-panel{
-  min-width:0;
-  width:100%;
-  margin:0!important;
-  align-self:stretch;
-  border:1px solid #dcebe2!important;
-  border-radius:17px!important;
-  background:#fff!important;
-  box-shadow:0 7px 20px rgba(13,67,48,.075)!important;
-  overflow:hidden;
-}
-#appPanel:not(.hidden)>.accordion-panel>summary{
-  min-height:142px;
-  padding:18px 12px!important;
-  display:flex;
-  flex-direction:column;
-  justify-content:center;
-  align-items:center;
-  gap:13px;
-  text-align:center;
-  font-size:15px!important;
-  line-height:1.35;
-  color:#164b37!important;
-  background:linear-gradient(155deg,#fff 0%,#f0faf4 100%)!important;
-}
-#appPanel:not(.hidden)>.accordion-panel>summary:before{
-  content:none!important;
-  display:none!important;
-}
-#appPanel:not(.hidden)>.accordion-panel>summary:after{
-  content:"＋";
-  font-size:21px;
-  line-height:1;
-  color:#08734f;
-  margin-top:2px;
-}
-#appPanel:not(.hidden)>.accordion-panel[open]>summary{
-  background:#eaf7f0!important;
-  border-bottom:1px solid #dcebe2;
-}
-#appPanel:not(.hidden)>.accordion-panel>.accordion-content{
-  grid-column:1/-1;
-  padding:15px!important;
-  background:#fff;
-}
-/* Panel administrasi berisi banyak bagian yang sudah dibuat accordion oleh kode asli. */
-#adminPanel:not(.hidden){
-  display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr));
-  grid-column:1/-1;
-  gap:13px;
-  width:100%;
-  min-width:0;
-  padding:14px!important;
-  border:1px solid #dcebe2;
-  border-radius:18px;
-  background:#f8fcf9;
-}
-#adminPanel:not(.hidden)>h3,
-#adminPanel:not(.hidden)>p,
-#adminPanel:not(.hidden)>hr{
-  grid-column:1/-1;
-}
-#adminPanel:not(.hidden)>.accordion-panel{
-  min-width:0;
-  margin:0!important;
-  border:1px solid #dcebe2!important;
-  border-radius:15px!important;
-  background:#fff!important;
-  box-shadow:0 5px 16px rgba(13,67,48,.06)!important;
-  overflow:hidden;
-}
-#adminPanel:not(.hidden)>.accordion-panel>summary{
-  min-height:128px;
-  padding:16px 10px!important;
-  display:flex;
-  flex-direction:column;
-  justify-content:center;
-  align-items:center;
-  gap:12px;
-  text-align:center;
-  font-size:14px!important;
-  line-height:1.35;
-  background:linear-gradient(155deg,#fff,#f0faf4)!important;
-}
-#adminPanel:not(.hidden)>.accordion-panel>summary:before{display:none!important;content:none!important}
-#adminPanel:not(.hidden)>.accordion-panel>summary:after{
-  content:"＋";font-size:20px;color:#08734f;margin-top:2px
-}
-#adminPanel:not(.hidden)>.accordion-panel[open]{grid-column:1/-1}
-#adminPanel:not(.hidden)>.accordion-panel[open]>.accordion-content{
-  padding:15px!important;background:#fff
-}
-/* Statistik tetap berupa satu baris penuh, tidak ikut menjadi kartu menu. */
-#appPanel:not(.hidden)>.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
-@media(max-width:900px){
-  #appPanel:not(.hidden){grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
-  #adminPanel:not(.hidden){grid-template-columns:repeat(3,minmax(0,1fr))}
-}
-@media(max-width:600px){
-  #appPanel:not(.hidden){grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  #appPanel:not(.hidden)>.identitas-wrap,
-  #appPanel:not(.hidden)>.cards,
-  #appPanel:not(.hidden)>#notifikasiLiburGuru,
-  #appPanel:not(.hidden)>#adminPanel{grid-column:1/-1}
-  #appPanel:not(.hidden)>.accordion-panel>summary{min-height:116px;padding:13px 8px!important;font-size:13px!important}
-  #appPanel:not(.hidden)>.accordion-panel>.accordion-content{padding:11px!important}
-  #adminPanel:not(.hidden){grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:10px!important}
-  #adminPanel:not(.hidden)>h3,
-  #adminPanel:not(.hidden)>p,
-  #adminPanel:not(.hidden)>hr{grid-column:1/-1}
-  #adminPanel:not(.hidden)>.accordion-panel>summary{min-height:112px;padding:12px 7px!important;font-size:12px!important}
-  #adminPanel:not(.hidden)>.accordion-panel[open]{grid-column:1/-1}
-  #appPanel:not(.hidden)>.cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-  #appPanel:not(.hidden)>.cards .card{padding:10px 5px;margin:0}
-}
-@media(max-width:360px){
-  #appPanel:not(.hidden){gap:8px}
-  #appPanel:not(.hidden)>.accordion-panel>summary{font-size:12px!important}
-}
-/* ===== AKHIR GRID MENU UTAMA ===== */
+.rekap-kepala-bagian{border:1px solid #dbe5e1;border-radius:12px;background:#fff;padding:16px;margin:14px 0}
+.rekap-kepala-bagian h4{margin:0 0 12px;color:#075b3b}
+.rekap-kepala-kontrol{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0 12px}
+.rekap-kepala-kontrol>div{display:flex;flex-direction:column;gap:5px;min-width:190px;max-width:280px;flex:1}
+.rekap-kepala-kontrol input,.rekap-kepala-kontrol select{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:7px;font:inherit}
+.rekap-kepala-tombol{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+.rekap-kepala-tombol button{margin:0}
+.menu-group-title{margin:18px 2px 8px;padding:9px 12px;border-left:4px solid #176b45;border-radius:7px;background:#e8f3ed;color:#18583b;font-size:12px;font-weight:800;letter-spacing:.6px}
 
-
-
-/* ===== KOREKSI LEBAR DAN GRID MENU: SEMUA AKUN ===== */
-/* Wadah utama tetap selebar kontainer; jangan jadikan seluruh dashboard grid. */
-#appPanel:not(.hidden){
-  display:block!important;
-  width:100%!important;
-  max-width:100%!important;
-  min-width:0!important;
-  box-sizing:border-box!important;
+/* TEMA IDENTITAS PESANTREN DARUL ULUM: hijau, emas, dan krem */
+:root{--du-hijau:#075b3b;--du-hijau-gelap:#063d2d;--du-emas:#c99a32;--du-krem:#f6f7f1;--du-teks:#18352b;--du-garis:#dce8df}
+html{background:var(--du-krem)}
+body{background:linear-gradient(180deg,#edf4ef 0%,#f7f8f3 42%,#f4f6f2 100%);color:var(--du-teks)}
+header{position:relative;background:linear-gradient(125deg,var(--du-hijau-gelap),#087447 72%,#0d6845);color:#fff;padding:22px 18px 25px;border-bottom:4px solid var(--du-emas);box-shadow:0 7px 22px rgba(4,55,38,.18)}
+header:after{content:"";display:block;width:76px;height:3px;border-radius:9px;background:var(--du-emas);margin:14px auto 0}
+header h1{font-weight:800;letter-spacing:.6px;text-shadow:0 1px 2px rgba(0,0,0,.15)}
+header p{color:#e8f4e9!important}
+.logo-pesantren-wrap{display:flex;justify-content:center;align-items:center;margin:0 auto 8px;min-height:74px}
+#logoPesantren{display:block;width:82px;height:82px;object-fit:contain;border-radius:18px;background:#fff;padding:5px;border:2px solid rgba(218,177,82,.9);box-shadow:0 4px 13px rgba(0,0,0,.2)}
+#logoPesantrenFallback{display:none!important}
+.container{max-width:1120px}
+.panel,.clock,.card,.accordion-panel{border:1px solid var(--du-garis);box-shadow:0 5px 17px rgba(19,67,45,.065)}
+.panel,.clock,.card{border-radius:15px}
+.clock{background:linear-gradient(135deg,#fff,#f5faf6);border-top:3px solid var(--du-emas)}
+#jam{color:var(--du-hijau);font-variant-numeric:tabular-nums}
+h3,.accordion-panel>summary{color:var(--du-hijau)}
+.primary,.activate{background:linear-gradient(135deg,#087447,var(--du-hijau-gelap));color:#fff}
+.primary:hover,.activate:hover{filter:brightness(1.07)}
+.secondary{background:#315f9a;color:#fff}
+.export{background:#a8791e;color:#fff}
+button{transition:transform .15s ease,filter .15s ease,box-shadow .15s ease}
+button:hover{filter:brightness(1.04);box-shadow:0 3px 8px rgba(8,58,39,.13)}
+button:active{transform:translateY(1px)}
+input:focus,select:focus{border-color:#0c8052;box-shadow:0 0 0 3px rgba(12,128,82,.12);outline:none}
+th{background:#e8f2eb;color:var(--du-hijau-gelap)}
+.info,.ringkasan-riwayat div{background:#edf6ef;border:1px solid #d8e9dc}
+.accordion-panel{border-radius:12px;background:#fff}
+.accordion-panel>summary{background:linear-gradient(90deg,#f0f7f1,#fff);border-left:4px solid var(--du-emas);padding:13px 15px}
+.accordion-panel[open]>summary{background:#e9f3ec}
+footer{color:#60776a}
+@media(max-width:700px){
+ header{padding:16px 12px 19px}
+ #logoPesantren{width:68px;height:68px;border-radius:15px}
+ header h1{font-size:19px;letter-spacing:.3px}
+ .clock{border-top-width:3px}
+ .accordion-panel>summary{padding:11px 12px}
 }
-#appPanel:not(.hidden)>.identitas-wrap,
-#appPanel:not(.hidden)>.cards,
-#appPanel:not(.hidden)>#kepalaPanel,
-#appPanel:not(.hidden)>#adminPanel,
-#appPanel:not(.hidden)>#formGuru,
-#appPanel:not(.hidden)>#riwayatGuruPanel,
-#appPanel:not(.hidden)>#ruangDiskusiPanel{
-  width:100%!important;
-  max-width:100%!important;
-  min-width:0!important;
-  box-sizing:border-box!important;
-}
-/* Menu di dalam panel admin menjadi kartu-kartu sejajar. */
-#adminPanel:not(.hidden){
-  display:grid!important;
-  width:100%!important;
-  max-width:100%!important;
-  min-width:0!important;
-  grid-template-columns:repeat(4,minmax(0,1fr))!important;
-  align-items:stretch;
-  gap:14px!important;
-  box-sizing:border-box!important;
-}
-#adminPanel:not(.hidden)>h3,
-#adminPanel:not(.hidden)>p,
-#adminPanel:not(.hidden)>hr{
-  grid-column:1/-1!important;
-}
-#adminPanel:not(.hidden)>.accordion-panel,
-#adminPanel:not(.hidden)>.panel{
-  width:100%!important;
-  min-width:0!important;
-  max-width:100%!important;
-  margin:0!important;
-  box-sizing:border-box!important;
-}
-#adminPanel:not(.hidden)>.accordion-panel>summary,
-#adminPanel:not(.hidden)>.panel>summary{
-  min-height:132px!important;
-  padding:16px 10px!important;
-  display:flex!important;
-  flex-direction:column!important;
-  align-items:center!important;
-  justify-content:center!important;
-  gap:11px!important;
-  text-align:center!important;
-  line-height:1.35!important;
-}
-/* Bagian dashboard Kepala dan Guru memakai grid pada kartu menu, tanpa mengubah isi. */
-#kepalaPanel:not(.hidden),
-#formGuru:not(.hidden),
-#riwayatGuruPanel:not(.hidden),
-#ruangDiskusiPanel:not(.hidden){
-  width:100%!important;
-  max-width:100%!important;
-  min-width:0!important;
-  box-sizing:border-box!important;
-}
-#kepalaPanel:not(.hidden)>.accordion-panel,
-#formGuru:not(.hidden)>.accordion-panel,
-#riwayatGuruPanel:not(.hidden)>.accordion-panel,
-#ruangDiskusiPanel:not(.hidden)>.accordion-panel{
-  width:100%!important;
-  min-width:0!important;
-  box-sizing:border-box!important;
-}
-@media(max-width:900px){
-  #adminPanel:not(.hidden){grid-template-columns:repeat(3,minmax(0,1fr))!important}
-}
-@media(max-width:600px){
-  #adminPanel:not(.hidden){grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;padding:10px!important}
-  #adminPanel:not(.hidden)>h3,
-  #adminPanel:not(.hidden)>p,
-  #adminPanel:not(.hidden)>hr{grid-column:1/-1!important}
-  #adminPanel:not(.hidden)>.accordion-panel>summary,
-  #adminPanel:not(.hidden)>.panel>summary{min-height:112px!important;padding:12px 7px!important;font-size:12px!important}
-}
-@media(max-width:360px){
-  #adminPanel:not(.hidden){gap:8px!important}
-}
-/* ===== AKHIR KOREKSI LEBAR DAN GRID ===== */
 
 </style>
 </head>
 <body>
 <header>
 <div class="logo-pesantren-wrap">
- <img id="logoPesantren" src="./logo-pesantren.png" alt="Logo Pesantren Darul Ulum Sumber Kuning"
+ <img id="logoPesantren" src="data:image/jpeg;base64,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PwBUgcQ0ZJwFyVt22jflpqU2+hm3rTbHGOMtPszS8nSeHUO7j1qLTtDyazUxgx7+M9yu7ncqq8XGpuNdKZqqqkdLK89biclYqIqHKTMzO8pvsVt/yjtQsMeMiOZ05/YY533gK5/Sht5n0Tb6wN/1WuaCewPY4feAq/8ARjtvrWvaqtIy2joXkHsc9waPhvK7Nt9s+VNl98jDcugibUt7txwcfgCrIjst3pMW+jv7d/o41REVbRrl9HPaF8hXp+mK+bdork/ep3OPCKfs8HDh4gdq6fByF/P2OR8T2yRucx7SHNc04II5ELsLYztGZr7TDPWZG/K1EBFVs63cOEgHY4D3gqyk+DfcL1W8eht4dywERFY3IiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIihG1PaZQbOrI6VxZNdKgFtJSk/SP23djR19vJJnZhe9aVm1u6ES9IDaiNOWt2mrVPi6V0fz72njTwn7nO5DuyexcvrKut0rL1cai5XCd9RV1LzJLI/m5x/9cliqmZ3lymr1M578093gIid55LF5nR/or2forNe7u9vGoqGU7D3Mbk/F/wAFdN4t0d3tVZb5QDHVQPhdnsc0j+KiuxrT505s6s9M9m7NPF61KDz3pDvfAEDyU2PJX1jo67S4uTDWs+TgCpppKOpmppRiSF7o3DsIOD9y8lPduGnTp3aPc2tZuwVpFbFw4EP+l/zBygSplyuWnJeaz4CkOhNZ12g9R094oiXtadyeDOBNEfpNP3g9RAUeRGNLzSYtXvh3lp3UFv1RZ6W7WyYTUtSzfYesdrSOog8CFslx/sg2rVGzy6mnqzJNZKpw9YibxMTv/iNHb2jrHeF1vbrjS3WihraKeOopp2B8csZy1zT1gq6tt3VaTVVz038fFkoiKXrEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERARfmWVkMbpJHtYxoyXOOAB2kqjtp3pFUtuEtq0e6OrquLX15GYov1B9c9/LxUTOynNnphrzXlONp21m07O6EscWVd2lbmCia7j+s/7Lfiepckai1Fc9VXee7XapdUVUx4nk1g6mtHU0dQWJXV1Vc6uWsraiWpqZnb0ksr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" alt="Logo Pesantren Darul Ulum Sumber Kuning"
       onerror="this.style.display='none';document.getElementById('logoPesantrenFallback').style.display='block'">
  <div id="logoPesantrenFallback" style="font-size:35px">🏫</div>
 </div>
@@ -482,12 +337,91 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <div id="pesan"></div>
 </div>
 <div id="appPanel" class="hidden">
-<div class="info identitas-wrap">
- <div id="fotoProfilWrap" class="foto-profil-wrap" style="display:none">
-  <img id="fotoProfilGuru" alt="Foto profil pengguna">
+<div class="akun-bar">
+ <div class="identitas-wrap">
+  <div id="fotoProfilWrap" class="foto-profil-wrap" style="display:none">
+   <img id="fotoProfilGuru" alt="Foto profil pengguna">
+  </div>
+  <div id="identitas"></div>
+  <button class="danger" type="button" onclick="logout()">KELUAR</button>
  </div>
- <div id="identitas"></div>
- <button class="danger" onclick="logout()">KELUAR</button>
+</div>
+
+
+<div id="panelDataSiswa" class="panel hidden">
+ <h3>👩‍🎓 Data Siswa</h3>
+ <p>Kelola data siswa sesuai lembaga. Kepala hanya dapat mengelola lembaganya sendiri.</p>
+ <label>Lembaga</label><select id="siswaLembaga"></select>
+ <label>NIS / Kode Siswa (boleh dikosongkan)</label><input id="siswaKode" type="text" placeholder="Nomor induk siswa">
+ <label>Nama Lengkap Siswa</label><input id="siswaNama" type="text" placeholder="Nama lengkap">
+ <label>Jenis Kelamin</label><select id="siswaGender"><option value="">Tidak ditentukan</option><option value="L">Laki-laki</option><option value="P">Perempuan</option></select>
+ <label>Kelas / Rombel</label><input id="siswaKelas" type="text" placeholder="Contoh: Kelas 1, Kelompok A, atau 7A">
+ <button class="primary" type="button" onclick="simpanDataSiswa()">SIMPAN SISWA</button>
+ <button class="secondary" type="button" onclick="batalEditSiswa()">BATAL EDIT</button>
+ <p id="pesanDataSiswa" aria-live="polite"></p>
+ <hr>
+ <h3>📥 Impor Data dari Excel</h3>
+ <p>Unggah berkas .xlsx, .xls, atau .csv. Kolom yang dibaca: NIS, Nama, Jenis Kelamin, Kelas. Lembaga mengikuti pilihan di atas.</p>
+ <input id="fileImporSiswa" type="file" accept=".xlsx,.xls,.csv">
+ <button class="export" type="button" onclick="imporDataSiswa()">IMPOR DATA SISWA</button>
+ <button class="secondary" type="button" onclick="unduhTemplateSiswa()">UNDUH TEMPLATE CSV</button>
+ <p id="pesanImporSiswa" aria-live="polite"></p>
+ <hr>
+ <h3>Daftar Siswa</h3>
+ <label>Filter Kelas</label><input id="filterKelasSiswa" type="text" placeholder="Kosongkan untuk semua kelas" oninput="tampilkanDaftarSiswa()">
+ <button class="secondary" type="button" onclick="muatDataSiswa()">MUAT ULANG</button>
+ <div class="table-wrap"><table><thead><tr><th>No</th><th>NIS</th><th>Nama</th><th>Kelas</th><th>Status</th><th>Tindakan</th></tr></thead><tbody id="tabelDataSiswa"><tr><td colspan="6">Belum dimuat.</td></tr></tbody></table></div>
+</div>
+<div id="panelAbsensiSiswa" class="panel hidden">
+ <h3>📝 Absensi Siswa</h3>
+ <p>Pilih lembaga, kelas, dan tanggal. Kemudian tentukan status setiap siswa.</p>
+ <label>Lembaga</label><select id="absSiswaLembaga" onchange="muatKelasAbsensiSiswa()"></select>
+ <label>Kelas</label><select id="absSiswaKelas" onchange="muatDaftarAbsensiSiswa()"><option value="">Pilih kelas</option></select>
+ <label>Tanggal Absensi</label><input type="date" id="absSiswaTanggal">
+ <button class="primary" type="button" onclick="muatDaftarAbsensiSiswa()">TAMPILKAN SISWA</button>
+ <div class="table-wrap"><table><thead><tr><th>No</th><th>Nama Siswa</th><th>Status</th><th>Keterangan</th></tr></thead><tbody id="tabelAbsensiSiswa"><tr><td colspan="4">Pilih lembaga dan kelas.</td></tr></tbody></table></div>
+ <button class="primary" type="button" onclick="simpanAbsensiSiswa()">💾 SIMPAN ABSENSI SISWA</button>
+ <p id="pesanAbsensiSiswa" aria-live="polite"></p>
+</div>
+<div id="panelRekapAbsensiSiswa" class="panel hidden">
+ <h3>📊 Rekap Harian Absensi Siswa</h3>
+ <p>Rekap ditampilkan terpisah berdasarkan lembaga dan tanggal.</p>
+ <label>Lembaga</label><select id="rekapSiswaLembaga" onchange="muatKelasFilterRekapSiswa()"></select>
+ <label>Tanggal</label><input type="date" id="rekapSiswaTanggal">
+ <label>Kelas (opsional)</label><select id="rekapSiswaKelas"><option value="">Semua kelas</option></select>
+ <button class="primary" type="button" onclick="muatRekapHarianSiswa()">TAMPILKAN REKAP</button>
+ <button class="secondary" type="button" onclick="cetakRekapHarianSiswa()">CETAK / SIMPAN PDF</button>
+ <div id="ringkasanRekapSiswa" class="cards" style="margin-top:12px"></div>
+ <div class="table-wrap"><table><thead><tr><th>No</th><th>NIS</th><th>Nama Siswa</th><th>Kelas</th><th>Status</th><th>Keterangan</th></tr></thead><tbody id="tabelRekapSiswa"><tr><td colspan="6">Pilih lembaga dan tanggal.</td></tr></tbody></table></div>
+ <p id="pesanRekapSiswa" aria-live="polite"></p>
+</div>
+<div id="panelRekapBulananSiswa" class="panel hidden">
+ <h3>📅 Rekap Bulanan Absensi Siswa</h3>
+ <p>Ringkasan kehadiran per siswa untuk satu bulan, dipisahkan berdasarkan lembaga.</p>
+ <label>Lembaga</label><select id="rekapBulananLembaga"></select>
+ <label>Bulan</label><input type="month" id="rekapBulananBulan">
+ <label>Kelas (opsional)</label><select id="rekapBulananKelas"><option value="">Semua kelas</option></select>
+ <button class="primary" type="button" onclick="muatRekapBulananSiswa()">TAMPILKAN REKAP BULANAN</button>
+ <button class="secondary" type="button" onclick="unduhRekapBulananSiswaCSV()">UNDUH CSV</button>
+ <button class="secondary" type="button" onclick="cetakRekapBulananSiswa()">CETAK / SIMPAN PDF</button>
+ <div id="ringkasanRekapBulananSiswa" class="cards" style="margin-top:12px"></div>
+ <div class="table-wrap"><table><thead><tr><th>No</th><th>NIS</th><th>Nama Siswa</th><th>Kelas</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alpa</th><th>% Hadir</th></tr></thead><tbody id="tabelRekapBulananSiswa"><tr><td colspan="9">Pilih lembaga dan bulan.</td></tr></tbody></table></div>
+ <p id="pesanRekapBulananSiswa" aria-live="polite"></p>
+</div>
+
+<div id="panelRekapSemesterSiswa" class="panel hidden">
+ <h3>📚 Rekap Semester Absensi Siswa</h3>
+ <p>Semester 1: Juli–Desember. Semester 2: Januari–Juni. Rekap dipisahkan berdasarkan lembaga.</p>
+ <label>Lembaga</label><select id="rekapSemesterLembaga"></select>
+ <label>Tahun Ajaran (tahun mulai, contoh 2026 untuk 2026/2027)</label><input id="rekapSemesterTahun" type="number" min="2000" max="2100">
+ <label>Semester</label><select id="rekapSemesterPilihan"><option value="1">Semester 1 (Juli–Desember)</option><option value="2">Semester 2 (Januari–Juni)</option></select>
+ <label>Kelas (opsional)</label><select id="rekapSemesterKelas"><option value="">Semua kelas</option></select>
+ <button class="primary" type="button" onclick="muatRekapSemesterSiswa()">TAMPILKAN REKAP SEMESTER</button>
+ <button class="secondary" type="button" onclick="unduhRekapSemesterSiswaCSV()">UNDUH CSV</button>
+ <button class="secondary" type="button" onclick="cetakRekapSemesterSiswa()">CETAK / SIMPAN PDF</button>
+ <div id="ringkasanRekapSemesterSiswa" class="cards" style="margin-top:12px"></div>
+ <div class="table-wrap"><table><thead><tr><th>No</th><th>NIS</th><th>Nama Siswa</th><th>Kelas</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alpa</th><th>% Hadir</th></tr></thead><tbody id="tabelRekapSemesterSiswa"><tr><td colspan="9">Pilih lembaga, tahun ajaran, dan semester.</td></tr></tbody></table></div>
+ <p id="pesanRekapSemesterSiswa" aria-live="polite"></p>
 </div>
 <div class="cards">
 <div class="card"><div>Jumlah Absensi</div><h2 id="total">0</h2></div>
@@ -511,6 +445,27 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
  <h3>Daftar Guru Lembaga</h3>
  <div class="table-wrap"><table><thead><tr><th>No</th><th>Nama Guru</th><th>Status Hari Ini</th><th>Jam Masuk</th><th>Jam Pulang</th></tr></thead><tbody id="tabelGuruKepala"></tbody></table></div>
  <p id="pesanKepala"></p>
+ <details class="accordion-panel" id="rekapAbsensiGuruKepala" style="margin-top:18px">
+  <summary>📊 Rekap Absensi Guru Lembaga</summary>
+  <div class="accordion-content">
+   <p>Rekap hanya menampilkan guru yang ditempatkan di lembaga yang Bapak/Ibu pimpin.</p>
+   <section class="rekap-kepala-bagian"><h4>1. Rekap Harian</h4>
+    <div class="rekap-kepala-kontrol"><div><label for="kepalaRekapTanggal">Tanggal</label><input type="date" id="kepalaRekapTanggal"></div></div>
+    <div class="rekap-kepala-tombol"><button class="primary" type="button" onclick="buatRekapHarianKepala()">Tampilkan Rekap Harian</button><button class="secondary" type="button" onclick="unduhRekapKepala('harian')">Unduh CSV</button><button class="secondary" type="button" onclick="cetakRekapKepala('harian')">Cetak PDF</button></div>
+    <div class="table-wrap"><table><thead><tr><th>No</th><th>Nama Guru</th><th>Status</th><th>Jam Masuk</th><th>Jam Pulang</th></tr></thead><tbody id="tabelRekapHarianKepala"><tr><td colspan="5">Pilih tanggal lalu tampilkan rekap.</td></tr></tbody></table></div><p id="pesanRekapHarianKepala"></p>
+   </section>
+   <section class="rekap-kepala-bagian"><h4>2. Rekap Bulanan</h4>
+    <div class="rekap-kepala-kontrol"><div><label for="kepalaRekapBulan">Bulan</label><input type="month" id="kepalaRekapBulan"></div></div>
+    <div class="rekap-kepala-tombol"><button class="primary" type="button" onclick="buatRekapBulananKepala()">Tampilkan Rekap Bulanan</button><button class="secondary" type="button" onclick="unduhRekapKepala('bulanan')">Unduh CSV</button><button class="secondary" type="button" onclick="cetakRekapKepala('bulanan')">Cetak PDF</button></div>
+    <div class="table-wrap"><table><thead><tr><th>No</th><th>Nama Guru</th><th>Hari Kerja</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Tidak Hadir</th></tr></thead><tbody id="tabelRekapBulananKepala"><tr><td colspan="7">Pilih bulan lalu tampilkan rekap.</td></tr></tbody></table></div><p id="pesanRekapBulananKepala"></p>
+   </section>
+   <section class="rekap-kepala-bagian"><h4>3. Rekap Semester</h4>
+    <div class="rekap-kepala-kontrol"><div><label for="kepalaRekapTahun">Tahun Ajaran (tahun mulai)</label><input type="number" id="kepalaRekapTahun" min="2000" max="2100"></div><div><label for="kepalaRekapSemester">Semester</label><select id="kepalaRekapSemester"><option value="1">Semester 1 (Juli–Desember)</option><option value="2">Semester 2 (Januari–Juni)</option></select></div></div>
+    <div class="rekap-kepala-tombol"><button class="primary" type="button" onclick="buatRekapSemesterKepala()">Tampilkan Rekap Semester</button><button class="secondary" type="button" onclick="unduhRekapKepala('semester')">Unduh CSV</button><button class="secondary" type="button" onclick="cetakRekapKepala('semester')">Cetak PDF</button></div>
+    <div class="table-wrap"><table><thead><tr><th>No</th><th>Nama Guru</th><th>Hari Kerja</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Tidak Hadir</th></tr></thead><tbody id="tabelRekapSemesterKepala"><tr><td colspan="7">Pilih tahun ajaran dan semester.</td></tr></tbody></table></div><p id="pesanRekapSemesterKepala"></p>
+   </section>
+  </div>
+ </details>
 </div>
 
 <div id="ruangDiskusiPanel" class="panel hidden">
@@ -811,6 +766,33 @@ border-radius:10px;margin-bottom:15px">
 <strong id="namaLiburGuru"></strong>
 <p id="keteranganLiburGuru"></p>
 </div>
+<div id="kartuIdentitasGuru" class="panel hidden">
+ <button class="toggle-kartu-identitas" type="button" aria-expanded="true" aria-controls="isiKartuIdentitasGuru" onclick="toggleKartuIdentitasGuru()">🪪 KARTU IDENTITAS DIGITAL GURU <span id="ikonToggleKartuGuru">▲</span></button>
+ <div id="isiKartuIdentitasGuru">
+  <div class="kartu-identitas-wrap">
+   <div class="kartu-ktp" id="permukaanKartuGuru">
+    <div class="ktp-chip" aria-hidden="true"></div>
+    <div class="ktp-head"><strong>PESANTREN DARUL ULUM</strong><span>SUMBER KUNING · KARTU IDENTITAS GURU</span></div>
+    <div class="ktp-body">
+     <img id="fotoIdentitasGuru" class="ktp-photo" alt="Foto guru" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='104' height='124'%3E%3Crect width='100%25' height='100%25' fill='%23dbeaf2'/%3E%3Ctext x='50%25' y='52%25' text-anchor='middle' font-size='12' fill='%2331556b'%3EFOTO%3C/text%3E%3C/svg%3E">
+     <div class="ktp-details">
+      <div class="ktp-name" id="kartuNamaGuru">Nama Guru</div>
+      <div class="ktp-row"><b>NIG</b><span id="nomorIdentitasGuru">Memuat...</span></div>
+      <div class="ktp-row"><b>STATUS</b><span>GURU / TENAGA PENDIDIK</span></div>
+      <div class="ktp-row"><b>LEMBAGA</b><span id="lembagaIdentitasGuru">Memuat...</span></div>
+     </div>
+     <div id="qrIdentitasGuru" class="ktp-qr" aria-label="QR Code identitas guru"></div>
+    </div>
+    <div class="ktp-foot"><span>IDENTITAS RESMI INTERNAL PESANTREN</span><span>QR VERIFIKASI</span></div>
+   </div>
+  </div>
+  <label for="unggahFotoGuru">Ganti foto kartu (JPG/PNG, maksimal 2 MB)</label>
+  <input id="unggahFotoGuru" type="file" accept="image/png,image/jpeg" onchange="unggahFotoIdentitasGuru()">
+  <p id="pesanIdentitasGuru" aria-live="polite"></p>
+  <button class="secondary" type="button" onclick="window.print()">CETAK KARTU</button>
+ </div>
+</div>
+
 <div id="formGuru" class="panel hidden">
 <h3>📝 Form Absensi Guru</h3>
 <p id="namaGuru"></p>
@@ -831,6 +813,46 @@ border-radius:10px;margin-bottom:15px">
 <button class="secondary" onclick="absenPulang()">ABSENSI PULANG</button>
 <button class="export" onclick="absenIzin()">SIMPAN IZIN / SAKIT</button>
 </div>
+</div>
+
+<div id="jurnalGuruPanel" class="panel hidden">
+<h3>📖 Jurnal Mengajar Guru</h3>
+<p>Isi jurnal setiap selesai mengajar. Pengisian bebas dan tidak bergantung pada jadwal. Riwayat tersimpan terpisah berdasarkan lembaga.</p>
+<label for="jurnalTanggal">Tanggal Mengajar</label>
+<input type="date" id="jurnalTanggal">
+<label for="jurnalLembaga">Lembaga</label>
+<select id="jurnalLembaga"></select>
+<label for="jurnalKelas">Kelas</label>
+<input id="jurnalKelas" type="text" placeholder="Contoh: Kelas 7A">
+<label for="jurnalMapel">Mata Pelajaran</label>
+<input id="jurnalMapel" type="text" placeholder="Contoh: IPS">
+<label for="jurnalPertemuan">Pertemuan Ke-</label>
+<input id="jurnalPertemuan" type="number" min="1" placeholder="Contoh: 1">
+<label for="jurnalMateri">Materi yang Dibahas</label>
+<textarea id="jurnalMateri" rows="3" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:7px;font:inherit"></textarea>
+<label for="jurnalTP">Tujuan Pembelajaran (TP)</label>
+<textarea id="jurnalTP" rows="2" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:7px;font:inherit"></textarea>
+<label for="jurnalJP">Jumlah Jam Pelajaran (JP)</label>
+<input id="jurnalJP" type="number" min="1" placeholder="Contoh: 2">
+<label for="jurnalMetode">Metode Mengajar</label>
+<input id="jurnalMetode" type="text" placeholder="Contoh: Ceramah, diskusi, tanya jawab">
+<label for="jurnalHasil">Hasil Pembelajaran</label>
+<textarea id="jurnalHasil" rows="3" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:7px;font:inherit"></textarea>
+<label for="jurnalKendala">Kendala yang Dihadapi</label>
+<textarea id="jurnalKendala" rows="2" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:7px;font:inherit"></textarea>
+<label for="jurnalRencana">Rencana Pertemuan Berikutnya</label>
+<textarea id="jurnalRencana" rows="2" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:7px;font:inherit"></textarea>
+<button class="primary" type="button" id="tombolSimpanJurnal" onclick="simpanJurnalGuru()">💾 SIMPAN JURNAL</button>
+<button class="secondary" type="button" onclick="batalEditJurnal()">BATAL EDIT</button>
+<p id="pesanJurnalGuru" aria-live="polite"></p>
+<hr>
+<h3>📚 Riwayat Jurnal Mengajar</h3>
+<label for="filterJurnalLembaga">Filter Lembaga</label>
+<select id="filterJurnalLembaga" onchange="muatJurnalGuru()"><option value="SEMUA">Semua Lembaga</option></select>
+<div class="table-wrap"><table>
+<thead><tr><th>No</th><th>Tanggal</th><th>Lembaga</th><th>Kelas</th><th>Mapel</th><th>Materi</th><th>Tindakan</th></tr></thead>
+<tbody id="tabelJurnalGuru"><tr><td colspan="7">Belum ada jurnal.</td></tr></tbody>
+</table></div>
 </div>
 
 <div id="riwayatGuruPanel" class="panel hidden">
@@ -888,6 +910,120 @@ let penempatanKepala = [];
 const KUNCI_PENGINGAT_GURU = "du_absensi_pengingat_guru_v1";
 let pengingatGuruTimer = null;
 const DAFTAR_LEMBAGA = ["PAUD","MI","SMP","Madrasah Diniyah","TPQ"];
+let idJurnalSedangEdit = null;
+let daftarJurnalGuru = [];
+
+async function siapkanJurnalGuru(){
+ const pilih=document.getElementById("jurnalLembaga");
+ const filter=document.getElementById("filterJurnalLembaga");
+ const status=document.getElementById("pesanJurnalGuru");
+ if(!pilih || !filter || !pengguna)return;
+ const {data,error}=await db.from("teacher_institutions")
+  .select("institution").eq("teacher_id",pengguna.id);
+ if(error){status.textContent="Gagal memuat penempatan lembaga: "+error.message;return;}
+ const lembaga=[...new Set((data||[]).map(x=>x.institution))]
+  .filter(x=>DAFTAR_LEMBAGA.includes(x));
+ pilih.innerHTML=lembaga.map(x=>`<option value="${aman(x)}">${aman(x)}</option>`).join("");
+ filter.innerHTML='<option value="SEMUA">Semua Lembaga</option>'+
+  lembaga.map(x=>`<option value="${aman(x)}">${aman(x)}</option>`).join("");
+ if(!lembaga.length){
+  pilih.innerHTML='<option value="">Belum ada penempatan lembaga</option>';
+  status.textContent="Akun belum memiliki penempatan lembaga. Hubungi Admin.";
+  document.getElementById("tabelJurnalGuru").innerHTML='<tr><td colspan="7">Belum ada penempatan lembaga.</td></tr>';
+  return;
+ }
+ pilih.value=lembaga[0];
+ document.getElementById("jurnalTanggal").value=tanggalHariIni();
+ await muatJurnalGuru();
+}
+
+async function simpanJurnalGuru(){
+ const status=document.getElementById("pesanJurnalGuru");
+ const tombol=document.getElementById("tombolSimpanJurnal");
+ if(!pengguna || !profil || profil.role!=="guru")return;
+ const data={
+  teacher_id:pengguna.id,
+  journal_date:document.getElementById("jurnalTanggal").value,
+  institution:document.getElementById("jurnalLembaga").value,
+  class_name:document.getElementById("jurnalKelas").value.trim(),
+  subject:document.getElementById("jurnalMapel").value.trim(),
+  meeting_number:Number(document.getElementById("jurnalPertemuan").value)||null,
+  material:document.getElementById("jurnalMateri").value.trim(),
+  learning_objectives:document.getElementById("jurnalTP").value.trim(),
+  lesson_hours:Number(document.getElementById("jurnalJP").value)||null,
+  teaching_method:document.getElementById("jurnalMetode").value.trim(),
+  learning_outcomes:document.getElementById("jurnalHasil").value.trim(),
+  obstacles:document.getElementById("jurnalKendala").value.trim(),
+  next_plan:document.getElementById("jurnalRencana").value.trim(),
+  updated_at:new Date().toISOString()
+ };
+ if(!data.journal_date || !data.institution || !data.class_name || !data.subject || !data.material){
+  status.textContent="Tanggal, lembaga, kelas, mata pelajaran, dan materi wajib diisi.";return;
+ }
+ const {data:tempat,error:errTempat}=await db.from("teacher_institutions")
+  .select("institution").eq("teacher_id",pengguna.id)
+  .eq("institution",data.institution).maybeSingle();
+ if(errTempat || !tempat){status.textContent="Lembaga tidak sesuai penempatan akun guru.";return;}
+ tombol.disabled=true;status.textContent="Menyimpan jurnal...";
+ let hasil;
+ if(idJurnalSedangEdit){
+  hasil=await db.from("teacher_teaching_journals").update(data)
+   .eq("id",idJurnalSedangEdit).eq("teacher_id",pengguna.id);
+ }else{
+  hasil=await db.from("teacher_teaching_journals").insert(data);
+ }
+ tombol.disabled=false;
+ if(hasil.error){status.textContent="Gagal menyimpan jurnal: "+hasil.error.message;return;}
+ status.textContent="Jurnal berhasil disimpan.";
+ batalEditJurnal();
+ await muatJurnalGuru();
+}
+
+async function muatJurnalGuru(){
+ if(!pengguna || !db)return;
+ const tbody=document.getElementById("tabelJurnalGuru");
+ const filter=document.getElementById("filterJurnalLembaga").value;
+ tbody.innerHTML='<tr><td colspan="7">Memuat jurnal...</td></tr>';
+ let q=db.from("teacher_teaching_journals").select("*")
+  .eq("teacher_id",pengguna.id).order("journal_date",{ascending:false})
+  .order("created_at",{ascending:false});
+ if(filter && filter!=="SEMUA")q=q.eq("institution",filter);
+ const {data,error}=await q;
+ if(error){tbody.innerHTML=`<tr><td colspan="7">Gagal memuat jurnal: ${aman(error.message)}</td></tr>`;return;}
+ daftarJurnalGuru=data||[];
+ if(!daftarJurnalGuru.length){tbody.innerHTML='<tr><td colspan="7">Belum ada jurnal mengajar.</td></tr>';return;}
+ tbody.innerHTML=daftarJurnalGuru.map((x,i)=>`<tr>
+  <td>${i+1}</td><td>${aman(x.journal_date||"")}</td>
+  <td>${aman(x.institution||"")}</td><td>${aman(x.class_name||"")}</td>
+  <td>${aman(x.subject||"")}</td><td>${aman(x.material||"")}</td>
+  <td><button class="secondary" type="button" onclick="editJurnalGuru('${x.id}')">EDIT</button></td>
+ </tr>`).join("");
+}
+
+function editJurnalGuru(id){
+ const x=daftarJurnalGuru.find(j=>j.id===id);if(!x)return;
+ idJurnalSedangEdit=id;
+ const isi={
+  jurnalTanggal:x.journal_date,jurnalLembaga:x.institution,jurnalKelas:x.class_name,
+  jurnalMapel:x.subject,jurnalPertemuan:x.meeting_number,jurnalMateri:x.material,
+  jurnalTP:x.learning_objectives,jurnalJP:x.lesson_hours,jurnalMetode:x.teaching_method,
+  jurnalHasil:x.learning_outcomes,jurnalKendala:x.obstacles,jurnalRencana:x.next_plan
+ };
+ Object.entries(isi).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.value=v??"";});
+ document.getElementById("pesanJurnalGuru").textContent="Mode edit aktif. Ubah data lalu tekan SIMPAN JURNAL.";
+ document.getElementById("tombolSimpanJurnal").textContent="💾 PERBARUI JURNAL";
+ document.getElementById("jurnalGuruPanel").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+function batalEditJurnal(){
+ idJurnalSedangEdit=null;
+ ["jurnalKelas","jurnalMapel","jurnalPertemuan","jurnalMateri","jurnalTP",
+  "jurnalJP","jurnalMetode","jurnalHasil","jurnalKendala","jurnalRencana"]
+  .forEach(id=>document.getElementById(id).value="");
+ document.getElementById("jurnalTanggal").value=tanggalHariIni();
+ document.getElementById("tombolSimpanJurnal").textContent="💾 SIMPAN JURNAL";
+}
+
 let pengaturanWaktuAbsensi = {};
 let lokasiPesantren = null;
 let pengumumanGuru = null;
@@ -983,7 +1119,22 @@ async function siapkanRuangDiskusi(){
  if(profil.role==="admin"){
   ruang=[...DAFTAR_LEMBAGA];
  }else if(profil.role==="kepala"){
-  ruang=[window.lembagaKepalaAktif].filter(Boolean);
+  // Ambil ulang langsung dari database agar dropdown tidak kosong jika
+  // variabel sesi lembaga belum terbaca saat panel diskusi disiapkan.
+  let lembagaKepala=window.lembagaKepalaAktif;
+  if(!lembagaKepala){
+   const {data:penempatanKepala,error:errorKepala}=await db.from("head_institutions")
+    .select("institution").eq("teacher_id",pengguna.id).maybeSingle();
+   if(errorKepala){
+    pilih.innerHTML='<option value="">Gagal memuat lembaga</option>';
+    pilih.disabled=true;
+    status.textContent="Gagal memuat lembaga ruang diskusi: "+errorKepala.message;
+    return;
+   }
+   lembagaKepala=penempatanKepala?.institution||"";
+   if(lembagaKepala)window.lembagaKepalaAktif=lembagaKepala;
+  }
+  ruang=lembagaKepala?[lembagaKepala]:[];
  }else if(profil.role==="guru"){
   const {data,error}=await db.from("teacher_institutions").select("institution").eq("teacher_id",pengguna.id);
   if(error){status.textContent="Gagal memuat penempatan ruang diskusi: "+error.message;return;}
@@ -991,18 +1142,23 @@ async function siapkanRuangDiskusi(){
  }
  daftarRuangDiskusi=ruang;
  pilih.innerHTML=ruang.map(x=>`<option value="${aman(x)}">${aman(x)}</option>`).join("");
- pilih.disabled=profil.role==="kepala"||ruang.length<=1;
+ // Kepala hanya memiliki satu ruang sesuai penugasan; Guru dengan beberapa
+ // penempatan dan Admin tetap dapat memilih dari daftar yang diizinkan.
+ pilih.disabled=(profil.role==="kepala")||ruang.length<=1;
  if(!ruang.length){
   pilih.innerHTML='<option value="">Belum ada penempatan lembaga</option>';
+  pilih.disabled=true;
   document.getElementById("daftarPesanDiskusi").textContent="Akun ini belum memiliki penempatan lembaga untuk ruang diskusi.";
   document.getElementById("isiPesanDiskusi").disabled=true;
   document.getElementById("kirimPesanDiskusi").disabled=true;
+  status.textContent="Penempatan lembaga belum ditemukan. Hubungi Admin untuk memeriksa penugasan akun.";
   return;
  }
  document.getElementById("isiPesanDiskusi").disabled=false;
  document.getElementById("kirimPesanDiskusi").disabled=false;
  lembagaDiskusiAktif=ruang[0];
  pilih.value=lembagaDiskusiAktif;
+ if(profil.role==="kepala")status.textContent="Ruang diskusi otomatis mengikuti lembaga tugas Anda: "+lembagaDiskusiAktif+".";
  await muatPesanDiskusi();
  if(channelDiskusi){try{await db.removeChannel(channelDiskusi);}catch(e){console.warn(e);}}
  channelDiskusi=db.channel("ruang-diskusi-"+pengguna.id)
@@ -1090,6 +1246,69 @@ function tampilkanFotoProfil(data){
  img.src=url;
 }
 
+function toggleKartuIdentitasGuru(){
+ const isi=document.getElementById("isiKartuIdentitasGuru");
+ const tombol=document.querySelector(".toggle-kartu-identitas");
+ const ikon=document.getElementById("ikonToggleKartuGuru");
+ if(!isi||!tombol)return;
+ const akanDibuka=isi.hidden;
+ isi.hidden=!akanDibuka;
+ tombol.setAttribute("aria-expanded",String(akanDibuka));
+ if(ikon)ikon.textContent=akanDibuka?"▲":"▼";
+}
+
+async function muatKartuIdentitasGuru(){
+ const panel=document.getElementById("kartuIdentitasGuru");
+ if(!panel || !pengguna || !profil || profil.role!=="guru")return;
+ panel.classList.remove("hidden");
+ const status=document.getElementById("pesanIdentitasGuru");
+ document.getElementById("kartuNamaGuru").textContent=profil.full_name||"Nama Guru";
+ const pilihLembaga=document.getElementById("institution");
+ const lembaga=pilihLembaga?[...pilihLembaga.options].map(o=>o.value).filter(Boolean):[];
+ document.getElementById("lembagaIdentitasGuru").textContent="Lembaga: "+(lembaga.join(", ")||"Belum ditetapkan");
+ status.textContent="Memuat kartu identitas...";
+ const {data,error}=await db.from("teacher_profiles").select("employee_number,qr_token,photo_url").eq("teacher_id",pengguna.id).maybeSingle();
+ if(error||!data){status.textContent="Kartu identitas belum dapat dimuat: "+(error?.message||"Profil identitas tidak ditemukan");return;}
+ document.getElementById("nomorIdentitasGuru").textContent=data.employee_number||"Belum tersedia";
+ const qr=document.getElementById("qrIdentitasGuru");qr.innerHTML="";
+ if(window.QRCode && data.qr_token){new QRCode(qr,{text:String(data.qr_token),width:112,height:112});}
+ else {qr.textContent="QR belum tersedia";}
+ const foto=document.getElementById("fotoIdentitasGuru");
+ const fotoProfil=document.getElementById("fotoProfilGuru");
+ const fotoWrap=document.getElementById("fotoProfilWrap");
+ if(data.photo_url){
+  const {data:signed,error:fotoError}=await db.storage.from("teacher-profiles").createSignedUrl(data.photo_url,3600);
+  if(!fotoError && signed?.signedUrl){
+   foto.src=signed.signedUrl;
+   if(fotoProfil && fotoWrap){fotoProfil.src=signed.signedUrl;fotoWrap.style.display="block";}
+  }else{
+   status.textContent="Foto belum dapat dimuat: "+(fotoError?.message||"Tautan foto tidak tersedia");
+  }
+ }else{
+  foto.src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='104' height='124'%3E%3Crect width='100%25' height='100%25' fill='%23dbeaf2'/%3E%3Ctext x='50%25' y='52%25' text-anchor='middle' font-size='12' fill='%2331556b'%3EFOTO%3C/text%3E%3C/svg%3E";
+  if(fotoWrap)fotoWrap.style.display="none";
+ }
+ if(!status.textContent.startsWith("Foto belum"))status.textContent="Kartu identitas siap. QR ini untuk identifikasi; belum digunakan untuk mencatat absensi.";
+}
+
+async function unggahFotoIdentitasGuru(){
+ const input=document.getElementById("unggahFotoGuru");
+ const file=input?.files?.[0];
+ const status=document.getElementById("pesanIdentitasGuru");
+ if(!file)return;
+ if(!pengguna || !profil || profil.role!=="guru"){status.textContent="Hanya akun guru yang dapat mengunggah foto sendiri.";input.value="";return;}
+ if(!["image/jpeg","image/png"].includes(file.type) || file.size>2*1024*1024){status.textContent="Pilih foto JPG/PNG dengan ukuran maksimal 2 MB.";input.value="";return;}
+ status.textContent="Mengunggah foto...";
+ const ext=file.type==="image/png"?"png":"jpg";
+ const path=pengguna.id+"/profil-"+Date.now()+"."+ext;
+ const {error:uploadError}=await db.storage.from("teacher-profiles").upload(path,file,{upsert:true,contentType:file.type});
+ if(uploadError){status.textContent="Gagal mengunggah foto: "+uploadError.message;return;}
+ const {error:updateError}=await db.from("teacher_profiles").update({photo_url:path}).eq("teacher_id",pengguna.id);
+ if(updateError){status.textContent="Foto terunggah, tetapi profil gagal diperbarui: "+updateError.message;return;}
+ input.value="";
+ await muatKartuIdentitasGuru();
+}
+
 async function login(){
  if(!db){pesan("Layanan koneksi belum termuat. Periksa internet lalu muat ulang halaman.");return;}
  const email=document.getElementById("email").value.trim();
@@ -1131,6 +1350,12 @@ async function mulaiAplikasi(){
  document.getElementById("adminPanel").classList.toggle("hidden",profil.role!=="admin");
  document.getElementById("kepalaPanel").classList.toggle("hidden",profil.role!=="kepala");
  document.getElementById("ruangDiskusiPanel").classList.toggle("hidden",!(profil.role==="admin"||profil.role==="kepala"||profil.role==="guru"));
+ // Siapkan ruang diskusi segera setelah profil dan hak akses siap, sebelum proses data lain.
+ try{await siapkanRuangDiskusi();}catch(e){
+  const statusDiskusi=document.getElementById("statusDiskusi");
+  if(statusDiskusi)statusDiskusi.textContent="Ruang diskusi gagal disiapkan: "+(e?.message||e);
+  console.error("Gagal menyiapkan ruang diskusi:",e);
+ }
  document.getElementById("laporanWhatsAppPanel").classList.toggle("hidden",!(profil.role==="admin"||profil.role==="kepala"));
  document.getElementById("pilihanLembagaWAWrap").classList.toggle("hidden",profil.role!=="admin");
  if(profil.role==="kepala"){
@@ -1144,7 +1369,9 @@ async function mulaiAplikasi(){
  document.getElementById("pratinjauWhatsApp").textContent="Pilih tanggal dan lembaga, lalu buat pratinjau.";
  document.getElementById("tombolKirimWhatsApp").disabled=true;
  document.getElementById("riwayatGuruPanel").classList.toggle("hidden",profil.role!=="guru");
+ document.getElementById("jurnalGuruPanel").classList.toggle("hidden",profil.role!=="guru");
  document.getElementById("namaGuru").textContent="Nama: "+profil.full_name;
+ await siapkanMenuSiswa();
  if(profil.role==="admin"){
   const inputTanggalDashboard=document.getElementById("tanggalDashboard");
   if(inputTanggalDashboard)inputTanggalDashboard.value=tanggalHariIni();
@@ -1153,12 +1380,13 @@ async function mulaiAplikasi(){
  if(profil.role==="guru"){
   siapkanPilihanRiwayat();
   await muatPenempatanUntukGuru();
+  await muatKartuIdentitasGuru();
+  await siapkanJurnalGuru();
  }
  await muatPengaturanWaktuAbsensi();
  await muatLokasiPesantren();
  await muatPengumumanGuru();
  await muatData();
- await siapkanRuangDiskusi();
 
  if(profil.role==="guru"){
   await muatHariLibur();
@@ -1204,10 +1432,102 @@ async function tampilDashboardKepala(){
  document.getElementById("pesanKepala").textContent="Data diperbarui sesuai penempatan lembaga.";
 }
 
+let dataRekapHarianKepala=[], dataRekapBulananKepala=[], dataRekapSemesterKepala=[];
+function buatRekapHarianKepala(){
+ if(!profil||profil.role!=="kepala")return;
+ const tanggal=document.getElementById("kepalaRekapTanggal").value;
+ if(!tanggal){alert("Pilih tanggal terlebih dahulu.");return;}
+ const lembaga=window.lembagaKepalaAktif;
+ const ids=penempatanGuru.filter(x=>x.institution===lembaga).map(x=>x.teacher_id);
+ const guru=daftarGuru.filter(g=>g.role==="guru"&&g.is_active&&ids.includes(g.id)).sort((a,b)=>a.full_name.localeCompare(b.full_name,"id"));
+ dataRekapHarianKepala=guru.map(g=>{const a=records.find(r=>r.teacher_id===g.id&&r.institution===lembaga&&r.tanggal===tanggal);return {nama:g.full_name,status:a?(a.status||"-").toUpperCase():"BELUM ABSEN",masuk:a?.masuk||"-",pulang:a?.pulang||"-"};});
+ document.getElementById("tabelRekapHarianKepala").innerHTML=dataRekapHarianKepala.map((r,i)=>`<tr><td>${i+1}</td><td>${aman(r.nama)}</td><td>${aman(r.status)}</td><td>${aman(r.masuk)}</td><td>${aman(r.pulang)}</td></tr>`).join("")||'<tr><td colspan="5">Belum ada guru aktif yang ditempatkan di lembaga ini.</td></tr>';
+ document.getElementById("pesanRekapHarianKepala").textContent=`Lembaga ${lembaga} — ${tanggal}. Guru yang belum mengisi absensi tetap ditampilkan.`;
+}
+function hitungHariKerjaKepala(awal,akhir){
+ let total=0; if(!awal||!akhir||awal>akhir)return 0;
+ const d=new Date(awal+"T12:00:00"), last=new Date(akhir+"T12:00:00");
+ while(d<=last){
+  const t=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  if(d.getDay()!==5 && !isHariLibur(t))total++;
+  d.setDate(d.getDate()+1);
+ }
+ return total;
+}
+function rekapGuruKepala(awal,akhir){
+ const lembaga=window.lembagaKepalaAktif;
+ const penempatan=penempatanGuru.filter(x=>x.institution===lembaga).map(x=>x.teacher_id);
+ const guru=daftarGuru.filter(g=>g.role==="guru"&&g.is_active&&penempatan.includes(g.id)).sort((a,b)=>a.full_name.localeCompare(b.full_name,"id"));
+ const hariKerja=hitungHariKerjaKepala(awal,akhir);
+ return guru.map(g=>{
+  const abs=records.filter(r=>r.teacher_id===g.id&&r.institution===lembaga&&r.tanggal>=awal&&r.tanggal<=akhir);
+  const hadir=abs.filter(r=>r.status==="hadir").length;
+  const izin=abs.filter(r=>r.status==="izin").length;
+  const sakit=abs.filter(r=>r.status==="sakit").length;
+  return {nama:g.full_name,hariKerja,hadir,izin,sakit,tidakHadir:Math.max(0,hariKerja-hadir-izin-sakit)};
+ });
+}
+function tampilkanTabelRekapKepala(jenis,data){
+ const id=jenis==="bulanan"?"tabelRekapBulananKepala":"tabelRekapSemesterKepala";
+ const tbody=document.getElementById(id);
+ tbody.innerHTML=data.map((r,i)=>`<tr><td>${i+1}</td><td>${aman(r.nama)}</td><td>${r.hariKerja}</td><td>${r.hadir}</td><td>${r.izin}</td><td>${r.sakit}</td><td>${r.tidakHadir}</td></tr>`).join("")||'<tr><td colspan="7">Belum ada guru aktif yang ditempatkan di lembaga ini.</td></tr>';
+}
+function buatRekapBulananKepala(){
+ if(!profil||profil.role!=="kepala")return;
+ const bulan=document.getElementById("kepalaRekapBulan").value;
+ if(!bulan){alert("Pilih bulan terlebih dahulu.");return;}
+ const [y,m]=bulan.split("-").map(Number);
+ const now=new Date();
+ const batas=(y===now.getFullYear()&&m===now.getMonth()+1)?now.getDate():(new Date(y,m-1,1)>new Date(now.getFullYear(),now.getMonth(),1)?0:new Date(y,m,0).getDate());
+ const awal=`${y}-${String(m).padStart(2,"0")}-01`;
+ const akhir=batas?`${y}-${String(m).padStart(2,"0")}-${String(batas).padStart(2,"0")}`:awal;
+ dataRekapBulananKepala=batas?rekapGuruKepala(awal,akhir):[];
+ tampilkanTabelRekapKepala("bulanan",dataRekapBulananKepala);
+ document.getElementById("pesanRekapBulananKepala").textContent=`Lembaga ${window.lembagaKepalaAktif} — ${namaBulanIndonesia(m)} ${y}. Jumat dan tanggal libur tidak dihitung sebagai hari kerja.`;
+}
+function buatRekapSemesterKepala(){
+ if(!profil||profil.role!=="kepala")return;
+ const y=Number(document.getElementById("kepalaRekapTahun").value),sem=document.getElementById("kepalaRekapSemester").value;
+ if(!y){alert("Isi tahun ajaran terlebih dahulu.");return;}
+ const awal=sem==="1"?`${y}-07-01`:`${y+1}-01-01`;
+ const akhir=sem==="1"?`${y}-12-31`:`${y+1}-06-30`;
+ const today=tanggalHariIni(),batas=awal>today?null:(akhir>today?today:akhir);
+ dataRekapSemesterKepala=batas?rekapGuruKepala(awal,batas):[];
+ tampilkanTabelRekapKepala("semester",dataRekapSemesterKepala);
+ document.getElementById("pesanRekapSemesterKepala").textContent=`Lembaga ${window.lembagaKepalaAktif} — Semester ${sem}, Tahun Ajaran ${y}/${y+1}.`+(batas?"":" Periode belum dimulai.");
+}
+function unduhRekapKepala(jenis){
+ const data=jenis==="harian"?dataRekapHarianKepala:(jenis==="bulanan"?dataRekapBulananKepala:dataRekapSemesterKepala);
+ if(!data.length){alert("Tampilkan rekap terlebih dahulu.");return;}
+ const lembaga=window.lembagaKepalaAktif;
+ const rows=jenis==="harian"?[["Lembaga","Tanggal","Nama Guru","Status","Jam Masuk","Jam Pulang"],...data.map(r=>[lembaga,document.getElementById("kepalaRekapTanggal").value,r.nama,r.status,r.masuk,r.pulang])]:[["Lembaga","Nama Guru","Hari Kerja","Hadir","Izin","Sakit","Tidak Hadir"],...data.map(r=>[lembaga,r.nama,r.hariKerja,r.hadir,r.izin,r.sakit,r.tidakHadir])];
+ const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");
+ const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`rekap-${jenis}-guru-${lembaga}.csv`;a.click();URL.revokeObjectURL(a.href);
+}
+function cetakRekapKepala(jenis){
+ const data=jenis==="harian"?dataRekapHarianKepala:(jenis==="bulanan"?dataRekapBulananKepala:dataRekapSemesterKepala);
+ if(!data.length){alert("Tampilkan rekap terlebih dahulu.");return;}
+ const lembaga=window.lembagaKepalaAktif, harian=jenis==="harian";
+ const header=harian?"<th>No</th><th>Nama Guru</th><th>Status</th><th>Jam Masuk</th><th>Jam Pulang</th>":"<th>No</th><th>Nama Guru</th><th>Hari Kerja</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Tidak Hadir</th>";
+ const baris=data.map((r,i)=>harian?`<tr><td>${i+1}</td><td>${aman(r.nama)}</td><td>${aman(r.status)}</td><td>${aman(r.masuk)}</td><td>${aman(r.pulang)}</td></tr>`:`<tr><td>${i+1}</td><td>${aman(r.nama)}</td><td>${r.hariKerja}</td><td>${r.hadir}</td><td>${r.izin}</td><td>${r.sakit}</td><td>${r.tidakHadir}</td></tr>`).join("");
+ const w=window.open("","_blank");if(!w){alert("Izinkan pop-up untuk mencetak PDF.");return;}
+ w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Rekap ${jenis} ${lembaga}</title><style>body{font-family:Arial;padding:24px}h2,p{text-align:center}table{width:100%;border-collapse:collapse}th,td{border:1px solid #333;padding:8px;text-align:center}td:nth-child(2){text-align:left}</style></head><body><h2>PESANTREN DARUL ULUM SUMBER KUNING</h2><p>REKAP ABSENSI GURU ${jenis.toUpperCase()}<br>Lembaga ${aman(lembaga)}${harian?"<br>Tanggal "+document.getElementById("kepalaRekapTanggal").value:""}</p><table><thead><tr>${header}</tr></thead><tbody>${baris}</tbody></table><p>Dicetak ${new Date().toLocaleDateString("id-ID")}</p><script>window.onload=()=>window.print();<\/script></body></html>`);w.document.close();
+}
+
 async function muatData(){
  const {data:teachers,error:e1}=await db.from("teachers").select("id,full_name,role,is_active");
  if(e1){alert("Gagal mengambil data guru: "+e1.message);return;}
  daftarGuru=teachers||[];
+ if(profil && profil.role==="kepala"){
+  const {data:penempatan,error:errPenempatan}=await db.from("teacher_institutions").select("teacher_id,institution").eq("institution",window.lembagaKepalaAktif);
+  if(errPenempatan){document.getElementById("pesanKepala").textContent="Gagal memuat penempatan guru untuk rekap: "+errPenempatan.message;return;}
+  penempatanGuru=penempatan||[];
+  const now=new Date();
+  document.getElementById("kepalaRekapTanggal").value=tanggalHariIni();
+  document.getElementById("kepalaRekapBulan").value=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}`;
+  document.getElementById("kepalaRekapTahun").value=String(now.getMonth()>=6?now.getFullYear():now.getFullYear()-1);
+  document.getElementById("kepalaRekapSemester").value=now.getMonth()>=6?"1":"2";
+ }
  if(profil && profil.role==="admin"){
   const {data:penempatan,error:errPenempatan}=await db.from("teacher_institutions").select("teacher_id,institution");
   if(errPenempatan){alert("Gagal mengambil penempatan guru: "+errPenempatan.message);return;}
@@ -2306,7 +2626,9 @@ function tampilKelolaGuru(){
   <td><span class="${g.is_active?'status-aktif':'status-nonaktif'}">${g.is_active?'AKTIF':'NONAKTIF'}</span></td>
   <td>
    <button class="secondary" onclick="simpanNamaGuru('${g.id}')">SIMPAN NAMA</button>
+   <button class="secondary" onclick="gantiPasswordAkun('${g.id}','${aman(g.full_name)}')">GANTI PASSWORD</button>
    <button class="${g.is_active?'danger':'activate'}" onclick="ubahStatusGuru('${g.id}',${!g.is_active})">${g.is_active?'NONAKTIFKAN':'AKTIFKAN'}</button>
+   <button class="danger" onclick="hapusAkun('${g.id}','${aman(g.full_name)}','guru')">HAPUS AKUN</button>
   </td>
  </tr>`).join("");
  if(!guru.length) document.getElementById("kelolaGuru").innerHTML='<tr><td colspan="4">Belum ada akun guru.</td></tr>';
@@ -2356,10 +2678,59 @@ function tampilKelolaKepala(){
    <td><select id="lembagaKepala-${k.id}">${pilihan}</select>
        <button class="secondary" onclick="ubahLembagaKepala('${k.id}')">SIMPAN</button></td>
    <td><span class="${k.is_active?'status-aktif':'status-nonaktif'}">${k.is_active?'AKTIF':'NONAKTIF'}</span></td>
-   <td><button class="${k.is_active?'danger':'activate'}" onclick="ubahStatusKepala('${k.id}',${!k.is_active})">${k.is_active?'NONAKTIFKAN':'AKTIFKAN'}</button></td>
+   <td>
+    <button class="secondary" onclick="editNamaAkun('${k.id}','kepala')">EDIT NAMA</button>
+    <button class="secondary" onclick="gantiPasswordAkun('${k.id}','${aman(k.full_name)}')">GANTI PASSWORD</button>
+    <button class="${k.is_active?'danger':'activate'}" onclick="ubahStatusKepala('${k.id}',${!k.is_active})">${k.is_active?'NONAKTIFKAN':'AKTIFKAN'}</button>
+    <button class="danger" onclick="hapusAkun('${k.id}','${aman(k.full_name)}','kepala')">HAPUS AKUN</button>
+   </td>
   </tr>`;
  }).join("");
  if(!kepala.length)tbody.innerHTML='<tr><td colspan="5">Belum ada akun Kepala Lembaga.</td></tr>';
+}
+
+async function panggilKelolaAkun(payload){
+ if(!profil || profil.role!=="admin"){alert("Hanya Admin Utama yang boleh mengelola akun.");return {error:{message:"Akses ditolak."}};}
+ const {data,error}=await db.functions.invoke("kelola-akun-guru",{body:payload});
+ if(error){
+  let detail=error.message||"Tidak dapat menghubungi fungsi pengelolaan akun.";
+  if(error.context&&typeof error.context.json==="function")try{const isi=await error.context.json();if(isi.error)detail=isi.error;}catch(_){}
+  return {error:{message:detail}};
+ }
+ if(data?.error)return {error:{message:data.error}};
+ return {data};
+}
+
+async function editNamaAkun(id,role){
+ if(!profil||profil.role!=="admin")return;
+ const akun=daftarGuru.find(x=>x.id===id&&x.role===role);if(!akun)return;
+ const namaBaru=prompt("Nama baru untuk "+akun.full_name+":",akun.full_name);
+ if(namaBaru===null)return;
+ if(!namaBaru.trim()){alert("Nama tidak boleh kosong.");return;}
+ const {error}=await db.from("teachers").update({full_name:namaBaru.trim()}).eq("id",id).eq("role",role);
+ if(error){alert("Gagal mengubah nama: "+error.message);return;}
+ alert("Nama akun berhasil diperbarui.");await muatData();
+}
+
+async function gantiPasswordAkun(id,nama){
+ if(!profil||profil.role!=="admin")return;
+ const password=prompt("Masukkan password baru untuk "+nama+" (minimal 8 karakter):");
+ if(password===null)return;
+ if(password.length<8){alert("Password minimal 8 karakter.");return;}
+ if(!confirm("Yakin mengganti password akun "+nama+"?"))return;
+ const hasil=await panggilKelolaAkun({action:"reset_password",user_id:id,password_baru:password});
+ if(hasil.error){alert("Gagal mengganti password: "+hasil.error.message);return;}
+ alert("Password akun "+nama+" berhasil diganti.");
+}
+
+async function hapusAkun(id,nama,role){
+ if(!profil||profil.role!=="admin")return;
+ if(id===profil.id){alert("Admin Utama tidak boleh menghapus akunnya sendiri.");return;}
+ const konfirmasi=prompt("Untuk menghapus akun "+nama+", ketik HAPUS:");
+ if(konfirmasi!=="HAPUS")return;
+ const hasil=await panggilKelolaAkun({action:"delete_user",user_id:id,role});
+ if(hasil.error){alert("Gagal menghapus akun: "+hasil.error.message);return;}
+ alert("Akun "+nama+" berhasil dihapus.");await muatData();
 }
 
 async function tambahKepala(){
@@ -2513,8 +2884,7 @@ function bukaWhatsAppLaporan(){
 
 <script>
 // Accordion universal: judul setiap bagian dapat ditekan untuk buka/tutup.
-document.addEventListener('DOMContentLoaded', function(){
-  function makeDetailsFromPanel(el, fallback){
+function makeDetailsFromPanel(el, fallback){
     if(!el || el.dataset.accordionDone==='1') return;
     const heading=el.querySelector(':scope > h3');
     if(!heading) return;
@@ -2533,7 +2903,7 @@ document.addEventListener('DOMContentLoaded', function(){
       node=next;
     }
     d.appendChild(summary); d.appendChild(content);
-    if(el.id==='ruangDiskusiPanel') d.open=true;
+    // Semua menu accordion, termasuk Ruang Diskusi, dimulai dalam keadaan tertutup.
     el.replaceWith(d);
     return d;
   }
@@ -2564,12 +2934,350 @@ document.addEventListener('DOMContentLoaded', function(){
   }
 
 
+
+// ================= ABSENSI SISWA =================
+let daftarSiswaAktif = [];
+let editSiswaId = null;
+
+function lembagaSiswaDiizinkan(){
+ if(!profil) return [];
+ if(profil.role==="admin") return [...DAFTAR_LEMBAGA];
+ if(profil.role==="kepala") return [window.lembagaKepalaAktif].filter(Boolean);
+ return [];
+}
+function isiPilihanLembagaSiswa(){
+ const daftar=profil?.role==="guru" ? (Array.from(document.getElementById("institution")?.options||[]).map(o=>o.value).filter(v=>v && DAFTAR_LEMBAGA.includes(v))) : lembagaSiswaDiizinkan();
+ for(const id of ["siswaLembaga","absSiswaLembaga"]){
+  const el=document.getElementById(id); if(!el) continue;
+  el.innerHTML=daftar.map(l=>`<option value="${aman(l)}">${aman(l)}</option>`).join("");
+  if(daftar.length===1) el.value=daftar[0];
+ }
+}
+async function muatDataSiswa(){
+ const lembaga=document.getElementById("siswaLembaga")?.value;
+ if(!lembaga){return;}
+ const {data,error}=await db.from("students").select("id,student_code,full_name,gender,institution,class_name,is_active").eq("institution",lembaga).order("class_name").order("full_name");
+ if(error){document.getElementById("pesanDataSiswa").textContent="Gagal memuat: "+error.message;return;}
+ daftarSiswaAktif=data||[]; tampilkanDaftarSiswa();
+}
+function tampilkanDaftarSiswa(){
+ const filter=(document.getElementById("filterKelasSiswa")?.value||"").trim().toLowerCase();
+ const rows=daftarSiswaAktif.filter(x=>!filter||String(x.class_name).toLowerCase().includes(filter));
+ const body=document.getElementById("tabelDataSiswa");
+ if(!body)return;
+ body.innerHTML=rows.map((x,i)=>`<tr><td>${i+1}</td><td>${aman(x.student_code||"-")}</td><td>${aman(x.full_name)}</td><td>${aman(x.class_name)}</td><td>${x.is_active?"Aktif":"Nonaktif"}</td><td><button class="secondary" type="button" onclick="editDataSiswa('${x.id}')">EDIT</button><button class="danger" type="button" onclick="ubahStatusSiswa('${x.id}',${!x.is_active})">${x.is_active?"NONAKTIFKAN":"AKTIFKAN"}</button></td></tr>`).join("")||'<tr><td colspan="6">Belum ada data siswa.</td></tr>';
+}
+async function simpanDataSiswa(){
+ const institution=document.getElementById("siswaLembaga").value;
+ const full_name=document.getElementById("siswaNama").value.trim();
+ const class_name=document.getElementById("siswaKelas").value.trim();
+ const student_code=document.getElementById("siswaKode").value.trim()||null;
+ const gender=document.getElementById("siswaGender").value||null;
+ const msg=document.getElementById("pesanDataSiswa");
+ if(!institution||!full_name||!class_name){msg.textContent="Lembaga, nama, dan kelas wajib diisi.";return;}
+ if(profil.role==="kepala" && institution!==window.lembagaKepalaAktif){msg.textContent="Anda hanya dapat mengelola lembaga sendiri.";return;}
+ const payload={student_code,full_name,gender,institution,class_name,is_active:true};
+ let q;
+ if(editSiswaId) q=await db.from("students").update(payload).eq("id",editSiswaId).select().single();
+ else q=await db.from("students").insert({...payload,created_by:pengguna.id}).select().single();
+ if(q.error){msg.textContent="Gagal menyimpan: "+q.error.message;return;}
+ msg.textContent="Data siswa berhasil disimpan.";
+ batalEditSiswa(); await muatDataSiswa();
+}
+function editDataSiswa(id){
+ const x=daftarSiswaAktif.find(a=>a.id===id);if(!x)return;
+ editSiswaId=id;document.getElementById("siswaKode").value=x.student_code||"";
+ document.getElementById("siswaNama").value=x.full_name;document.getElementById("siswaGender").value=x.gender||"";
+ document.getElementById("siswaKelas").value=x.class_name;document.getElementById("siswaLembaga").value=x.institution;
+ document.getElementById("pesanDataSiswa").textContent="Sedang mengedit: "+x.full_name;
+ document.getElementById("panelDataSiswa").scrollIntoView({behavior:"smooth"});
+}
+function batalEditSiswa(){
+ editSiswaId=null;
+ for(const id of ["siswaKode","siswaNama","siswaKelas"])document.getElementById(id).value="";
+ document.getElementById("siswaGender").value="";
+}
+async function ubahStatusSiswa(id,is_active){
+ const {error}=await db.from("students").update({is_active}).eq("id",id);
+ if(error){alert("Gagal mengubah status: "+error.message);return;}
+ await muatDataSiswa();
+}
+function unduhTemplateSiswa(){
+ const csv="NIS,Nama,Jenis Kelamin,Kelas\n12345,Ahmad,L,Kelas 1\n";
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.download="template-data-siswa.csv";a.click();URL.revokeObjectURL(a.href);
+}
+async function imporDataSiswa(){
+ const file=document.getElementById("fileImporSiswa").files[0],institution=document.getElementById("siswaLembaga").value,msg=document.getElementById("pesanImporSiswa");
+ if(!file||!institution){msg.textContent="Pilih lembaga dan berkas terlebih dahulu.";return;}
+ try{
+  let rows;
+  if(file.name.toLowerCase().endsWith(".csv")){
+   const text=await file.text(); const lines=text.replace(/^\uFEFF/,"").split(/\r?\n/).filter(Boolean);
+   const parseLine=line=>line.split(",").map(v=>v.trim().replace(/^"|"$/g,""));
+   const heads=parseLine(lines.shift()).map(h=>h.toLowerCase());
+   rows=lines.map(line=>{const a=parseLine(line);return Object.fromEntries(heads.map((h,i)=>[h,a[i]||""]));});
+  }else{
+   if(!window.XLSX)throw new Error("Pembaca Excel belum termuat. Coba muat ulang halaman.");
+   const wb=XLSX.read(await file.arrayBuffer(),{type:"array"});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:""});
+  }
+  const norm=v=>String(v||"").trim().toLowerCase().replace(/[\s_/-]+/g,"");
+  const get=(r,keys)=>{const k=Object.keys(r).find(x=>keys.includes(norm(x)));return k?r[k]:"";};
+  const data=rows.map(r=>({student_code:String(get(r,["nis","kode","nomorinduk"])||"").trim()||null,full_name:String(get(r,["nama","namasiswa","namalengkap"])||"").trim(),gender:(()=>{const g=String(get(r,["jeniskelamin","gender"])||"").trim().toUpperCase();return ["L","P"].includes(g)?g:null;})(),class_name:String(get(r,["kelas","rombel"])||"").trim(),institution,is_active:true,created_by:pengguna.id})).filter(x=>x.full_name&&x.class_name);
+  if(!data.length)throw new Error("Tidak ada baris valid. Pastikan kolom Nama dan Kelas terisi.");
+  const {error}=await db.from("students").insert(data);
+  if(error)throw error;
+  msg.textContent=`Berhasil mengimpor ${data.length} siswa.`;document.getElementById("fileImporSiswa").value="";await muatDataSiswa();
+ }catch(e){msg.textContent="Impor gagal: "+(e.message||e);}
+}
+async function muatKelasAbsensiSiswa(){
+ const institution=document.getElementById("absSiswaLembaga").value,sel=document.getElementById("absSiswaKelas");
+ sel.innerHTML='<option value="">Memuat kelas...</option>';
+ if(!institution){sel.innerHTML='<option value="">Pilih kelas</option>';return;}
+ const {data,error}=await db.from("students").select("class_name").eq("institution",institution).eq("is_active",true);
+ if(error){sel.innerHTML='<option value="">Gagal memuat kelas</option>';return;}
+ const classes=[...new Set((data||[]).map(x=>x.class_name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"id",{numeric:true}));
+ sel.innerHTML='<option value="">Pilih kelas</option>'+classes.map(k=>`<option value="${aman(k)}">${aman(k)}</option>`).join("");
+ document.getElementById("tabelAbsensiSiswa").innerHTML='<tr><td colspan="4">Pilih kelas.</td></tr>';
+}
+async function muatDaftarAbsensiSiswa(){
+ const institution=document.getElementById("absSiswaLembaga").value,class_name=document.getElementById("absSiswaKelas").value,date=document.getElementById("absSiswaTanggal").value;
+ const body=document.getElementById("tabelAbsensiSiswa");
+ if(!institution||!class_name||!date){body.innerHTML='<tr><td colspan="4">Pilih lembaga, kelas, dan tanggal.</td></tr>';return;}
+ const {data:students,error}=await db.from("students").select("id,full_name").eq("institution",institution).eq("class_name",class_name).eq("is_active",true).order("full_name");
+ if(error){body.innerHTML=`<tr><td colspan="4">${aman(error.message)}</td></tr>`;return;}
+ const {data:att,error:ea}=await db.from("student_attendance").select("student_id,status,notes").eq("institution",institution).eq("class_name",class_name).eq("attendance_date",date);
+ if(ea){document.getElementById("pesanAbsensiSiswa").textContent="Gagal membaca absensi: "+ea.message;return;}
+ const map=new Map((att||[]).map(x=>[x.student_id,x]));
+ body.innerHTML=(students||[]).map((x,i)=>{const a=map.get(x.id)||{};return `<tr><td>${i+1}</td><td>${aman(x.full_name)}</td><td><select class="status-abs-siswa" data-id="${x.id}"><option value="hadir" ${a.status==="hadir"?"selected":""}>Hadir</option><option value="sakit" ${a.status==="sakit"?"selected":""}>Sakit</option><option value="izin" ${a.status==="izin"?"selected":""}>Izin</option><option value="alpa" ${a.status==="alpa"?"selected":""}>Alpa</option></select></td><td><input class="catatan-abs-siswa" data-id="${x.id}" value="${aman(a.notes||"")}" placeholder="Opsional"></td></tr>`;}).join("")||'<tr><td colspan="4">Belum ada siswa aktif di kelas ini.</td></tr>';
+ document.getElementById("pesanAbsensiSiswa").textContent=`Memuat ${students?.length||0} siswa.`;
+}
+async function simpanAbsensiSiswa(){
+ const institution=document.getElementById("absSiswaLembaga").value,class_name=document.getElementById("absSiswaKelas").value,attendance_date=document.getElementById("absSiswaTanggal").value,msg=document.getElementById("pesanAbsensiSiswa");
+ if(!institution||!class_name||!attendance_date){msg.textContent="Pilih lembaga, kelas, dan tanggal.";return;}
+ const statuses=[...document.querySelectorAll(".status-abs-siswa")];
+ if(!statuses.length){msg.textContent="Daftar siswa belum ditampilkan.";return;}
+ const rows=statuses.map(el=>({student_id:el.dataset.id,institution,class_name,attendance_date,status:el.value,notes:document.querySelector(`.catatan-abs-siswa[data-id="${el.dataset.id}"]`)?.value.trim()||null,recorded_by:pengguna.id}));
+ const {error}=await db.from("student_attendance").upsert(rows,{onConflict:"student_id,attendance_date"});
+ if(error){msg.textContent="Gagal menyimpan: "+error.message;return;}
+ msg.textContent=`Berhasil menyimpan absensi ${rows.length} siswa.`;
+}
+let dataRekapHarianSiswa = [];
+async function siapkanFilterRekapSiswa(){
+ const role=profil?.role, daftar=role==="admin"?[...DAFTAR_LEMBAGA]:role==="kepala"?[window.lembagaKepalaAktif].filter(Boolean):[];
+ const sel=document.getElementById("rekapSiswaLembaga"); if(!sel)return;
+ sel.innerHTML=daftar.map(l=>`<option value="${aman(l)}">${aman(l)}</option>`).join("");
+ if(daftar.length) sel.value=daftar[0];
+ const t=document.getElementById("rekapSiswaTanggal"); if(t&&!t.value)t.value=tanggalHariIni();
+ await muatKelasFilterRekapSiswa();
+}
+async function muatKelasFilterRekapSiswa(){
+ const lembaga=document.getElementById("rekapSiswaLembaga")?.value,sel=document.getElementById("rekapSiswaKelas"); if(!sel)return;
+ sel.innerHTML='<option value="">Semua kelas</option>'; if(!lembaga)return;
+ const {data,error}=await db.from("students").select("class_name").eq("institution",lembaga);
+ if(error){document.getElementById("pesanRekapSiswa").textContent="Gagal memuat kelas: "+error.message;return;}
+ [...new Set((data||[]).map(x=>x.class_name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"id",{numeric:true})).forEach(k=>sel.add(new Option(k,k)));
+}
+async function muatRekapHarianSiswa(){
+ const lembaga=document.getElementById("rekapSiswaLembaga").value,tanggal=document.getElementById("rekapSiswaTanggal").value,kelas=document.getElementById("rekapSiswaKelas").value,msg=document.getElementById("pesanRekapSiswa");
+ if(!lembaga||!tanggal){msg.textContent="Pilih lembaga dan tanggal.";return;}
+ let q=db.from("student_attendance").select("student_id,institution,class_name,attendance_date,status,notes").eq("institution",lembaga).eq("attendance_date",tanggal).order("class_name");
+ if(kelas)q=q.eq("class_name",kelas);
+ const {data,error}=await q;
+ if(error){msg.textContent="Gagal memuat rekap: "+error.message;return;}
+ const ids=[...new Set((data||[]).map(x=>x.student_id))]; let students=[];
+ if(ids.length){const r=await db.from("students").select("id,student_code,full_name,class_name").in("id",ids);if(r.error){msg.textContent="Gagal membaca data siswa: "+r.error.message;return;}students=r.data||[];}
+ const byId=new Map(students.map(x=>[x.id,x]));
+ dataRekapHarianSiswa=(data||[]).map(a=>({...a,...(byId.get(a.student_id)||{})})).sort((a,b)=>String(a.class_name||a.class_name).localeCompare(String(b.class_name||b.class_name),"id",{numeric:true})||String(a.full_name||"").localeCompare(String(b.full_name||""),"id"));
+ const count={hadir:0,sakit:0,izin:0,alpa:0};dataRekapHarianSiswa.forEach(x=>count[x.status]=(count[x.status]||0)+1);
+ document.getElementById("ringkasanRekapSiswa").innerHTML=`<div class="card"><div>Hadir</div><h2>${count.hadir}</h2></div><div class="card"><div>Sakit</div><h2>${count.sakit}</h2></div><div class="card"><div>Izin</div><h2>${count.izin}</h2></div><div class="card"><div>Alpa</div><h2>${count.alpa}</h2></div>`;
+ document.getElementById("tabelRekapSiswa").innerHTML=dataRekapHarianSiswa.map((x,i)=>`<tr><td>${i+1}</td><td>${aman(x.student_code||"-")}</td><td>${aman(x.full_name||"Data siswa tidak ditemukan")}</td><td>${aman(x.class_name||x.class_name||"-")}</td><td>${aman((x.status||"").toUpperCase())}</td><td>${aman(x.notes||"-")}</td></tr>`).join("")||'<tr><td colspan="6">Belum ada catatan absensi pada tanggal ini.</td></tr>';
+ msg.textContent=`Rekap ${lembaga}, ${tanggal}: ${dataRekapHarianSiswa.length} catatan.`;
+}
+function cetakRekapHarianSiswa(){
+ const lembaga=document.getElementById("rekapSiswaLembaga").value,tanggal=document.getElementById("rekapSiswaTanggal").value;
+ if(!dataRekapHarianSiswa.length){alert("Tampilkan rekap terlebih dahulu.");return;}
+ const counts={hadir:0,sakit:0,izin:0,alpa:0};dataRekapHarianSiswa.forEach(x=>counts[x.status]=(counts[x.status]||0)+1);
+ const rows=dataRekapHarianSiswa.map((x,i)=>`<tr><td>${i+1}</td><td>${aman(x.student_code||"-")}</td><td>${aman(x.full_name||"-")}</td><td>${aman(x.class_name||"-")}</td><td>${aman((x.status||"").toUpperCase())}</td><td>${aman(x.notes||"-")}</td></tr>`).join("");
+ const w=window.open("","_blank");if(!w){alert("Izinkan pop-up untuk mencetak laporan.");return;}
+ w.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Rekap Absensi Siswa</title><style>body{font-family:Arial;padding:24px}h2,p{text-align:center}table{width:100%;border-collapse:collapse;margin-top:18px}th,td{border:1px solid #333;padding:7px;text-align:left}th{text-align:center}.sum{text-align:center;margin:15px}</style></head><body><h2>PESANTREN DARUL ULUM SUMBER KUNING</h2><p>REKAP HARIAN ABSENSI SISWA</p><p>Lembaga: ${aman(lembaga)} | Tanggal: ${aman(tanggal)}</p><p class="sum">Hadir: ${counts.hadir} | Sakit: ${counts.sakit} | Izin: ${counts.izin} | Alpa: ${counts.alpa}</p><table><thead><tr><th>No</th><th>NIS</th><th>Nama</th><th>Kelas</th><th>Status</th><th>Keterangan</th></tr></thead><tbody>${rows}</tbody></table><script>window.onload=()=>{window.focus();window.print();};<\/script></body></html>`);w.document.close();
+}
+
+let dataRekapBulananSiswa=[];
+async function siapkanFilterRekapBulananSiswa(){
+ const role=profil?.role, daftar=role==="admin"?[...DAFTAR_LEMBAGA]:role==="kepala"?[window.lembagaKepalaAktif].filter(Boolean):[];
+ const sel=document.getElementById("rekapBulananLembaga"); if(!sel)return;
+ sel.innerHTML=daftar.map(l=>`<option value="${aman(l)}">${aman(l)}</option>`).join("");
+ if(daftar.length)sel.value=daftar[0];
+ const bulan=document.getElementById("rekapBulananBulan"); if(bulan&&!bulan.value)bulan.value=new Date().toISOString().slice(0,7);
+ await muatKelasFilterRekapBulananSiswa();
+}
+async function muatKelasFilterRekapBulananSiswa(){
+ const lembaga=document.getElementById("rekapBulananLembaga")?.value,sel=document.getElementById("rekapBulananKelas");if(!sel)return;
+ sel.innerHTML='<option value="">Semua kelas</option>';if(!lembaga)return;
+ const {data,error}=await db.from("students").select("class_name").eq("institution",lembaga);
+ if(error){document.getElementById("pesanRekapBulananSiswa").textContent="Gagal memuat kelas: "+error.message;return;}
+ [...new Set((data||[]).map(x=>x.class_name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"id",{numeric:true})).forEach(k=>sel.add(new Option(k,k)));
+}
+async function muatRekapBulananSiswa(){
+ const lembaga=document.getElementById("rekapBulananLembaga").value,bulan=document.getElementById("rekapBulananBulan").value,kelas=document.getElementById("rekapBulananKelas").value,msg=document.getElementById("pesanRekapBulananSiswa");
+ if(!lembaga||!/^\d{4}-\d{2}$/.test(bulan)){msg.textContent="Pilih lembaga dan bulan yang benar.";return;}
+ const [tahun,bln]=bulan.split("-").map(Number),awal=`${bulan}-01`,akhir=new Date(Date.UTC(tahun,bln,0)).toISOString().slice(0,10);
+ let q=db.from("student_attendance").select("student_id,institution,class_name,attendance_date,status").eq("institution",lembaga).gte("attendance_date",awal).lte("attendance_date",akhir).order("class_name");
+ if(kelas)q=q.eq("class_name",kelas);
+ const {data,error}=await q;if(error){msg.textContent="Gagal memuat rekap bulanan: "+error.message;return;}
+ const ids=[...new Set((data||[]).map(x=>x.student_id))];let students=[];
+ if(ids.length){const r=await db.from("students").select("id,student_code,full_name,class_name").in("id",ids);if(r.error){msg.textContent="Gagal membaca data siswa: "+r.error.message;return;}students=r.data||[];}
+ const byId=new Map(students.map(x=>[x.id,x])),map=new Map();
+ (data||[]).forEach(a=>{const st=byId.get(a.student_id);if(!st)return;let row=map.get(a.student_id);if(!row){row={student_id:a.student_id,student_code:st.student_code,full_name:st.full_name,class_name:st.class_name,hadir:0,sakit:0,izin:0,alpa:0,total:0};map.set(a.student_id,row);}if(Object.prototype.hasOwnProperty.call(row,a.status)){row[a.status]++;row.total++;}});
+ dataRekapBulananSiswa=[...map.values()].map(x=>({...x,persen:x.total?Math.round(x.hadir/x.total*100):0})).sort((a,b)=>String(a.class_name).localeCompare(String(b.class_name),"id",{numeric:true})||String(a.full_name).localeCompare(String(b.full_name),"id"));
+ const total={hadir:0,sakit:0,izin:0,alpa:0};dataRekapBulananSiswa.forEach(x=>Object.keys(total).forEach(k=>total[k]+=x[k]));
+ document.getElementById("ringkasanRekapBulananSiswa").innerHTML=`<div class="card"><div>Hadir</div><h2>${total.hadir}</h2></div><div class="card"><div>Sakit</div><h2>${total.sakit}</h2></div><div class="card"><div>Izin</div><h2>${total.izin}</h2></div><div class="card"><div>Alpa</div><h2>${total.alpa}</h2></div>`;
+ document.getElementById("tabelRekapBulananSiswa").innerHTML=dataRekapBulananSiswa.map((x,i)=>`<tr><td>${i+1}</td><td>${aman(x.student_code||"-")}</td><td>${aman(x.full_name)}</td><td>${aman(x.class_name)}</td><td>${x.hadir}</td><td>${x.sakit}</td><td>${x.izin}</td><td>${x.alpa}</td><td>${x.persen}%</td></tr>`).join("")||'<tr><td colspan="9">Belum ada catatan absensi pada bulan ini.</td></tr>';
+ msg.textContent=`Rekap ${lembaga}, ${bulan}: ${dataRekapBulananSiswa.length} siswa.`;
+}
+function unduhRekapBulananSiswaCSV(){
+ if(!dataRekapBulananSiswa.length){alert("Tampilkan rekap bulanan terlebih dahulu.");return;}
+ const rows=[["NIS","Nama Siswa","Kelas","Hadir","Sakit","Izin","Alpa","Persentase Hadir"],...dataRekapBulananSiswa.map(x=>[x.student_code||"",x.full_name,x.class_name,x.hadir,x.sakit,x.izin,x.alpa,x.persen+"%"] )];
+ const csv="\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=`rekap-absensi-siswa-${document.getElementById("rekapBulananLembaga").value}-${document.getElementById("rekapBulananBulan").value}.csv`;a.click();URL.revokeObjectURL(url);
+}
+function cetakRekapBulananSiswa(){
+ if(!dataRekapBulananSiswa.length){alert("Tampilkan rekap bulanan terlebih dahulu.");return;}
+ const lembaga=document.getElementById("rekapBulananLembaga").value,bulan=document.getElementById("rekapBulananBulan").value;
+ const rows=dataRekapBulananSiswa.map((x,i)=>`<tr><td>${i+1}</td><td>${aman(x.student_code||"-")}</td><td>${aman(x.full_name)}</td><td>${aman(x.class_name)}</td><td>${x.hadir}</td><td>${x.sakit}</td><td>${x.izin}</td><td>${x.alpa}</td><td>${x.persen}%</td></tr>`).join("");
+ const w=window.open("","_blank");if(!w){alert("Izinkan pop-up untuk mencetak laporan.");return;}
+ w.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Rekap Bulanan Siswa</title><style>body{font-family:Arial;padding:24px}h2,p{text-align:center}table{width:100%;border-collapse:collapse;margin-top:18px}th,td{border:1px solid #333;padding:7px;text-align:left}th{text-align:center}</style></head><body><h2>PESANTREN DARUL ULUM SUMBER KUNING</h2><p>REKAP BULANAN ABSENSI SISWA</p><p>Lembaga: ${aman(lembaga)} | Bulan: ${aman(bulan)}</p><table><thead><tr><th>No</th><th>NIS</th><th>Nama</th><th>Kelas</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alpa</th><th>% Hadir</th></tr></thead><tbody>${rows}</tbody></table><script>window.onload=()=>{window.focus();window.print();};<\/script></body></html>`);w.document.close();
+}
+
+
+let dataRekapSemesterSiswa=[];
+async function siapkanFilterRekapSemesterSiswa(){
+ const role=profil?.role,daftar=role==="admin"?[...DAFTAR_LEMBAGA]:role==="kepala"?[window.lembagaKepalaAktif].filter(Boolean):[];
+ const sel=document.getElementById("rekapSemesterLembaga");if(!sel)return;
+ sel.innerHTML=daftar.map(l=>`<option value="${aman(l)}">${aman(l)}</option>`).join("");
+ if(daftar.length)sel.value=daftar[0];
+ const th=document.getElementById("rekapSemesterTahun");
+ if(th&&!th.value)th.value=new Date().getMonth()>=6?new Date().getFullYear():new Date().getFullYear()-1;
+ await muatKelasFilterRekapSemesterSiswa();
+}
+async function muatKelasFilterRekapSemesterSiswa(){
+ const lembaga=document.getElementById("rekapSemesterLembaga")?.value,sel=document.getElementById("rekapSemesterKelas");if(!sel)return;
+ sel.innerHTML='<option value="">Semua kelas</option>';if(!lembaga)return;
+ const {data,error}=await db.from("students").select("class_name").eq("institution",lembaga);
+ if(error){document.getElementById("pesanRekapSemesterSiswa").textContent="Gagal memuat kelas: "+error.message;return;}
+ [...new Set((data||[]).map(x=>x.class_name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"id",{numeric:true})).forEach(k=>sel.add(new Option(k,k)));
+}
+async function muatRekapSemesterSiswa(){
+ const lembaga=document.getElementById("rekapSemesterLembaga").value,tahun=Number(document.getElementById("rekapSemesterTahun").value);
+ const semester=document.getElementById("rekapSemesterPilihan").value,kelas=document.getElementById("rekapSemesterKelas").value,msg=document.getElementById("pesanRekapSemesterSiswa");
+ dataRekapSemesterSiswa=[];
+ if(!lembaga||!Number.isInteger(tahun)||tahun<2000||tahun>2100){msg.textContent="Pilih lembaga dan tahun ajaran yang benar.";return;}
+ const awal=semester==="1"?`${tahun}-07-01`:`${tahun+1}-01-01`,akhir=semester==="1"?`${tahun}-12-31`:`${tahun+1}-06-30`;
+ let q=db.from("student_attendance").select("student_id,institution,class_name,attendance_date,status").eq("institution",lembaga).gte("attendance_date",awal).lte("attendance_date",akhir).order("class_name");
+ if(kelas)q=q.eq("class_name",kelas);
+ const {data,error}=await q;if(error){msg.textContent="Gagal memuat rekap semester: "+error.message;return;}
+ const ids=[...new Set((data||[]).map(x=>x.student_id))];let students=[];
+ if(ids.length){const r=await db.from("students").select("id,student_code,full_name,class_name").in("id",ids);if(r.error){msg.textContent="Gagal membaca data siswa: "+r.error.message;return;}students=r.data||[];}
+ const byId=new Map(students.map(x=>[x.id,x])),map=new Map();
+ (data||[]).forEach(a=>{const st=byId.get(a.student_id);if(!st)return;let row=map.get(a.student_id);if(!row){row={student_id:a.student_id,student_code:st.student_code,full_name:st.full_name,class_name:st.class_name,hadir:0,sakit:0,izin:0,alpa:0,total:0};map.set(a.student_id,row);}if(Object.prototype.hasOwnProperty.call(row,a.status)){row[a.status]++;row.total++;}});
+ dataRekapSemesterSiswa=[...map.values()].map(x=>({...x,persen:x.total?Math.round(x.hadir/x.total*100):0})).sort((a,b)=>String(a.class_name).localeCompare(String(b.class_name),"id",{numeric:true})||String(a.full_name).localeCompare(String(b.full_name),"id"));
+ const total={hadir:0,sakit:0,izin:0,alpa:0};dataRekapSemesterSiswa.forEach(x=>Object.keys(total).forEach(k=>total[k]+=x[k]));
+ document.getElementById("ringkasanRekapSemesterSiswa").innerHTML=`<div class="card"><div>Hadir</div><h2>${total.hadir}</h2></div><div class="card"><div>Sakit</div><h2>${total.sakit}</h2></div><div class="card"><div>Izin</div><h2>${total.izin}</h2></div><div class="card"><div>Alpa</div><h2>${total.alpa}</h2></div>`;
+ document.getElementById("tabelRekapSemesterSiswa").innerHTML=dataRekapSemesterSiswa.map((x,i)=>`<tr><td>${i+1}</td><td>${aman(x.student_code||"-")}</td><td>${aman(x.full_name)}</td><td>${aman(x.class_name)}</td><td>${x.hadir}</td><td>${x.sakit}</td><td>${x.izin}</td><td>${x.alpa}</td><td>${x.persen}%</td></tr>`).join("")||'<tr><td colspan="9">Belum ada catatan absensi pada semester ini.</td></tr>';
+ msg.textContent=`Rekap ${lembaga}, Semester ${semester} (${awal} sampai ${akhir}): ${dataRekapSemesterSiswa.length} siswa.`;
+}
+function unduhRekapSemesterSiswaCSV(){
+ if(!dataRekapSemesterSiswa.length){alert("Tampilkan rekap semester terlebih dahulu.");return;}
+ const lembaga=document.getElementById("rekapSemesterLembaga").value,tahun=document.getElementById("rekapSemesterTahun").value,semester=document.getElementById("rekapSemesterPilihan").value;
+ const rows=[["NIS","Nama Siswa","Kelas","Hadir","Sakit","Izin","Alpa","Persentase Hadir"],...dataRekapSemesterSiswa.map(x=>[x.student_code||"",x.full_name,x.class_name,x.hadir,x.sakit,x.izin,x.alpa,x.persen+"%"])];
+ const csv="\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=`rekap-semester-siswa-${lembaga}-${tahun}-${semester}.csv`;a.click();URL.revokeObjectURL(url);
+}
+function cetakRekapSemesterSiswa(){
+ if(!dataRekapSemesterSiswa.length){alert("Tampilkan rekap semester terlebih dahulu.");return;}
+ const lembaga=document.getElementById("rekapSemesterLembaga").value,tahun=document.getElementById("rekapSemesterTahun").value,semester=document.getElementById("rekapSemesterPilihan").value;
+ const awal=semester==="1"?`${tahun}-07-01`:`${Number(tahun)+1}-01-01`,akhir=semester==="1"?`${tahun}-12-31`:`${Number(tahun)+1}-06-30`;
+ const rows=dataRekapSemesterSiswa.map((x,i)=>`<tr><td>${i+1}</td><td>${aman(x.student_code||"-")}</td><td>${aman(x.full_name)}</td><td>${aman(x.class_name)}</td><td>${x.hadir}</td><td>${x.sakit}</td><td>${x.izin}</td><td>${x.alpa}</td><td>${x.persen}%</td></tr>`).join("");
+ const w=window.open("","_blank");if(!w){alert("Izinkan pop-up untuk mencetak laporan.");return;}
+ w.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Rekap Semester Siswa</title><style>body{font-family:Arial;padding:24px}h2,p{text-align:center}table{width:100%;border-collapse:collapse;margin-top:18px}th,td{border:1px solid #333;padding:7px;text-align:left}th{text-align:center}</style></head><body><h2>PESANTREN DARUL ULUM SUMBER KUNING</h2><p>REKAP SEMESTER ABSENSI SISWA</p><p>Lembaga: ${aman(lembaga)} | Tahun Ajaran: ${tahun}/${Number(tahun)+1} | Semester: ${semester}</p><p>Periode: ${awal} sampai ${akhir}</p><table><thead><tr><th>No</th><th>NIS</th><th>Nama</th><th>Kelas</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alpa</th><th>% Hadir</th></tr></thead><tbody>${rows}</tbody></table><script>window.onload=()=>{window.focus();window.print();};<\/script></body></html>`);w.document.close();
+}
+
+async function siapkanMenuSiswa(){
+ const role=profil?.role;
+ const panelData=document.getElementById("panelDataSiswa");
+ const panelAbsensi=document.getElementById("panelAbsensiSiswa");
+ const panelRekap=document.getElementById("panelRekapAbsensiSiswa");
+ const panelBulanan=document.getElementById("panelRekapBulananSiswa");
+ const panelSemester=document.getElementById("panelRekapSemesterSiswa");
+ if(panelData) panelData.classList.toggle("hidden",!(role==="admin"||role==="kepala"));
+ if(panelAbsensi) panelAbsensi.classList.toggle("hidden",role!=="guru");
+ if(panelRekap) panelRekap.classList.toggle("hidden",!(role==="admin"||role==="kepala"));
+ if(panelBulanan) panelBulanan.classList.toggle("hidden",!(role==="admin"||role==="kepala"));
+ if(panelSemester) panelSemester.classList.toggle("hidden",!(role==="admin"||role==="kepala"));
+ isiPilihanLembagaSiswa();
+ if(role==="admin"||role==="kepala"){
+  const daftar=lembagaSiswaDiizinkan();
+  const pilih=document.getElementById("siswaLembaga");
+  if(pilih && daftar.length){
+   pilih.innerHTML=daftar.map(l=>`<option value="${aman(l)}">${aman(l)}</option>`).join("");
+   pilih.value=daftar[0];
+  }
+  await muatDataSiswa();
+  await siapkanFilterRekapSiswa();
+  await siapkanFilterRekapBulananSiswa();
+  await siapkanFilterRekapSemesterSiswa();
+ }
+ if(role==="guru"){
+  const tgl=document.getElementById("absSiswaTanggal");tgl.value=tanggalHariIni();
+  const {data,error}=await db.from("teacher_institutions").select("institution").eq("teacher_id",pengguna.id);
+  if(error){document.getElementById("pesanAbsensiSiswa").textContent="Gagal membaca penempatan: "+error.message;return;}
+  const lembaga=[...new Set((data||[]).map(x=>x.institution).filter(x=>DAFTAR_LEMBAGA.includes(x)))];
+  const sel=document.getElementById("absSiswaLembaga");
+  sel.innerHTML=lembaga.map(l=>`<option value="${aman(l)}">${aman(l)}</option>`).join("");
+  if(lembaga.length)await muatKelasAbsensiSiswa();
+ }
+}
+
+document.addEventListener('DOMContentLoaded', function(){
   // Menu Kepala Lembaga dan riwayat guru dapat dibuka-tutup.
   makeDetailsFromPanel(document.getElementById('kepalaPanel'),'Dashboard Kepala Lembaga');
   makeDetailsFromPanel(document.getElementById('formGuru'),'Form Absensi Guru');
   makeDetailsFromPanel(document.getElementById('ruangDiskusiPanel'),'Ruang Diskusi Guru');
   makeDetailsFromPanel(document.getElementById('riwayatGuruPanel'),'Riwayat Absensi Saya');
+  makeDetailsFromPanel(document.getElementById('jurnalGuruPanel'),'Jurnal Mengajar Guru');
   makeDetailsFromPanel(document.getElementById('laporanWhatsAppPanel'),'Laporan Kehadiran Harian via WhatsApp');
+  // Panel siswa tetap sebagai panel biasa agar pengaturan hidden berdasarkan role
+  // bekerja langsung pada elemen asli; hak akses tetap diatur oleh siapkanMenuSiswa().
+
+  // Kembalikan pengelompokan menu utama yang sudah digunakan pada versi menu rapi.
+  const app=document.getElementById('appPanel');
+  if(app && !app.dataset.menuDirapikan){
+    app.dataset.menuDirapikan='1';
+    const label=(id,teks)=>{const e=document.createElement('div');e.className='menu-group-title';e.id=id;e.textContent=teks;return e;};
+    const data=app.querySelector('#panelDataSiswa');
+    const absS=app.querySelector('#panelAbsensiSiswa');
+    const rh=app.querySelector('#panelRekapAbsensiSiswa');
+    const rb=app.querySelector('#panelRekapBulananSiswa');
+    const rs=app.querySelector('#panelRekapSemesterSiswa');
+    const stats=app.querySelector(':scope > .cards');
+    const disk=app.querySelector('#ruangDiskusiPanel');
+    const wa=app.querySelector('#laporanWhatsAppPanel');
+    const guruForm=app.querySelector('#formGuru');
+    const riwayat=app.querySelector('#riwayatGuruPanel');
+    const jurnal=app.querySelector('#jurnalGuruPanel');
+    const moveBefore=(nodes,ref)=>nodes.filter(Boolean).forEach(n=>{if(ref)app.insertBefore(n,ref);});
+    // Ringkasan kehadiran ditempatkan paling atas, sebelum kelompok akademik.
+    if(stats){
+      const judulRingkasan=label('grupRingkasan','RINGKASAN KEHADIRAN');
+      app.insertBefore(judulRingkasan,app.firstChild);
+      app.insertBefore(stats,data||null);
+    }
+    if(data){app.insertBefore(label('grupAkademik','AKADEMIK & DATA SISWA'),data);moveBefore([data,absS,rh,rb,rs],null);}
+    const firstCom=disk||wa;
+    if(firstCom){app.insertBefore(label('grupKomunikasi','KOMUNIKASI & LAPORAN'),firstCom);moveBefore([disk,wa],null);}
+    const firstGuru=guruForm||riwayat||jurnal;
+    if(firstGuru){app.insertBefore(label('grupKehadiranGuru','KEHADIRAN GURU'),firstGuru);moveBefore([guruForm,riwayat,jurnal],firstGuru);}
+  }
 
   // Bagian dalam dashboard Kepala dan area Guru ikut menjadi sub-menu lipat.
   foldHeadingSections(document.getElementById('kepalaPanel'));
