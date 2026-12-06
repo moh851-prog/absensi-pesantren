@@ -428,6 +428,69 @@ header p{font-size:clamp(15px,2.5vw,21px)!important;margin:8px 0!important;color
  #appPanel .menu-icon-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
  #appPanel .menu-icon-grid > .accordion-panel > summary{min-height:104px}
 }
+
+/* Ruang diskusi dan kartu identitas tetap panel normal, lebar penuh. */
+#appPanel > #ruangDiskusiPanel,
+#appPanel > #kartuIdentitasGuru{
+  display:block;
+  width:100%;
+  max-width:100%;
+  box-sizing:border-box;
+  margin:10px 0 14px!important;
+}
+#appPanel > #ruangDiskusiPanel > summary{
+  min-height:0!important;
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  text-align:left!important;
+  padding:14px 16px!important;
+}
+#appPanel > #kartuIdentitasGuru{
+  padding:10px!important;
+  overflow:visible!important;
+}
+#appPanel > #kartuIdentitasGuru .toggle-kartu-identitas{
+  min-height:0!important;
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  text-align:left!important;
+  padding:12px 14px!important;
+}
+#appPanel > #kartuIdentitasGuru #isiKartuIdentitasGuru{
+  width:100%;
+  max-width:100%;
+  box-sizing:border-box;
+  padding:12px 4px!important;
+}
+#appPanel > #kartuIdentitasGuru .kartu-identitas-wrap{
+  width:100%;
+  max-width:100%;
+  overflow-x:auto;
+  justify-content:center;
+  box-sizing:border-box;
+}
+#appPanel > #kartuIdentitasGuru .kartu-ktp{
+  width:min(85.6mm,100%);
+  max-width:100%;
+  min-width:0;
+  transform:none!important;
+  margin:0 auto!important;
+}
+#appPanel > #kartuIdentitasGuru .ktp-body{
+  grid-template-columns:19mm minmax(0,1fr) 19mm;
+}
+#appPanel > #kartuIdentitasGuru .ktp-details,
+#appPanel > #kartuIdentitasGuru .ktp-name,
+#appPanel > #kartuIdentitasGuru .ktp-row span{
+  min-width:0;
+  overflow-wrap:anywhere;
+  word-break:normal;
+}
+
 </style>
 </head>
 <body>
@@ -3416,7 +3479,17 @@ document.addEventListener('DOMContentLoaded', function(){
       tersedia.forEach(item=>grid.appendChild(item));
     };
     buatGridIkon('grupAkademik',[data,absS,rh,rb,rs]);
-    buatGridIkon('grupKomunikasi',[disk,kartu,wa]);
+
+    // Ruang diskusi dan kartu identitas tetap tampil sebagai panel biasa,
+    // bukan kartu ikon. Hanya menu WhatsApp yang masuk ke grid ikon.
+    if(wa){
+      const judulKomunikasi=document.getElementById('grupKomunikasi');
+      const gridKomunikasi=document.createElement('div');
+      gridKomunikasi.className='menu-icon-grid';
+      wa.before(gridKomunikasi);
+      gridKomunikasi.appendChild(wa);
+    }
+
     buatGridIkon('grupKehadiranGuru',[riwayat,jurnal,guruForm]);
   }
 
