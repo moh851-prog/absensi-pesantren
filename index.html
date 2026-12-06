@@ -3229,8 +3229,13 @@ document.addEventListener('DOMContentLoaded', function(){
     const riwayat=app.querySelector('#riwayatGuruPanel');
     const jurnal=app.querySelector('#jurnalGuruPanel');
     const moveBefore=(nodes,ref)=>nodes.filter(Boolean).forEach(n=>{if(ref)app.insertBefore(n,ref);});
+    // Ringkasan kehadiran ditempatkan paling atas, sebelum kelompok akademik.
+    if(stats){
+      const judulRingkasan=label('grupRingkasan','RINGKASAN KEHADIRAN');
+      app.insertBefore(judulRingkasan,app.firstChild);
+      app.insertBefore(stats,data||null);
+    }
     if(data){app.insertBefore(label('grupAkademik','AKADEMIK & DATA SISWA'),data);moveBefore([data,absS,rh,rb,rs],stats);}
-    if(stats){app.insertBefore(label('grupRingkasan','RINGKASAN KEHADIRAN'),stats);}
     const firstCom=disk||wa;
     if(firstCom){app.insertBefore(label('grupKomunikasi','KOMUNIKASI & LAPORAN'),firstCom);moveBefore([disk,wa],null);}
     const firstGuru=guruForm||riwayat||jurnal;
