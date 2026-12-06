@@ -2465,7 +2465,9 @@ function tampilKelolaGuru(){
   <td><span class="${g.is_active?'status-aktif':'status-nonaktif'}">${g.is_active?'AKTIF':'NONAKTIF'}</span></td>
   <td>
    <button class="secondary" onclick="simpanNamaGuru('${g.id}')">SIMPAN NAMA</button>
+   <button class="secondary" onclick="gantiPasswordAkun('${g.id}','${aman(g.full_name)}')">GANTI PASSWORD</button>
    <button class="${g.is_active?'danger':'activate'}" onclick="ubahStatusGuru('${g.id}',${!g.is_active})">${g.is_active?'NONAKTIFKAN':'AKTIFKAN'}</button>
+   <button class="danger" onclick="hapusAkun('${g.id}','${aman(g.full_name)}','guru')">HAPUS AKUN</button>
   </td>
  </tr>`).join("");
  if(!guru.length) document.getElementById("kelolaGuru").innerHTML='<tr><td colspan="4">Belum ada akun guru.</td></tr>';
@@ -2515,10 +2517,59 @@ function tampilKelolaKepala(){
    <td><select id="lembagaKepala-${k.id}">${pilihan}</select>
        <button class="secondary" onclick="ubahLembagaKepala('${k.id}')">SIMPAN</button></td>
    <td><span class="${k.is_active?'status-aktif':'status-nonaktif'}">${k.is_active?'AKTIF':'NONAKTIF'}</span></td>
-   <td><button class="${k.is_active?'danger':'activate'}" onclick="ubahStatusKepala('${k.id}',${!k.is_active})">${k.is_active?'NONAKTIFKAN':'AKTIFKAN'}</button></td>
+   <td>
+    <button class="secondary" onclick="editNamaAkun('${k.id}','kepala')">EDIT NAMA</button>
+    <button class="secondary" onclick="gantiPasswordAkun('${k.id}','${aman(k.full_name)}')">GANTI PASSWORD</button>
+    <button class="${k.is_active?'danger':'activate'}" onclick="ubahStatusKepala('${k.id}',${!k.is_active})">${k.is_active?'NONAKTIFKAN':'AKTIFKAN'}</button>
+    <button class="danger" onclick="hapusAkun('${k.id}','${aman(k.full_name)}','kepala')">HAPUS AKUN</button>
+   </td>
   </tr>`;
  }).join("");
  if(!kepala.length)tbody.innerHTML='<tr><td colspan="5">Belum ada akun Kepala Lembaga.</td></tr>';
+}
+
+async function panggilKelolaAkun(payload){
+ if(!profil || profil.role!=="admin"){alert("Hanya Admin Utama yang boleh mengelola akun.");return {error:{message:"Akses ditolak."}};}
+ const {data,error}=await db.functions.invoke("kelola-akun-guru",{body:payload});
+ if(error){
+  let detail=error.message||"Tidak dapat menghubungi fungsi pengelolaan akun.";
+  if(error.context&&typeof error.context.json==="function")try{const isi=await error.context.json();if(isi.error)detail=isi.error;}catch(_){}
+  return {error:{message:detail}};
+ }
+ if(data?.error)return {error:{message:data.error}};
+ return {data};
+}
+
+async function editNamaAkun(id,role){
+ if(!profil||profil.role!=="admin")return;
+ const akun=daftarGuru.find(x=>x.id===id&&x.role===role);if(!akun)return;
+ const namaBaru=prompt("Nama baru untuk "+akun.full_name+":",akun.full_name);
+ if(namaBaru===null)return;
+ if(!namaBaru.trim()){alert("Nama tidak boleh kosong.");return;}
+ const {error}=await db.from("teachers").update({full_name:namaBaru.trim()}).eq("id",id).eq("role",role);
+ if(error){alert("Gagal mengubah nama: "+error.message);return;}
+ alert("Nama akun berhasil diperbarui.");await muatData();
+}
+
+async function gantiPasswordAkun(id,nama){
+ if(!profil||profil.role!=="admin")return;
+ const password=prompt("Masukkan password baru untuk "+nama+" (minimal 8 karakter):");
+ if(password===null)return;
+ if(password.length<8){alert("Password minimal 8 karakter.");return;}
+ if(!confirm("Yakin mengganti password akun "+nama+"?"))return;
+ const hasil=await panggilKelolaAkun({action:"reset_password",user_id:id,password_baru:password});
+ if(hasil.error){alert("Gagal mengganti password: "+hasil.error.message);return;}
+ alert("Password akun "+nama+" berhasil diganti.");
+}
+
+async function hapusAkun(id,nama,role){
+ if(!profil||profil.role!=="admin")return;
+ if(id===profil.id){alert("Admin Utama tidak boleh menghapus akunnya sendiri.");return;}
+ const konfirmasi=prompt("Untuk menghapus akun "+nama+", ketik HAPUS:");
+ if(konfirmasi!=="HAPUS")return;
+ const hasil=await panggilKelolaAkun({action:"delete_user",user_id:id,role});
+ if(hasil.error){alert("Gagal menghapus akun: "+hasil.error.message);return;}
+ alert("Akun "+nama+" berhasil dihapus.");await muatData();
 }
 
 async function tambahKepala(){
