@@ -3246,8 +3246,13 @@ document.addEventListener('DOMContentLoaded', function(){
   makeDetailsFromPanel(document.getElementById('riwayatGuruPanel'),'Riwayat Absensi Saya');
   makeDetailsFromPanel(document.getElementById('jurnalGuruPanel'),'Jurnal Mengajar Guru');
   makeDetailsFromPanel(document.getElementById('laporanWhatsAppPanel'),'Laporan Kehadiran Harian via WhatsApp');
-  // Panel siswa tetap sebagai panel biasa agar pengaturan hidden berdasarkan role
-  // bekerja langsung pada elemen asli; hak akses tetap diatur oleh siapkanMenuSiswa().
+  // Jadikan panel siswa menu buka-tutup. ID dan class hidden dipertahankan,
+  // sehingga siapkanMenuSiswa() tetap mengatur hak akses berdasarkan role.
+  makeDetailsFromPanel(document.getElementById('panelDataSiswa'),'Data Siswa');
+  makeDetailsFromPanel(document.getElementById('panelAbsensiSiswa'),'Absensi Siswa');
+  makeDetailsFromPanel(document.getElementById('panelRekapAbsensiSiswa'),'Rekap Harian Absensi Siswa');
+  makeDetailsFromPanel(document.getElementById('panelRekapBulananSiswa'),'Rekap Bulanan Absensi Siswa');
+  makeDetailsFromPanel(document.getElementById('panelRekapSemesterSiswa'),'Rekap Semester Absensi Siswa');
 
   // Pertahankan urutan HTML asli: bar akun/tombol KELUAR tetap di atas
   // ringkasan kehadiran. Jangan memindahkan panel atau membuat judul grup baru.
