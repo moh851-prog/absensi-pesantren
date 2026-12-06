@@ -257,6 +257,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 @media(max-width:420px){.kartu-ktp{max-width:100%;transform:scale(.94);transform-origin:top center;margin-bottom:-3mm}}
 @media print{@page{size:90mm 60mm;margin:2mm}body *{visibility:hidden!important}#kartuIdentitasGuru,#kartuIdentitasGuru *{visibility:visible!important}#kartuIdentitasGuru{display:block!important;position:absolute!important;left:0!important;top:0!important;width:86mm!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:transparent!important}#kartuIdentitasGuru h3,#unggahFotoGuru,#kartuIdentitasGuru label,#pesanIdentitasGuru,#kartuIdentitasGuru button{display:none!important}.kartu-identitas-wrap{display:block!important;margin:0!important}.kartu-ktp{width:85.6mm!important;height:54mm!important;min-height:54mm!important;box-shadow:none!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 
+
+.menu-group-title{margin:18px 2px 8px;padding:9px 12px;border-left:4px solid #176b45;border-radius:7px;background:#e8f3ed;color:#18583b;font-size:12px;font-weight:800;letter-spacing:.6px}
 </style>
 </head>
 <body>
@@ -3090,6 +3092,31 @@ document.addEventListener('DOMContentLoaded', function(){
   makeDetailsFromPanel(document.getElementById('panelRekapAbsensiSiswa'),'Rekap Harian Absensi Siswa');
   makeDetailsFromPanel(document.getElementById('panelRekapBulananSiswa'),'Rekap Bulanan Absensi Siswa');
   makeDetailsFromPanel(document.getElementById('panelRekapSemesterSiswa'),'Rekap Semester Absensi Siswa');
+
+  // Rapikan urutan menu utama tanpa mengubah ID, isi panel, atau fungsi yang sudah ada.
+  const app=document.getElementById('appPanel');
+  if(app && !app.dataset.menuDirapikan){
+    app.dataset.menuDirapikan='1';
+    const label=(id,teks)=>{const e=document.createElement('div');e.className='menu-group-title';e.id=id;e.textContent=teks;return e;};
+    const data=app.querySelector('#panelDataSiswa');
+    const absS=app.querySelector('#panelAbsensiSiswa');
+    const rh=app.querySelector('#panelRekapAbsensiSiswa');
+    const rb=app.querySelector('#panelRekapBulananSiswa');
+    const rs=app.querySelector('#panelRekapSemesterSiswa');
+    const stats=app.querySelector(':scope > .cards');
+    const disk=app.querySelector('#ruangDiskusiPanel');
+    const wa=app.querySelector('#laporanWhatsAppPanel');
+    const guruForm=app.querySelector('#formGuru');
+    const riwayat=app.querySelector('#riwayatGuruPanel');
+    const jurnal=app.querySelector('#jurnalGuruPanel');
+    const moveBefore=(nodes,ref)=>nodes.filter(Boolean).forEach(n=>{if(ref)app.insertBefore(n,ref);});
+    if(data){app.insertBefore(label('grupAkademik','AKADEMIK & DATA SISWA'),data);moveBefore([data,absS,rh,rb,rs],stats);}
+    if(stats){app.insertBefore(label('grupRingkasan','RINGKASAN KEHADIRAN'),stats);}
+    const firstCom=disk||wa;
+    if(firstCom){app.insertBefore(label('grupKomunikasi','KOMUNIKASI & LAPORAN'),firstCom);moveBefore([disk,wa],null);}
+    const firstGuru=guruForm||riwayat||jurnal;
+    if(firstGuru){app.insertBefore(label('grupKehadiranGuru','KEHADIRAN GURU'),firstGuru);moveBefore([guruForm,riwayat,jurnal],firstGuru);}
+  }
 
   // Bagian dalam dashboard Kepala dan area Guru ikut menjadi sub-menu lipat.
   foldHeadingSections(document.getElementById('kepalaPanel'));
