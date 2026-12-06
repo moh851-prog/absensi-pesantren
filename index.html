@@ -3235,7 +3235,7 @@ document.addEventListener('DOMContentLoaded', function(){
       app.insertBefore(judulRingkasan,app.firstChild);
       app.insertBefore(stats,data||null);
     }
-    if(data){app.insertBefore(label('grupAkademik','AKADEMIK & DATA SISWA'),data);moveBefore([data,absS,rh,rb,rs],stats);}
+    if(data){app.insertBefore(label('grupAkademik','AKADEMIK & DATA SISWA'),data);moveBefore([data,absS,rh,rb,rs],null);}
     const firstCom=disk||wa;
     if(firstCom){app.insertBefore(label('grupKomunikasi','KOMUNIKASI & LAPORAN'),firstCom);moveBefore([disk,wa],null);}
     const firstGuru=guruForm||riwayat||jurnal;
