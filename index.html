@@ -365,6 +365,69 @@ header p{font-size:clamp(15px,2.5vw,21px)!important;margin:8px 0!important;color
  #appPanel>.cards>.card{padding:9px 3px!important}
 }
 
+
+/* Tampilan menu ikon untuk dashboard HP */
+#appPanel .menu-icon-grid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px;
+  margin:12px 0 26px;
+  align-items:stretch;
+}
+#appPanel .menu-icon-grid > .accordion-panel,
+#appPanel .menu-icon-grid > #kartuIdentitasGuru{
+  min-width:0;
+  margin:0!important;
+  border:1px solid #dce9e2!important;
+  border-radius:16px!important;
+  background:linear-gradient(145deg,#ffffff,#eff8f2)!important;
+  box-shadow:0 4px 12px rgba(20,83,55,.08)!important;
+  overflow:hidden;
+}
+#appPanel .menu-icon-grid > .accordion-panel > summary{
+  min-height:112px;
+  padding:13px 7px!important;
+  display:flex!important;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  text-align:center;
+  font-size:12px!important;
+  line-height:1.3;
+  font-weight:700;
+  color:#176344!important;
+  background:transparent!important;
+  border:0!important;
+  list-style:none;
+}
+#appPanel .menu-icon-grid > .accordion-panel > summary::-webkit-details-marker{display:none}
+#appPanel .menu-icon-grid > .accordion-panel > summary::marker{content:""}
+#appPanel .menu-icon-grid > .accordion-panel > summary:before{
+  content:"";
+  display:block;
+  width:38px;height:38px;
+  border-radius:12px;
+  background:linear-gradient(145deg,#e3f6eb,#c9ebd9);
+  box-shadow:inset 0 0 0 1px #b9dfca;
+  position:absolute;
+  opacity:0;
+}
+#appPanel .menu-icon-grid > .accordion-panel[open]{grid-column:1/-1}
+#appPanel .menu-icon-grid > .accordion-panel[open] > summary{min-height:64px;flex-direction:row;justify-content:flex-start;text-align:left;padding:12px 16px!important}
+#appPanel .menu-icon-grid > #kartuIdentitasGuru{padding:0!important}
+#appPanel .menu-icon-grid > #kartuIdentitasGuru .toggle-kartu-identitas{
+  width:100%;min-height:112px;padding:13px 7px!important;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  text-align:center;white-space:normal;font-size:12px!important;line-height:1.3;
+  color:#176344!important;background:transparent!important;border:0!important;
+}
+#appPanel .menu-icon-grid > #kartuIdentitasGuru #isiKartuIdentitasGuru{padding:12px}
+#appPanel .menu-group-title{margin-top:22px}
+@media(max-width:380px){
+ #appPanel .menu-icon-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #appPanel .menu-icon-grid > .accordion-panel > summary{min-height:104px}
+}
 </style>
 </head>
 <body>
@@ -3325,6 +3388,7 @@ document.addEventListener('DOMContentLoaded', function(){
     const stats=app.querySelector(':scope > .cards');
     const disk=app.querySelector('#ruangDiskusiPanel');
     const wa=app.querySelector('#laporanWhatsAppPanel');
+    const kartu=app.querySelector('#kartuIdentitasGuru');
     const guruForm=app.querySelector('#formGuru');
     const riwayat=app.querySelector('#riwayatGuruPanel');
     const jurnal=app.querySelector('#jurnalGuruPanel');
@@ -3336,10 +3400,24 @@ document.addEventListener('DOMContentLoaded', function(){
       app.insertBefore(stats,data||null);
     }
     if(data){app.insertBefore(label('grupAkademik','AKADEMIK & DATA SISWA'),data);moveBefore([data,absS,rh,rb,rs],null);}
-    const firstCom=disk||wa;
-    if(firstCom){app.insertBefore(label('grupKomunikasi','KOMUNIKASI & LAPORAN'),firstCom);moveBefore([disk,wa],null);}
+    const firstCom=disk||kartu||wa;
+    if(firstCom){app.insertBefore(label('grupKomunikasi','KOMUNIKASI & LAPORAN'),firstCom);moveBefore([disk,kartu,wa],null);}
     const firstGuru=guruForm||riwayat||jurnal;
     if(firstGuru){app.insertBefore(label('grupKehadiranGuru','KEHADIRAN GURU'),firstGuru);moveBefore([guruForm,riwayat,jurnal],firstGuru);}
+
+    // Bungkus menu per kelompok dalam grid ikon. Panel asli tetap dipakai,
+    // sehingga ID, formulir, tombol, dan fungsi JavaScript tidak berubah.
+    const buatGridIkon=(judulId,items)=>{
+      const judul=document.getElementById(judulId);
+      const tersedia=items.filter(Boolean);
+      if(!judul||!tersedia.length||judul.nextElementSibling?.classList.contains('menu-icon-grid'))return;
+      const grid=document.createElement('div');grid.className='menu-icon-grid';
+      judul.after(grid);
+      tersedia.forEach(item=>grid.appendChild(item));
+    };
+    buatGridIkon('grupAkademik',[data,absS,rh,rb,rs]);
+    buatGridIkon('grupKomunikasi',[disk,kartu,wa]);
+    buatGridIkon('grupKehadiranGuru',[riwayat,jurnal,guruForm]);
   }
 
   // Bagian dalam dashboard Kepala dan area Guru ikut menjadi sub-menu lipat.
