@@ -3239,6 +3239,16 @@ async function siapkanMenuSiswa(){
 }
 
 document.addEventListener('DOMContentLoaded', function(){
+  // Penanganan klik eksplisit agar kartu accordion tetap dapat dibuka-tutup
+  // pada browser mobile; cegah toggle native ganda.
+  document.addEventListener('click', function(ev){
+    const summary=ev.target.closest('details.accordion-panel > summary');
+    if(!summary) return;
+    const details=summary.parentElement;
+    ev.preventDefault();
+    details.open=!details.open;
+  });
+
   // Menu Kepala Lembaga dan riwayat guru dapat dibuka-tutup.
   makeDetailsFromPanel(document.getElementById('kepalaPanel'),'Dashboard Kepala Lembaga');
   makeDetailsFromPanel(document.getElementById('formGuru'),'Form Absensi Guru');
