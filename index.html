@@ -3456,11 +3456,14 @@ document.addEventListener('DOMContentLoaded', function(){
     const riwayat=app.querySelector('#riwayatGuruPanel');
     const jurnal=app.querySelector('#jurnalGuruPanel');
     const moveBefore=(nodes,ref)=>nodes.filter(Boolean).forEach(n=>{if(ref)app.insertBefore(n,ref);});
-    // Ringkasan kehadiran ditempatkan paling atas, sebelum kelompok akademik.
+    // Urutan dashboard: bar akun + tombol KELUAR, judul ringkasan, lalu kartu statistik.
+    // Ini menjaga tombol KELUAR selalu tepat di atas Ringkasan Kehadiran.
+    const akunBar=app.querySelector(':scope > .akun-bar');
+    if(akunBar) app.insertBefore(akunBar,app.firstChild);
     if(stats){
       const judulRingkasan=label('grupRingkasan','RINGKASAN KEHADIRAN');
-      app.insertBefore(judulRingkasan,app.firstChild);
-      app.insertBefore(stats,data||null);
+      app.insertBefore(judulRingkasan,akunBar?akunBar.nextSibling:app.firstChild);
+      app.insertBefore(stats,judulRingkasan.nextSibling);
     }
     if(data){app.insertBefore(label('grupAkademik','AKADEMIK & DATA SISWA'),data);moveBefore([data,absS,rh,rb,rs],null);}
     const firstCom=disk||kartu||wa;
