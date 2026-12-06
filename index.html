@@ -208,17 +208,17 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .logo-pesantren-wrap{display:flex;justify-content:center;align-items:center;min-height:42px;margin-bottom:5px}
 #logoPesantren{width:68px;height:68px;object-fit:contain;border-radius:50%;background:#fff;padding:3px}
 .identitas-wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-/* Bar identitas dan tombol keluar: satu baris tepat di atas ringkasan */
-.akun-bar{display:flex;justify-content:stretch;align-items:center;gap:10px;width:100%;margin:0 0 12px;padding:10px 12px;background:linear-gradient(135deg,#fff,#f7fbf8);border:1px solid #dce8df;border-top:4px solid #c99a32;border-radius:18px;box-shadow:0 5px 17px rgba(19,67,45,.08);box-sizing:border-box}
-.akun-bar .identitas-wrap{display:flex;align-items:center;justify-content:flex-start;gap:9px;flex:1;min-width:0;flex-wrap:nowrap;background:linear-gradient(135deg,#effaf3,#e0f3e8);border:1px solid #ccebdc;border-radius:13px;padding:9px 11px;font-size:14px}
-.akun-bar #identitas{font-weight:700;overflow-wrap:anywhere;min-width:0}
+/* Identitas akun ringkas di pojok kanan atas area aplikasi */
+.akun-bar{display:flex;justify-content:flex-end;align-items:center;margin:0 0 12px;width:100%}
+.akun-bar .identitas-wrap{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:nowrap;background:#ecfdf5;border:1px solid #ccebdc;border-radius:12px;padding:7px 10px;max-width:100%;font-size:13px}
+.akun-bar #identitas{font-weight:600;overflow-wrap:anywhere}
 .akun-bar .foto-profil-wrap{width:38px;height:38px;flex:0 0 38px}
-.akun-bar button{flex:0 0 auto;padding:11px 17px;margin:0;white-space:nowrap;border-radius:13px;background:linear-gradient(135deg,#c51f26,#a90f18);color:#fff;font-weight:700;font-size:14px}
+.akun-bar button{padding:9px 12px;margin:0;white-space:nowrap}
 @media(max-width:600px){
- .akun-bar{gap:7px;margin-bottom:10px;padding:8px;border-radius:15px}
- .akun-bar .identitas-wrap{gap:6px;padding:8px;font-size:11px;border-radius:11px}
- .akun-bar .foto-profil-wrap{width:30px;height:30px;flex-basis:30px}
- .akun-bar button{font-size:11px;padding:10px 12px;border-radius:11px}
+ .akun-bar{justify-content:flex-end;margin-bottom:10px}
+ .akun-bar .identitas-wrap{gap:7px;padding:6px 8px;font-size:11px;border-radius:10px}
+ .akun-bar .foto-profil-wrap{width:32px;height:32px;flex-basis:32px}
+ .akun-bar button{font-size:11px;padding:8px 10px}
 }
 .foto-profil-wrap{width:58px;height:58px;flex:0 0 58px;border-radius:50%;overflow:hidden;background:#e2e8f0;border:2px solid #d1fae5}
 .foto-profil-wrap img{width:100%;height:100%;object-fit:cover;display:block}
@@ -303,6 +303,66 @@ footer{color:#60776a}
  header h1{font-size:19px;letter-spacing:.3px}
  .clock{border-top-width:3px}
  .accordion-panel>summary{padding:11px 12px}
+}
+
+
+/* PENYESUAIAN VISUAL SESUAI CONTOH YANG DISETUJUI */
+:root{
+ --du-hijau:#087447;--du-hijau-gelap:#064b36;--du-emas:#d4ad43;
+ --du-krem:#f2f8f3;--du-teks:#193d30;--du-garis:#d8e7de;
+}
+html,body{background:#f0f7f2;color:var(--du-teks)}
+body{background:linear-gradient(180deg,#edf7f0 0%,#f6faf6 58%,#edf5ef 100%)}
+header{
+ background:linear-gradient(120deg,#005638 0%,#087b4b 58%,#07814d 100%)!important;
+ color:#fff;padding:34px 18px 42px!important;
+ border-bottom:6px solid var(--du-emas)!important;
+ box-shadow:0 5px 18px rgba(4,65,42,.18)
+}
+header:after{width:0;height:0;margin:0;border:0}
+header h1{font-size:clamp(20px,4.5vw,32px)!important;margin:14px 0 10px!important;letter-spacing:.4px}
+header p{font-size:clamp(15px,2.5vw,21px)!important;margin:8px 0!important;color:#f0faf3!important}
+.logo-pesantren-wrap{margin:0 auto 10px!important;min-height:0!important}
+#logoPesantren{width:112px!important;height:112px!important;border-radius:25px!important;border:4px solid #e3c35f!important;padding:5px!important;background:#fff!important}
+.container{max-width:1120px!important;margin:26px auto!important;padding-left:16px!important;padding-right:16px!important}
+.clock{padding:20px!important;border:1px solid #d9e8df!important;border-top:5px solid var(--du-emas)!important;border-radius:22px!important;background:linear-gradient(135deg,#fff,#f4faf5)!important;box-shadow:0 7px 22px rgba(14,70,46,.08)!important;font-size:18px}
+#tanggal{font-size:clamp(17px,3vw,23px);margin-bottom:5px}
+#jam{font-size:clamp(34px,6vw,54px)!important;color:#086b43!important;font-weight:800}
+.akun-bar{display:flex!important;width:100%!important;justify-content:stretch!important;margin:18px 0 28px!important;padding:12px!important;background:#fff!important;border:1px solid #dce9e0!important;border-top:6px solid var(--du-emas)!important;border-radius:24px!important;box-shadow:0 7px 20px rgba(14,70,46,.09)!important}
+.akun-bar .identitas-wrap{width:100%!important;min-width:0!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;flex-wrap:nowrap!important;padding:12px 16px!important;background:#e8f7ee!important;border:1px solid #cce8d8!important;border-radius:18px!important;font-size:clamp(13px,2.2vw,19px)!important}
+.akun-bar #identitas{flex:1 1 auto!important;min-width:0!important;font-weight:700!important;color:#173f2f!important;overflow-wrap:anywhere!important}
+.akun-bar .foto-profil-wrap{width:42px!important;height:42px!important;flex:0 0 42px!important}
+.akun-bar button{flex:0 0 auto!important;background:#b51218!important;color:#fff!important;border-radius:17px!important;padding:13px 22px!important;min-height:58px!important;font-size:clamp(13px,2vw,18px)!important;font-weight:800!important;white-space:nowrap!important}
+.menu-group-title{margin:24px 2px 14px!important;padding:15px 20px!important;border-left:7px solid #087447!important;border-radius:16px!important;background:linear-gradient(90deg,#e2f4e9,#c9efdc)!important;color:#155b3c!important;font-size:clamp(14px,2.3vw,21px)!important;letter-spacing:.6px!important}
+#grupRingkasan{margin-top:20px!important}
+#appPanel>.cards{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px!important;margin-bottom:20px!important}
+#appPanel>.cards>.card{min-width:0!important;min-height:150px!important;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;background:#fff!important;border:1px solid #dce8e0!important;border-radius:25px!important;box-shadow:0 8px 20px rgba(18,76,49,.09)!important;padding:18px 10px!important}
+#appPanel>.cards>.card>div{font-size:clamp(12px,2vw,17px)!important;line-height:1.3!important;color:#31483d!important}
+#appPanel>.cards>.card h2{font-size:clamp(27px,4vw,46px)!important;color:#08743f!important;margin:10px 0 0!important}
+.panel,.clock,.card,.accordion-panel{border-color:#dce9e0}
+.accordion-panel>summary{border-left-color:var(--du-emas)!important;background:linear-gradient(90deg,#f0f8f2,#fff)!important}
+@media(max-width:700px){
+ header{padding:26px 12px 30px!important}
+ #logoPesantren{width:96px!important;height:96px!important;border-radius:22px!important}
+ header h1{font-size:clamp(19px,5vw,25px)!important}
+ header p{font-size:16px!important}
+ .container{padding-left:12px!important;padding-right:12px!important;margin:16px auto!important}
+ .clock{padding:17px 10px!important;border-radius:20px!important}
+ .akun-bar{padding:8px!important;margin:14px 0 22px!important;border-radius:20px!important}
+ .akun-bar .identitas-wrap{padding:10px!important;gap:8px!important;border-radius:15px!important;font-size:clamp(11px,3.1vw,15px)!important}
+ .akun-bar button{min-height:48px!important;padding:9px 13px!important;border-radius:14px!important;font-size:12px!important}
+ .akun-bar .foto-profil-wrap{width:34px!important;height:34px!important;flex-basis:34px!important}
+ #appPanel>.cards{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important}
+ #appPanel>.cards>.card{min-height:105px!important;padding:12px 5px!important;border-radius:18px!important}
+ #appPanel>.cards>.card>div{font-size:clamp(10px,2.8vw,13px)!important}
+ #appPanel>.cards>.card h2{font-size:clamp(21px,6vw,30px)!important}
+ .menu-group-title{margin:20px 2px 12px!important;padding:13px 15px!important;font-size:14px!important;border-radius:13px!important}
+}
+@media(max-width:360px){
+ .akun-bar .identitas-wrap{gap:5px!important;padding:8px!important;font-size:10px!important}
+ .akun-bar button{padding:8px 9px!important;font-size:10px!important}
+ #appPanel>.cards{gap:5px!important}
+ #appPanel>.cards>.card{padding:9px 3px!important}
 }
 
 </style>
@@ -3269,13 +3329,11 @@ document.addEventListener('DOMContentLoaded', function(){
     const riwayat=app.querySelector('#riwayatGuruPanel');
     const jurnal=app.querySelector('#jurnalGuruPanel');
     const moveBefore=(nodes,ref)=>nodes.filter(Boolean).forEach(n=>{if(ref)app.insertBefore(n,ref);});
-    // Urutan dashboard: bar login/keluar, judul ringkasan, lalu kartu statistik.
+    // Ringkasan kehadiran ditempatkan paling atas, sebelum kelompok akademik.
     if(stats){
-      const akun=app.querySelector(':scope > .akun-bar');
       const judulRingkasan=label('grupRingkasan','RINGKASAN KEHADIRAN');
-      if(akun){akun.insertAdjacentElement('afterend',judulRingkasan);}
-      else{app.insertBefore(judulRingkasan,app.firstChild);}
-      judulRingkasan.insertAdjacentElement('afterend',stats);
+      app.insertBefore(judulRingkasan,app.firstChild);
+      app.insertBefore(stats,data||null);
     }
     if(data){app.insertBefore(label('grupAkademik','AKADEMIK & DATA SISWA'),data);moveBefore([data,absS,rh,rb,rs],null);}
     const firstCom=disk||wa;
