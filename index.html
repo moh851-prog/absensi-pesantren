@@ -257,6 +257,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 @media(max-width:420px){.kartu-ktp{max-width:100%;transform:scale(.94);transform-origin:top center;margin-bottom:-3mm}}
 @media print{@page{size:90mm 60mm;margin:2mm}body *{visibility:hidden!important}#kartuIdentitasGuru,#kartuIdentitasGuru *{visibility:visible!important}#kartuIdentitasGuru{display:block!important;position:absolute!important;left:0!important;top:0!important;width:86mm!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:transparent!important}#kartuIdentitasGuru h3,#unggahFotoGuru,#kartuIdentitasGuru label,#pesanIdentitasGuru,#kartuIdentitasGuru button{display:none!important}.kartu-identitas-wrap{display:block!important;margin:0!important}.kartu-ktp{width:85.6mm!important;height:54mm!important;min-height:54mm!important;box-shadow:none!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 
+.rekap-kepala-bagian{border:1px solid #dbe5e1;border-radius:12px;background:#fff;padding:16px;margin:14px 0}
+.rekap-kepala-bagian h4{margin:0 0 12px;color:#075b3b}
+.rekap-kepala-kontrol{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0 12px}
+.rekap-kepala-kontrol>div{display:flex;flex-direction:column;gap:5px;min-width:190px;max-width:280px;flex:1}
+.rekap-kepala-kontrol input,.rekap-kepala-kontrol select{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:7px;font:inherit}
+.rekap-kepala-tombol{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+.rekap-kepala-tombol button{margin:0}
 </style>
 </head>
 <body>
@@ -400,27 +407,22 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
  <details class="accordion-panel" id="rekapAbsensiGuruKepala" style="margin-top:18px">
   <summary>📊 Rekap Absensi Guru Lembaga</summary>
   <div class="accordion-content">
-   <p>Rekap ini hanya menampilkan guru yang ditempatkan di lembaga yang Bapak/Ibu pimpin.</p>
-   <h4>Rekap Bulanan</h4>
-   <div class="cards">
-    <div class="card"><label>Bulan</label><input type="month" id="kepalaRekapBulan"></div>
-   </div>
-   <button class="primary" type="button" onclick="buatRekapBulananKepala()">Tampilkan Rekap Bulanan</button>
-   <button class="secondary" type="button" onclick="unduhRekapKepala('bulanan')">Unduh CSV Bulanan</button>
-   <button class="secondary" type="button" onclick="cetakRekapKepala('bulanan')">Cetak PDF Bulanan</button>
-   <div class="table-wrap"><table><thead><tr><th>No</th><th>Nama Guru</th><th>Hari Kerja</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Tidak Hadir</th></tr></thead><tbody id="tabelRekapBulananKepala"><tr><td colspan="7">Pilih bulan lalu tampilkan rekap.</td></tr></tbody></table></div>
-   <p id="pesanRekapBulananKepala"></p>
-   <hr>
-   <h4>Rekap Semester</h4>
-   <div class="cards">
-    <div class="card"><label>Tahun Ajaran (tahun mulai)</label><input type="number" id="kepalaRekapTahun" min="2000" max="2100"></div>
-    <div class="card"><label>Semester</label><select id="kepalaRekapSemester"><option value="1">Semester 1 (Juli–Desember)</option><option value="2">Semester 2 (Januari–Juni)</option></select></div>
-   </div>
-   <button class="primary" type="button" onclick="buatRekapSemesterKepala()">Tampilkan Rekap Semester</button>
-   <button class="secondary" type="button" onclick="unduhRekapKepala('semester')">Unduh CSV Semester</button>
-   <button class="secondary" type="button" onclick="cetakRekapKepala('semester')">Cetak PDF Semester</button>
-   <div class="table-wrap"><table><thead><tr><th>No</th><th>Nama Guru</th><th>Hari Kerja</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Tidak Hadir</th></tr></thead><tbody id="tabelRekapSemesterKepala"><tr><td colspan="7">Pilih tahun ajaran dan semester.</td></tr></tbody></table></div>
-   <p id="pesanRekapSemesterKepala"></p>
+   <p>Rekap hanya menampilkan guru yang ditempatkan di lembaga yang Bapak/Ibu pimpin.</p>
+   <section class="rekap-kepala-bagian"><h4>1. Rekap Harian</h4>
+    <div class="rekap-kepala-kontrol"><div><label for="kepalaRekapTanggal">Tanggal</label><input type="date" id="kepalaRekapTanggal"></div></div>
+    <div class="rekap-kepala-tombol"><button class="primary" type="button" onclick="buatRekapHarianKepala()">Tampilkan Rekap Harian</button><button class="secondary" type="button" onclick="unduhRekapKepala('harian')">Unduh CSV</button><button class="secondary" type="button" onclick="cetakRekapKepala('harian')">Cetak PDF</button></div>
+    <div class="table-wrap"><table><thead><tr><th>No</th><th>Nama Guru</th><th>Status</th><th>Jam Masuk</th><th>Jam Pulang</th></tr></thead><tbody id="tabelRekapHarianKepala"><tr><td colspan="5">Pilih tanggal lalu tampilkan rekap.</td></tr></tbody></table></div><p id="pesanRekapHarianKepala"></p>
+   </section>
+   <section class="rekap-kepala-bagian"><h4>2. Rekap Bulanan</h4>
+    <div class="rekap-kepala-kontrol"><div><label for="kepalaRekapBulan">Bulan</label><input type="month" id="kepalaRekapBulan"></div></div>
+    <div class="rekap-kepala-tombol"><button class="primary" type="button" onclick="buatRekapBulananKepala()">Tampilkan Rekap Bulanan</button><button class="secondary" type="button" onclick="unduhRekapKepala('bulanan')">Unduh CSV</button><button class="secondary" type="button" onclick="cetakRekapKepala('bulanan')">Cetak PDF</button></div>
+    <div class="table-wrap"><table><thead><tr><th>No</th><th>Nama Guru</th><th>Hari Kerja</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Tidak Hadir</th></tr></thead><tbody id="tabelRekapBulananKepala"><tr><td colspan="7">Pilih bulan lalu tampilkan rekap.</td></tr></tbody></table></div><p id="pesanRekapBulananKepala"></p>
+   </section>
+   <section class="rekap-kepala-bagian"><h4>3. Rekap Semester</h4>
+    <div class="rekap-kepala-kontrol"><div><label for="kepalaRekapTahun">Tahun Ajaran (tahun mulai)</label><input type="number" id="kepalaRekapTahun" min="2000" max="2100"></div><div><label for="kepalaRekapSemester">Semester</label><select id="kepalaRekapSemester"><option value="1">Semester 1 (Juli–Desember)</option><option value="2">Semester 2 (Januari–Juni)</option></select></div></div>
+    <div class="rekap-kepala-tombol"><button class="primary" type="button" onclick="buatRekapSemesterKepala()">Tampilkan Rekap Semester</button><button class="secondary" type="button" onclick="unduhRekapKepala('semester')">Unduh CSV</button><button class="secondary" type="button" onclick="cetakRekapKepala('semester')">Cetak PDF</button></div>
+    <div class="table-wrap"><table><thead><tr><th>No</th><th>Nama Guru</th><th>Hari Kerja</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Tidak Hadir</th></tr></thead><tbody id="tabelRekapSemesterKepala"><tr><td colspan="7">Pilih tahun ajaran dan semester.</td></tr></tbody></table></div><p id="pesanRekapSemesterKepala"></p>
+   </section>
   </div>
  </details>
 </div>
@@ -1389,7 +1391,18 @@ async function tampilDashboardKepala(){
  document.getElementById("pesanKepala").textContent="Data diperbarui sesuai penempatan lembaga.";
 }
 
-let dataRekapBulananKepala=[], dataRekapSemesterKepala=[];
+let dataRekapHarianKepala=[], dataRekapBulananKepala=[], dataRekapSemesterKepala=[];
+function buatRekapHarianKepala(){
+ if(!profil||profil.role!=="kepala")return;
+ const tanggal=document.getElementById("kepalaRekapTanggal").value;
+ if(!tanggal){alert("Pilih tanggal terlebih dahulu.");return;}
+ const lembaga=window.lembagaKepalaAktif;
+ const ids=penempatanGuru.filter(x=>x.institution===lembaga).map(x=>x.teacher_id);
+ const guru=daftarGuru.filter(g=>g.role==="guru"&&g.is_active&&ids.includes(g.id)).sort((a,b)=>a.full_name.localeCompare(b.full_name,"id"));
+ dataRekapHarianKepala=guru.map(g=>{const a=records.find(r=>r.teacher_id===g.id&&r.institution===lembaga&&r.tanggal===tanggal);return {nama:g.full_name,status:a?(a.status||"-").toUpperCase():"BELUM ABSEN",masuk:a?.masuk||"-",pulang:a?.pulang||"-"};});
+ document.getElementById("tabelRekapHarianKepala").innerHTML=dataRekapHarianKepala.map((r,i)=>`<tr><td>${i+1}</td><td>${aman(r.nama)}</td><td>${aman(r.status)}</td><td>${aman(r.masuk)}</td><td>${aman(r.pulang)}</td></tr>`).join("")||'<tr><td colspan="5">Belum ada guru aktif yang ditempatkan di lembaga ini.</td></tr>';
+ document.getElementById("pesanRekapHarianKepala").textContent=`Lembaga ${lembaga} — ${tanggal}. Guru yang belum mengisi absensi tetap ditampilkan.`;
+}
 function hitungHariKerjaKepala(awal,akhir){
  let total=0; if(!awal||!akhir||awal>akhir)return 0;
  const d=new Date(awal+"T12:00:00"), last=new Date(akhir+"T12:00:00");
@@ -1443,20 +1456,21 @@ function buatRekapSemesterKepala(){
  document.getElementById("pesanRekapSemesterKepala").textContent=`Lembaga ${window.lembagaKepalaAktif} — Semester ${sem}, Tahun Ajaran ${y}/${y+1}.`+(batas?"":" Periode belum dimulai.");
 }
 function unduhRekapKepala(jenis){
- const data=jenis==="bulanan"?dataRekapBulananKepala:dataRekapSemesterKepala;
+ const data=jenis==="harian"?dataRekapHarianKepala:(jenis==="bulanan"?dataRekapBulananKepala:dataRekapSemesterKepala);
  if(!data.length){alert("Tampilkan rekap terlebih dahulu.");return;}
  const lembaga=window.lembagaKepalaAktif;
- const rows=[["Lembaga","Nama Guru","Hari Kerja","Hadir","Izin","Sakit","Tidak Hadir"],...data.map(r=>[lembaga,r.nama,r.hariKerja,r.hadir,r.izin,r.sakit,r.tidakHadir])];
+ const rows=jenis==="harian"?[["Lembaga","Tanggal","Nama Guru","Status","Jam Masuk","Jam Pulang"],...data.map(r=>[lembaga,document.getElementById("kepalaRekapTanggal").value,r.nama,r.status,r.masuk,r.pulang])]:[["Lembaga","Nama Guru","Hari Kerja","Hadir","Izin","Sakit","Tidak Hadir"],...data.map(r=>[lembaga,r.nama,r.hariKerja,r.hadir,r.izin,r.sakit,r.tidakHadir])];
  const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");
  const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`rekap-${jenis}-guru-${lembaga}.csv`;a.click();URL.revokeObjectURL(a.href);
 }
 function cetakRekapKepala(jenis){
- const data=jenis==="bulanan"?dataRekapBulananKepala:dataRekapSemesterKepala;
+ const data=jenis==="harian"?dataRekapHarianKepala:(jenis==="bulanan"?dataRekapBulananKepala:dataRekapSemesterKepala);
  if(!data.length){alert("Tampilkan rekap terlebih dahulu.");return;}
- const lembaga=window.lembagaKepalaAktif;
- const baris=data.map((r,i)=>`<tr><td>${i+1}</td><td>${aman(r.nama)}</td><td>${r.hariKerja}</td><td>${r.hadir}</td><td>${r.izin}</td><td>${r.sakit}</td><td>${r.tidakHadir}</td></tr>`).join("");
+ const lembaga=window.lembagaKepalaAktif, harian=jenis==="harian";
+ const header=harian?"<th>No</th><th>Nama Guru</th><th>Status</th><th>Jam Masuk</th><th>Jam Pulang</th>":"<th>No</th><th>Nama Guru</th><th>Hari Kerja</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Tidak Hadir</th>";
+ const baris=data.map((r,i)=>harian?`<tr><td>${i+1}</td><td>${aman(r.nama)}</td><td>${aman(r.status)}</td><td>${aman(r.masuk)}</td><td>${aman(r.pulang)}</td></tr>`:`<tr><td>${i+1}</td><td>${aman(r.nama)}</td><td>${r.hariKerja}</td><td>${r.hadir}</td><td>${r.izin}</td><td>${r.sakit}</td><td>${r.tidakHadir}</td></tr>`).join("");
  const w=window.open("","_blank");if(!w){alert("Izinkan pop-up untuk mencetak PDF.");return;}
- w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Rekap ${jenis} ${lembaga}</title><style>body{font-family:Arial;padding:24px}h2,p{text-align:center}table{width:100%;border-collapse:collapse}th,td{border:1px solid #333;padding:8px;text-align:center}td:nth-child(2){text-align:left}</style></head><body><h2>PESANTREN DARUL ULUM SUMBER KUNING</h2><p>REKAP ABSENSI GURU ${jenis.toUpperCase()}<br>Lembaga ${aman(lembaga)}</p><table><thead><tr><th>No</th><th>Nama Guru</th><th>Hari Kerja</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Tidak Hadir</th></tr></thead><tbody>${baris}</tbody></table><p>Dicetak ${new Date().toLocaleDateString("id-ID")}</p><script>window.onload=()=>window.print();<\/script></body></html>`);w.document.close();
+ w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Rekap ${jenis} ${lembaga}</title><style>body{font-family:Arial;padding:24px}h2,p{text-align:center}table{width:100%;border-collapse:collapse}th,td{border:1px solid #333;padding:8px;text-align:center}td:nth-child(2){text-align:left}</style></head><body><h2>PESANTREN DARUL ULUM SUMBER KUNING</h2><p>REKAP ABSENSI GURU ${jenis.toUpperCase()}<br>Lembaga ${aman(lembaga)}${harian?"<br>Tanggal "+document.getElementById("kepalaRekapTanggal").value:""}</p><table><thead><tr>${header}</tr></thead><tbody>${baris}</tbody></table><p>Dicetak ${new Date().toLocaleDateString("id-ID")}</p><script>window.onload=()=>window.print();<\/script></body></html>`);w.document.close();
 }
 
 async function muatData(){
@@ -1468,6 +1482,7 @@ async function muatData(){
   if(errPenempatan){document.getElementById("pesanKepala").textContent="Gagal memuat penempatan guru untuk rekap: "+errPenempatan.message;return;}
   penempatanGuru=penempatan||[];
   const now=new Date();
+  document.getElementById("kepalaRekapTanggal").value=tanggalHariIni();
   document.getElementById("kepalaRekapBulan").value=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}`;
   document.getElementById("kepalaRekapTahun").value=String(now.getMonth()>=6?now.getFullYear():now.getFullYear()-1);
   document.getElementById("kepalaRekapSemester").value=now.getMonth()>=6?"1":"2";
