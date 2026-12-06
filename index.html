@@ -498,6 +498,66 @@ header p{font-size:clamp(15px,2.5vw,21px)!important;margin:8px 0!important;color
   display: none !important;
 }
 
+
+/* Menu Admin Utama: folder kecil seragam seperti tampilan mobile */
+#adminPanel > .panel:not(#adminPanel) {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 0 8px !important;
+}
+#adminPanel .admin-menu-folder {
+  background: linear-gradient(110deg,#f5fbf7,#ffffff) !important;
+  border: 1px solid #d8e8df !important;
+  border-left: 5px solid #d5ad45 !important;
+  border-radius: 11px !important;
+  margin: 0 0 9px !important;
+  box-shadow: 0 3px 10px rgba(20,50,38,.055) !important;
+  overflow: hidden;
+}
+#adminPanel .admin-menu-folder > summary {
+  list-style: none;
+  cursor: pointer;
+  min-height: 48px;
+  padding: 11px 13px;
+  color: #176044;
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#adminPanel .admin-menu-folder > summary::-webkit-details-marker { display:none; }
+#adminPanel .admin-menu-folder > summary:after {
+  content: '+';
+  color: #176044;
+  font-size: 20px;
+  line-height: 1;
+  font-weight: 700;
+}
+#adminPanel .admin-menu-folder[open] > summary:after { content: '−'; }
+#adminPanel .admin-menu-folder-content {
+  padding: 4px 12px 13px;
+  border-top: 1px solid #e5eee8;
+}
+#adminPanel .admin-menu-folder-content > .panel {
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+@media(max-width:700px) {
+  #adminPanel .admin-menu-folder > summary {
+    min-height: 44px;
+    padding: 10px 11px;
+    font-size: 13px;
+  }
+  #adminPanel .admin-menu-folder-content { padding: 4px 9px 10px; }
+}
+
 </style>
 </head>
 <body>
@@ -3521,6 +3581,41 @@ document.addEventListener('DOMContentLoaded', function(){
   }
 });
 if ("serviceWorker" in navigator) { window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js").catch(err => console.warn("Service worker:", err)); }); }
+
+
+/* Ubah setiap bagian berjudul pada Admin Utama menjadi folder lipat kecil.
+   Isi, ID elemen, dan handler fitur tetap berada pada DOM yang sama. */
+function rapikanMenuAdminUtamaMenjadiFolder() {
+  const root = document.getElementById('adminPanel');
+  if (!root || root.dataset.menuFolderReady === '1') return;
+  const parents = [root, ...root.querySelectorAll('.panel')];
+  parents.forEach(parent => {
+    const headings = Array.from(parent.children).filter(el => el.tagName === 'H3');
+    headings.forEach(heading => {
+      if (heading.dataset.folderDone === '1') return;
+      const folder = document.createElement('details');
+      folder.className = 'admin-menu-folder';
+      const summary = document.createElement('summary');
+      summary.innerHTML = heading.innerHTML;
+      const content = document.createElement('div');
+      content.className = 'admin-menu-folder-content';
+      parent.insertBefore(folder, heading);
+      folder.appendChild(summary);
+      folder.appendChild(content);
+      heading.dataset.folderDone = '1';
+      heading.remove();
+      let node = folder.nextSibling;
+      while (node) {
+        const next = node.nextSibling;
+        if (node.nodeType === 1 && node.tagName === 'H3') break;
+        content.appendChild(node);
+        node = next;
+      }
+    });
+  });
+  root.dataset.menuFolderReady = '1';
+}
+document.addEventListener('DOMContentLoaded', rapikanMenuAdminUtamaMenjadiFolder);
 
 </script>
 </body>
