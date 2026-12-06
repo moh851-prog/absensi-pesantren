@@ -1344,6 +1344,17 @@ async function mulaiAplikasi(){
  }
  document.getElementById("loginPanel").classList.add("hidden");
  document.getElementById("appPanel").classList.remove("hidden");
+ // Khusus Admin Utama: pindahkan identitas dan tombol KELUAR ke atas judul ringkasan.
+ // Penataan dilakukan setelah profil berhasil dimuat, bukan saat DOMContentLoaded,
+ // karena pada saat DOMContentLoaded pengguna belum login dan profil masih kosong.
+ if(profil.role==="admin"){
+  const areaAplikasi=document.getElementById("appPanel");
+  const barAkun=areaAplikasi.querySelector(":scope > .akun-bar");
+  const judulRingkasan=areaAplikasi.querySelector("#grupRingkasan");
+  if(barAkun && judulRingkasan){
+   areaAplikasi.insertBefore(barAkun,judulRingkasan);
+  }
+ }
  document.getElementById("identitas").textContent="Login: "+profil.full_name+" ("+profil.role+")";
   tampilkanFotoProfil(profil);
  document.getElementById("formGuru").classList.toggle("hidden",profil.role!=="guru");
@@ -3280,17 +3291,6 @@ document.addEventListener('DOMContentLoaded', function(){
     if(firstCom){app.insertBefore(label('grupKomunikasi','KOMUNIKASI & LAPORAN'),firstCom);moveBefore([disk,wa],null);}
     const firstGuru=guruForm||riwayat||jurnal;
     if(firstGuru){app.insertBefore(label('grupKehadiranGuru','KEHADIRAN GURU'),firstGuru);moveBefore([guruForm,riwayat,jurnal],firstGuru);}
-
-    // Khusus Admin Utama: tombol KELUAR/identitas berada tepat sebelum ringkasan.
-    // Akun Guru dan Kepala tidak mengalami perubahan urutan.
-    if(profil && profil.role === 'admin'){
-      const akun=app.querySelector('.akun-bar');
-      const ringLabel=app.querySelector('#grupRingkasan');
-      if(akun && ringLabel){
-        app.insertBefore(ringLabel, akun.nextSibling);
-        if(stats) app.insertBefore(stats, ringLabel.nextSibling);
-      }
-    }
   }
 
   // Bagian dalam dashboard Kepala dan area Guru ikut menjadi sub-menu lipat.
