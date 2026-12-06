@@ -588,6 +588,103 @@ header p{font-size:clamp(15px,2.5vw,21px)!important;margin:8px 0!important;color
   }
 }
 
+
+/* ADMIN UTAMA: menu berjajar seperti ikon aplikasi di layar HP */
+#adminPanel .admin-icon-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+  align-items: stretch;
+  padding: 10px 2px 14px !important;
+}
+#adminPanel .admin-icon-grid > details.accordion-panel {
+  min-width: 0;
+  min-height: 112px;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 1px solid #dce9e1 !important;
+  border-radius: 14px !important;
+  background: linear-gradient(145deg,#ffffff,#eff8f2) !important;
+  box-shadow: 0 4px 11px rgba(20,70,48,.08) !important;
+  overflow: hidden;
+}
+#adminPanel .admin-icon-grid > details.accordion-panel > summary {
+  min-height: 112px !important;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 13px 7px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 9px !important;
+  text-align: center !important;
+  list-style: none;
+  color: #155b40 !important;
+  font-size: 12px !important;
+  line-height: 1.25 !important;
+  font-weight: 700 !important;
+}
+#adminPanel .admin-icon-grid > details.accordion-panel > summary::-webkit-details-marker {
+  display: none;
+}
+#adminPanel .admin-icon-grid > details.accordion-panel > summary:after {
+  content: none !important;
+}
+#adminPanel .admin-icon-grid .admin-tile-icon {
+  display: block;
+  font-size: 29px;
+  line-height: 1;
+}
+#adminPanel .admin-icon-grid .admin-tile-label {
+  display: block;
+  overflow-wrap: anywhere;
+}
+#adminPanel .admin-icon-grid > details.accordion-panel[open] {
+  grid-column: 1 / -1;
+  min-height: 0;
+}
+#adminPanel .admin-icon-grid > details.accordion-panel[open] > summary {
+  min-height: 45px !important;
+  height: auto;
+  flex-direction: row !important;
+  justify-content: flex-start !important;
+  text-align: left !important;
+  padding: 10px 12px !important;
+  border-bottom: 1px solid #e2eee6;
+}
+#adminPanel .admin-icon-grid > details.accordion-panel[open] .admin-tile-icon {
+  font-size: 19px;
+}
+#adminPanel .admin-icon-grid > details.accordion-panel[open] .accordion-content {
+  padding: 10px !important;
+}
+@media(max-width:700px) {
+  #adminPanel .admin-icon-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    padding: 8px 1px 11px !important;
+  }
+  #adminPanel .admin-icon-grid > details.accordion-panel,
+  #adminPanel .admin-icon-grid > details.accordion-panel > summary {
+    min-height: 100px !important;
+  }
+  #adminPanel .admin-icon-grid > details.accordion-panel > summary {
+    padding: 10px 4px !important;
+    gap: 7px !important;
+    font-size: 11px !important;
+  }
+  #adminPanel .admin-icon-grid .admin-tile-icon { font-size: 26px; }
+}
+@media(max-width:360px) {
+  #adminPanel .admin-icon-grid { gap: 6px !important; }
+  #adminPanel .admin-icon-grid > details.accordion-panel,
+  #adminPanel .admin-icon-grid > details.accordion-panel > summary {
+    min-height: 92px !important;
+  }
+  #adminPanel .admin-icon-grid > details.accordion-panel > summary { font-size: 10px !important; }
+}
+
 </style>
 </head>
 <body>
@@ -3646,6 +3743,41 @@ function rapikanMenuAdminUtamaMenjadiFolder() {
   root.dataset.menuFolderReady = '1';
 }
 document.addEventListener('DOMContentLoaded', rapikanMenuAdminUtamaMenjadiFolder);
+
+
+/* Susun sub-menu Admin Utama sebagai grid ikon 3 kolom.
+   Isi folder tetap berada di dalam details yang sama. */
+function susunMenuAdminUtamaBerjajar() {
+  const root = document.getElementById('adminPanel');
+  if (!root) return;
+  root.querySelectorAll('.accordion-content').forEach(content => {
+    const items = Array.from(content.children).filter(el =>
+      el.matches && el.matches('details.accordion-panel')
+    );
+    if (items.length < 2) return;
+    const meaningful = Array.from(content.children).filter(el =>
+      el.nodeType === 1 && !['BR','HR'].includes(el.tagName)
+    );
+    if (items.length !== meaningful.length) return;
+    content.classList.add('admin-icon-grid');
+    items.forEach(item => {
+      const summary = item.querySelector(':scope > summary');
+      if (!summary || summary.dataset.iconTile === '1') return;
+      const label = (summary.textContent || 'Menu').trim();
+      const match = label.match(/^(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*)\s*/u);
+      const icon = match ? match[1] : '📁';
+      const title = match ? label.slice(match[0].length).trim() : label;
+      summary.innerHTML = '<span class="admin-tile-icon"></span><span class="admin-tile-label"></span>';
+      summary.querySelector('.admin-tile-icon').textContent = icon;
+      summary.querySelector('.admin-tile-label').textContent = title;
+      summary.dataset.iconTile = '1';
+    });
+  });
+}
+document.addEventListener('DOMContentLoaded', () => {
+  requestAnimationFrame(susunMenuAdminUtamaBerjajar);
+  setTimeout(susunMenuAdminUtamaBerjajar, 300);
+});
 
 </script>
 </body>
