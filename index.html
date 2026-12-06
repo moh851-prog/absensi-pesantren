@@ -953,8 +953,8 @@ border-radius:10px;margin-bottom:15px">
 <p id="keteranganLiburGuru"></p>
 </div>
 <div id="kartuIdentitasGuru" class="panel hidden">
- <button class="toggle-kartu-identitas" type="button" aria-expanded="true" aria-controls="isiKartuIdentitasGuru" onclick="toggleKartuIdentitasGuru()">🪪 KARTU IDENTITAS DIGITAL GURU <span id="ikonToggleKartuGuru">▲</span></button>
- <div id="isiKartuIdentitasGuru">
+ <button class="toggle-kartu-identitas" type="button" aria-expanded="false" aria-controls="isiKartuIdentitasGuru" onclick="toggleKartuIdentitasGuru()">🪪 KARTU IDENTITAS DIGITAL GURU <span id="ikonToggleKartuGuru">▼</span></button>
+ <div id="isiKartuIdentitasGuru" hidden>
   <div class="kartu-identitas-wrap">
    <div class="kartu-ktp" id="permukaanKartuGuru">
     <div class="ktp-chip" aria-hidden="true"></div>
@@ -1536,6 +1536,8 @@ async function mulaiAplikasi(){
  document.getElementById("adminPanel").classList.toggle("hidden",profil.role!=="admin");
  document.getElementById("kepalaPanel").classList.toggle("hidden",profil.role!=="kepala");
  document.getElementById("ruangDiskusiPanel").classList.toggle("hidden",!(profil.role==="admin"||profil.role==="kepala"||profil.role==="guru"));
+ // Kartu Identitas Digital Guru hanya tersedia pada akun guru, bukan Admin/Kepala.
+ document.getElementById("kartuIdentitasGuru").classList.toggle("hidden",profil.role!=="guru");
  // Siapkan ruang diskusi segera setelah profil dan hak akses siap, sebelum proses data lain.
  try{await siapkanRuangDiskusi();}catch(e){
   const statusDiskusi=document.getElementById("statusDiskusi");
