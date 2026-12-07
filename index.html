@@ -885,6 +885,24 @@ border-radius:10px;margin-bottom:15px">
 <button class="primary" type="button" onclick="simpanNilaiSiswa()">💾 SIMPAN NILAI SISWA</button>
 <p id="pesanNilaiSiswa" aria-live="polite"></p>
 </section>
+<section id="panelRiwayatPenilaianGuru" class="panel" style="border:1px solid #dbeafe;background:#f8fbff">
+<h3>📚 Riwayat Penilaian Siswa</h3>
+<p>Lihat kembali nilai yang telah disimpan oleh akun Guru ini. Data dibatasi sesuai hak akses akun.</p>
+<div class="cards">
+ <div class="card"><label for="riwayatNilaiLembaga">Lembaga</label><select id="riwayatNilaiLembaga"><option value="">Semua MI/SMP</option><option value="MI">MI</option><option value="SMP">SMP</option></select></div>
+ <div class="card"><label for="riwayatNilaiKelas">Kelas</label><input id="riwayatNilaiKelas" type="text" placeholder="Kosongkan untuk semua kelas"></div>
+ <div class="card"><label for="riwayatNilaiMapel">Mata Pelajaran</label><input id="riwayatNilaiMapel" type="text" placeholder="Kosongkan untuk semua mapel"></div>
+ <div class="card"><label for="riwayatNilaiTahun">Tahun Ajaran</label><input id="riwayatNilaiTahun" type="text" placeholder="Contoh: 2026/2027"></div>
+ <div class="card"><label for="riwayatNilaiSemester">Semester</label><select id="riwayatNilaiSemester"><option value="">Semua Semester</option><option value="1">Semester 1</option><option value="2">Semester 2</option></select></div>
+</div>
+<button class="primary" type="button" onclick="muatRiwayatPenilaian()">🔎 TAMPILKAN RIWAYAT</button>
+<button class="export" type="button" onclick="cetakRiwayatPenilaianPDF()">🖨️ CETAK / SIMPAN PDF</button>
+<p id="pesanRiwayatPenilaian" aria-live="polite"></p>
+<div class="table-wrap"><table>
+<thead><tr><th>No</th><th>Nama Siswa</th><th>Lembaga</th><th>Kelas</th><th>Mapel</th><th>Sumatif 1</th><th>Sumatif 2</th><th>Sumatif 3</th><th>Sumatif 4</th><th>Sumatif 5</th><th>Sumatif 6</th><th>Nilai Akhir Sumatif</th><th>Non Tes</th><th>Tes</th><th>NA</th><th>Nilai Raport</th></tr></thead>
+<tbody id="tabelRiwayatPenilaian"><tr><td colspan="16">Tekan TAMPILKAN RIWAYAT untuk melihat nilai yang tersimpan.</td></tr></tbody>
+</table></div>
+</section>
 <hr>
 <h3>📚 Riwayat Jurnal Mengajar</h3>
 <label for="filterJurnalLembaga">Filter Lembaga</label>
@@ -1150,6 +1168,49 @@ async function simpanNilaiSiswa(){
  if(error){pesan.textContent="Gagal menyimpan nilai: "+error.message;return;}
  pesan.textContent=`Berhasil menyimpan nilai ${rows.length} siswa.`;
  await muatNilaiSiswa();
+}
+
+let dataRiwayatPenilaian=[];
+async function muatRiwayatPenilaian(){
+ const pesan=document.getElementById("pesanRiwayatPenilaian");
+ const tbody=document.getElementById("tabelRiwayatPenilaian");
+ if(!pengguna||!profil||profil.role!=="guru"){pesan.textContent="Riwayat hanya tersedia pada akun Guru.";return;}
+ let q=db.from("student_assessments").select("*").eq("teacher_id",pengguna.id).order("institution").order("class_name").order("subject");
+ const lembaga=document.getElementById("riwayatNilaiLembaga").value;
+ const kelas=document.getElementById("riwayatNilaiKelas").value.trim();
+ const mapel=document.getElementById("riwayatNilaiMapel").value.trim();
+ const tahun=document.getElementById("riwayatNilaiTahun").value.trim();
+ const semester=document.getElementById("riwayatNilaiSemester").value;
+ if(lembaga)q=q.eq("institution",lembaga);
+ if(kelas)q=q.eq("class_name",kelas);
+ if(mapel)q=q.ilike("subject",mapel);
+ if(tahun)q=q.eq("academic_year",tahun);
+ if(semester)q=q.eq("semester",Number(semester));
+ tbody.innerHTML='<tr><td colspan="16">Memuat riwayat penilaian...</td></tr>';
+ const {data,error}=await q;
+ if(error){dataRiwayatPenilaian=[];tbody.innerHTML=`<tr><td colspan="16">Gagal memuat riwayat: ${aman(error.message)}</td></tr>`;pesan.textContent="Periksa izin baca tabel student_assessments.";return;}
+ dataRiwayatPenilaian=data||[];
+ if(!dataRiwayatPenilaian.length){tbody.innerHTML='<tr><td colspan="16">Belum ada nilai tersimpan sesuai filter.</td></tr>';pesan.textContent="Tidak ada data.";return;}
+ const ids=[...new Set(dataRiwayatPenilaian.map(x=>x.student_id).filter(Boolean))];
+ const {data:siswa,error:errSiswa}=await db.from("students").select("id,full_name").in("id",ids);
+ if(errSiswa){tbody.innerHTML=`<tr><td colspan="16">Nilai ditemukan, tetapi nama siswa gagal dimuat: ${aman(errSiswa.message)}</td></tr>`;pesan.textContent="Periksa izin baca data siswa.";return;}
+ const nama=new Map((siswa||[]).map(x=>[x.id,x.full_name]));
+ dataRiwayatPenilaian.forEach(x=>{x.full_name=nama.get(x.student_id)||"Siswa";});
+ dataRiwayatPenilaian.sort((a,b)=>(a.institution||"").localeCompare(b.institution||"")||(a.class_name||"").localeCompare(b.class_name||"")||(nama.get(a.student_id)||"").localeCompare(nama.get(b.student_id)||""));
+ tbody.innerHTML=dataRiwayatPenilaian.map((r,i)=>`<tr><td>${i+1}</td><td>${aman(nama.get(r.student_id)||"Siswa")}</td><td>${aman(r.institution)}</td><td>${aman(r.class_name)}</td><td>${aman(r.subject)}</td>`+[1,2,3,4,5,6].map(n=>`<td>${r["sumatif_"+n]??"-"}</td>`).join("")+`<td>${r.nilai_akhir_sumatif??"-"}</td><td>${r.non_tes??"-"}</td><td>${r.tes??"-"}</td><td>${r.na??"-"}</td><td>${r.nilai_raport??"-"}</td></tr>`).join("");
+ pesan.textContent=`Menampilkan ${dataRiwayatPenilaian.length} catatan penilaian.`;
+}
+function cetakRiwayatPenilaianPDF(){
+ if(!dataRiwayatPenilaian.length){alert("Tampilkan riwayat penilaian terlebih dahulu.");return;}
+ const w=window.open("","_blank");
+ if(!w){alert("Izinkan pop-up untuk mencetak PDF.");return;}
+ const headers=["No","Nama Siswa","Lembaga","Kelas","Mapel","Sumatif 1","Sumatif 2","Sumatif 3","Sumatif 4","Sumatif 5","Sumatif 6","Nilai Akhir Sumatif","Non Tes","Tes","NA","Nilai Raport"];
+ const esc=v=>String(v??"-").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const ids=[...new Set(dataRiwayatPenilaian.map(x=>x.student_id).filter(Boolean))];
+ const rows=dataRiwayatPenilaian.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.full_name||r.student_name||"Siswa")}</td><td>${esc(r.institution)}</td><td>${esc(r.class_name)}</td><td>${esc(r.subject)}</td>`+[1,2,3,4,5,6].map(n=>`<td>${esc(r["sumatif_"+n])}</td>`).join("")+`<td>${esc(r.nilai_akhir_sumatif)}</td><td>${esc(r.non_tes)}</td><td>${esc(r.tes)}</td><td>${esc(r.na)}</td><td>${esc(r.nilai_raport)}</td></tr>`).join("");
+ const f=document.getElementById("riwayatNilaiLembaga").value||"Semua MI/SMP";
+ w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Riwayat Penilaian Siswa</title><style>body{font-family:Arial,sans-serif;padding:18px;color:#111}h2,p{text-align:center;margin:5px}table{border-collapse:collapse;width:100%;font-size:9px;margin-top:18px}th,td{border:1px solid #555;padding:5px;text-align:center}th{background:#e8f2eb}.meta{margin-top:12px;text-align:left}@page{size:landscape;margin:10mm}@media print{button{display:none}}</style></head><body><h2>RIWAYAT PENILAIAN SISWA</h2><p>MI / SMP</p><p class="meta">Lembaga: ${esc(f)} | Kelas: ${esc(document.getElementById("riwayatNilaiKelas").value||"Semua")} | Mata Pelajaran: ${esc(document.getElementById("riwayatNilaiMapel").value||"Semua")} | Tahun Ajaran: ${esc(document.getElementById("riwayatNilaiTahun").value||"Semua")} | Semester: ${esc(document.getElementById("riwayatNilaiSemester").value||"Semua")}</p><table><thead><tr>${headers.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table><p style="text-align:right;margin-top:30px">Guru Mata Pelajaran,</p><p style="text-align:right;margin-top:55px">(${esc(profil?.full_name||"")})</p><script>window.onload=()=>window.print();<\/script></body></html>`);
+ w.document.close();
 }
 
 function batalEditJurnal(){
