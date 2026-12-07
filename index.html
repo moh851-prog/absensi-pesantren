@@ -856,6 +856,36 @@ border-radius:10px;margin-bottom:15px">
 <button class="secondary" type="button" onclick="batalEditJurnal()">BATAL EDIT</button>
 <p id="pesanJurnalGuru" aria-live="polite"></p>
 <hr>
+<section id="panelPenilaianSiswaGuru" class="panel" style="border:1px solid #dbeafe;background:#f8fbff">
+<h3>📝 Penilaian Siswa MI dan SMP</h3>
+<p>Isi nilai berdasarkan kelas dan mata pelajaran yang diajar. Data penilaian tersimpan terpisah dari absensi siswa.</p>
+<label for="nilaiLembaga">Lembaga</label>
+<select id="nilaiLembaga" onchange="muatKelasPenilaian()"><option value="">Pilih lembaga</option></select>
+<label for="nilaiKelas">Kelas</label>
+<select id="nilaiKelas" onchange="muatDaftarSiswaPenilaian()"><option value="">Pilih kelas</option></select>
+<label for="nilaiMapel">Mata Pelajaran</label>
+<input id="nilaiMapel" type="text" placeholder="Contoh: IPS" onblur="muatNilaiSiswa()">
+<div class="cards">
+ <div class="card"><label for="nilaiTahunAjaran">Tahun Ajaran</label><input id="nilaiTahunAjaran" type="text" placeholder="2026/2027"></div>
+ <div class="card"><label for="nilaiSemester">Semester</label><select id="nilaiSemester"><option value="1">Semester 1</option><option value="2">Semester 2</option></select></div>
+</div>
+<h4>Tujuan Pembelajaran (TP)</h4>
+<div class="cards">
+ <div class="card"><label for="nilaiTP1">TP 1</label><textarea id="nilaiTP1" rows="2"></textarea></div>
+ <div class="card"><label for="nilaiTP2">TP 2</label><textarea id="nilaiTP2" rows="2"></textarea></div>
+ <div class="card"><label for="nilaiTP3">TP 3</label><textarea id="nilaiTP3" rows="2"></textarea></div>
+ <div class="card"><label for="nilaiTP4">TP 4</label><textarea id="nilaiTP4" rows="2"></textarea></div>
+ <div class="card"><label for="nilaiTP5">TP 5</label><textarea id="nilaiTP5" rows="2"></textarea></div>
+ <div class="card"><label for="nilaiTP6">TP 6</label><textarea id="nilaiTP6" rows="2"></textarea></div>
+</div>
+<div style="overflow-x:auto" class="table-wrap"><table>
+<thead><tr><th>No</th><th>Nama Siswa</th><th>Sumatif 1</th><th>Sumatif 2</th><th>Sumatif 3</th><th>Sumatif 4</th><th>Sumatif 5</th><th>Sumatif 6</th><th>Nilai Akhir Sumatif</th><th>Non Tes</th><th>Tes</th><th>NA</th><th>Nilai Raport</th></tr></thead>
+<tbody id="tabelNilaiSiswa"><tr><td colspan="13">Pilih lembaga dan kelas untuk memuat siswa.</td></tr></tbody>
+</table></div>
+<button class="primary" type="button" onclick="simpanNilaiSiswa()">💾 SIMPAN NILAI SISWA</button>
+<p id="pesanNilaiSiswa" aria-live="polite"></p>
+</section>
+<hr>
 <h3>📚 Riwayat Jurnal Mengajar</h3>
 <label for="filterJurnalLembaga">Filter Lembaga</label>
 <select id="filterJurnalLembaga" onchange="muatJurnalGuru()"><option value="SEMUA">Semua Lembaga</option></select>
@@ -943,6 +973,15 @@ async function siapkanJurnalGuru(){
   return;
  }
  pilih.value=lembaga[0];
+ const pilihNilai=document.getElementById("nilaiLembaga");
+ if(pilihNilai){
+  const lembagaNilai=lembaga.filter(x=>x==="MI"||x==="SMP");
+  pilihNilai.innerHTML='<option value="">Pilih lembaga</option>'+lembagaNilai.map(x=>`<option value="${aman(x)}">${aman(x)}</option>`).join("");
+  if(lembagaNilai.length){pilihNilai.value=lembagaNilai[0];await muatKelasPenilaian();}
+ }
+ const sekarang=new Date();
+ const awalTahun=sekarang.getMonth()>=6?sekarang.getFullYear():sekarang.getFullYear()-1;
+ document.getElementById("nilaiTahunAjaran").value=`${awalTahun}/${awalTahun+1}`;
  document.getElementById("jurnalTanggal").value=tanggalHariIni();
  await muatJurnalGuru();
 }
@@ -1023,6 +1062,94 @@ function editJurnalGuru(id){
  document.getElementById("pesanJurnalGuru").textContent="Mode edit aktif. Ubah data lalu tekan SIMPAN JURNAL.";
  document.getElementById("tombolSimpanJurnal").textContent="💾 PERBARUI JURNAL";
  document.getElementById("jurnalGuruPanel").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+let daftarSiswaPenilaian=[];
+let dataNilaiPenilaian=[];
+
+async function muatKelasPenilaian(){
+ const lembaga=document.getElementById("nilaiLembaga").value;
+ const kelas=document.getElementById("nilaiKelas");
+ const tbody=document.getElementById("tabelNilaiSiswa");
+ const pesan=document.getElementById("pesanNilaiSiswa");
+ daftarSiswaPenilaian=[];dataNilaiPenilaian=[];
+ kelas.innerHTML='<option value="">Memuat kelas...</option>';
+ tbody.innerHTML='<tr><td colspan="13">Pilih kelas untuk memuat siswa.</td></tr>';
+ if(!lembaga){kelas.innerHTML='<option value="">Pilih kelas</option>';return;}
+ const {data,error}=await db.from("students").select("class_name").eq("institution",lembaga).eq("is_active",true).order("class_name");
+ if(error){pesan.textContent="Gagal memuat kelas: "+error.message;kelas.innerHTML='<option value="">Gagal memuat</option>';return;}
+ const daftar=[...new Set((data||[]).map(x=>x.class_name).filter(Boolean))];
+ kelas.innerHTML='<option value="">Pilih kelas</option>'+daftar.map(x=>`<option value="${aman(x)}">${aman(x)}</option>`).join("");
+ if(daftar.length){kelas.value=daftar[0];await muatDaftarSiswaPenilaian();}
+}
+
+async function muatDaftarSiswaPenilaian(){
+ const lembaga=document.getElementById("nilaiLembaga").value;
+ const kelas=document.getElementById("nilaiKelas").value;
+ const tbody=document.getElementById("tabelNilaiSiswa");
+ if(!lembaga||!kelas){tbody.innerHTML='<tr><td colspan="13">Pilih lembaga dan kelas.</td></tr>';return;}
+ tbody.innerHTML='<tr><td colspan="13">Memuat daftar siswa...</td></tr>';
+ const {data,error}=await db.from("students").select("id,full_name,student_code").eq("institution",lembaga).eq("class_name",kelas).eq("is_active",true).order("full_name");
+ if(error){tbody.innerHTML=`<tr><td colspan="13">Gagal memuat siswa: ${aman(error.message)}</td></tr>`;return;}
+ daftarSiswaPenilaian=data||[];
+ await muatNilaiSiswa();
+}
+
+function nilaiInput(id,field,value){
+ return `<input type="number" min="0" max="100" step="0.01" class="input-nilai-siswa" data-student="${id}" data-field="${field}" value="${value??""}" style="width:76px;min-width:76px;padding:6px" aria-label="${field}">`;
+}
+
+async function muatNilaiSiswa(){
+ if(!pengguna)return;
+ const lembaga=document.getElementById("nilaiLembaga").value;
+ const kelas=document.getElementById("nilaiKelas").value;
+ const mapel=document.getElementById("nilaiMapel").value.trim();
+ const tahun=document.getElementById("nilaiTahunAjaran").value.trim();
+ const semester=Number(document.getElementById("nilaiSemester").value);
+ const tbody=document.getElementById("tabelNilaiSiswa");
+ if(!lembaga||!kelas||!daftarSiswaPenilaian.length){tbody.innerHTML='<tr><td colspan="13">Belum ada siswa pada kelas ini.</td></tr>';return;}
+ if(!mapel||!tahun){tbody.innerHTML='<tr><td colspan="13">Isi mata pelajaran dan tahun ajaran terlebih dahulu.</td></tr>';return;}
+ const ids=daftarSiswaPenilaian.map(x=>x.id);
+ const {data,error}=await db.from("student_assessments").select("*").in("student_id",ids).eq("teacher_id",pengguna.id).eq("institution",lembaga).eq("class_name",kelas).eq("subject",mapel).eq("academic_year",tahun).eq("semester",semester);
+ if(error){tbody.innerHTML=`<tr><td colspan="13">Gagal memuat nilai: ${aman(error.message)}</td></tr>`;return;}
+ dataNilaiPenilaian=data||[];
+ const byStudent=new Map(dataNilaiPenilaian.map(x=>[x.student_id,x]));
+ const tp=dataNilaiPenilaian[0]||{};
+ for(let i=1;i<=6;i++){const el=document.getElementById("nilaiTP"+i);if(el)el.value=tp["tp_"+i]||"";}
+ tbody.innerHTML=daftarSiswaPenilaian.map((s,i)=>{
+  const v=byStudent.get(s.id)||{};
+  return `<tr><td>${i+1}</td><td>${aman(s.full_name)}</td>`+
+   [1,2,3,4,5,6].map(n=>`<td>${nilaiInput(s.id,"sumatif_"+n,v["sumatif_"+n])}</td>`).join("")+ 
+   `<td>${nilaiInput(s.id,"nilai_akhir_sumatif",v.nilai_akhir_sumatif)}</td><td>${nilaiInput(s.id,"non_tes",v.non_tes)}</td><td>${nilaiInput(s.id,"tes",v.tes)}</td><td>${nilaiInput(s.id,"na",v.na)}</td><td>${nilaiInput(s.id,"nilai_raport",v.nilai_raport)}</td></tr>`;
+ }).join("");
+ document.getElementById("pesanNilaiSiswa").textContent=`Memuat ${daftarSiswaPenilaian.length} siswa. Nilai yang pernah disimpan ditampilkan kembali.`;
+}
+
+async function simpanNilaiSiswa(){
+ const pesan=document.getElementById("pesanNilaiSiswa");
+ if(!pengguna||!profil||profil.role!=="guru")return;
+ const lembaga=document.getElementById("nilaiLembaga").value;
+ const kelas=document.getElementById("nilaiKelas").value;
+ const subject=document.getElementById("nilaiMapel").value.trim();
+ const academic_year=document.getElementById("nilaiTahunAjaran").value.trim();
+ const semester=Number(document.getElementById("nilaiSemester").value);
+ if(!["MI","SMP"].includes(lembaga)||!kelas||!subject||!academic_year){pesan.textContent="Lengkapi lembaga, kelas, mata pelajaran, dan tahun ajaran.";return;}
+ if(!daftarSiswaPenilaian.length){pesan.textContent="Tidak ada siswa untuk disimpan.";return;}
+ const nilaiEls=[...document.querySelectorAll(".input-nilai-siswa")];
+ const perSiswa=new Map();
+ for(const el of nilaiEls){
+  const raw=el.value.trim();if(raw==="")continue;
+  const n=Number(raw);if(!Number.isFinite(n)||n<0||n>100){pesan.textContent="Nilai harus berupa angka antara 0 sampai 100.";el.focus();return;}
+  if(!perSiswa.has(el.dataset.student))perSiswa.set(el.dataset.student,{});
+  perSiswa.get(el.dataset.student)[el.dataset.field]=n;
+ }
+ const tp={};for(let i=1;i<=6;i++)tp["tp_"+i]=document.getElementById("nilaiTP"+i).value.trim()||null;
+ const rows=daftarSiswaPenilaian.map(s=>({student_id:s.id,teacher_id:pengguna.id,institution:lembaga,class_name:kelas,subject,academic_year,semester,...tp,...(perSiswa.get(s.id)||{})}));
+ pesan.textContent="Menyimpan nilai siswa...";
+ const {error}=await db.from("student_assessments").upsert(rows,{onConflict:"student_id,teacher_id,subject,academic_year,semester"});
+ if(error){pesan.textContent="Gagal menyimpan nilai: "+error.message;return;}
+ pesan.textContent=`Berhasil menyimpan nilai ${rows.length} siswa.`;
+ await muatNilaiSiswa();
 }
 
 function batalEditJurnal(){
