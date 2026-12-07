@@ -1085,6 +1085,13 @@ function editJurnalGuru(id){
 let daftarSiswaPenilaian=[];
 let dataNilaiPenilaian=[];
 
+// Rapikan label kelas yang tersimpan ganda, tanpa mengubah nilai asli di database.
+function labelKelasTampilan(nilai){
+ const s=String(nilai??"").trim();
+ const m=s.match(/^(Kelas\s+\d+)\s*[-–]\s*\1$/i);
+ return m?m[1]:s;
+}
+
 async function muatKelasPenilaian(){
  const lembaga=document.getElementById("nilaiLembaga").value;
  const kelas=document.getElementById("nilaiKelas");
@@ -1097,7 +1104,7 @@ async function muatKelasPenilaian(){
  const {data,error}=await db.from("students").select("class_name").eq("institution",lembaga).eq("is_active",true).order("class_name");
  if(error){pesan.textContent="Gagal memuat kelas: "+error.message;kelas.innerHTML='<option value="">Gagal memuat</option>';return;}
  const daftar=[...new Set((data||[]).map(x=>x.class_name).filter(Boolean))];
- kelas.innerHTML='<option value="">Pilih kelas</option>'+daftar.map(x=>`<option value="${aman(x)}">${aman(x)}</option>`).join("");
+ kelas.innerHTML='<option value="">Pilih kelas</option>'+daftar.map(x=>`<option value="${aman(x)}">${aman(labelKelasTampilan(x))}</option>`).join("");
  if(daftar.length){kelas.value=daftar[0];await muatDaftarSiswaPenilaian();}
 }
 
@@ -1176,7 +1183,7 @@ let sumberPilihanRiwayat=[];
 function isiSelectRiwayat(id, values, labelSemua, currentValue=""){
  const el=document.getElementById(id);
  const unique=[...new Set(values.filter(v=>v!==null&&v!==undefined&&String(v).trim()!=="").map(v=>String(v).trim()))].sort((a,b)=>a.localeCompare(b,"id",{numeric:true}));
- el.innerHTML=`<option value="">${labelSemua}</option>`+unique.map(v=>`<option value="${aman(v)}">${aman(id==="riwayatNilaiKelas"?tampilKelasRiwayat(v):v)}</option>`).join("");
+ el.innerHTML=`<option value="">${labelSemua}</option>`+unique.map(v=>`<option value="${aman(v)}">${aman(v)}</option>`).join("");
  if(unique.includes(currentValue))el.value=currentValue;
  else if(unique.length===1)el.value=unique[0];
  return unique;
@@ -1202,7 +1209,9 @@ async function muatPilihanFilterRiwayat(reset=false){
  const l=lembagaEl.value;
  const rows=data.filter(x=>!l||x.institution===l);
  const oldK=reset?"":kelasEl.value;
- isiSelectRiwayat("riwayatNilaiKelas",rows.map(x=>x.class_name),"Semua kelas",oldK);
+ const kelasUnik=[...new Set(rows.map(x=>x.class_name).filter(Boolean))];
+ kelasEl.innerHTML='<option value="">Semua kelas</option>'+kelasUnik.map(x=>`<option value="${aman(x)}">${aman(labelKelasTampilan(x))}</option>`).join("");
+ if(kelasUnik.includes(oldK))kelasEl.value=oldK;
  const k=kelasEl.value;
  const oldM=reset?"":mapelEl.value;
  isiSelectRiwayat("riwayatNilaiMapel",rows.filter(x=>!k||String(x.class_name)===k).map(x=>x.subject),"Semua mata pelajaran",oldM);
@@ -1265,7 +1274,7 @@ function cetakRiwayatPenilaianPDF(){
  const ids=[...new Set(dataRiwayatPenilaian.map(x=>x.student_id).filter(Boolean))];
  const rows=dataRiwayatPenilaian.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.full_name||r.student_name||"Siswa")}</td><td>${esc(r.institution)}</td><td>${esc(r.class_name)}</td><td>${esc(r.subject)}</td>`+[1,2,3,4,5,6].map(n=>`<td>${esc(r["sumatif_"+n])}</td>`).join("")+`<td>${esc(r.nilai_akhir_sumatif)}</td><td>${esc(r.non_tes)}</td><td>${esc(r.tes)}</td><td>${esc(r.na)}</td><td>${esc(r.nilai_raport)}</td></tr>`).join("");
  const f=document.getElementById("riwayatNilaiLembaga").value||"Semua MI/SMP";
- w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Riwayat Penilaian Siswa</title><style>body{font-family:Arial,sans-serif;padding:18px;color:#111}.kop{text-align:center;border-bottom:3px double #111;padding-bottom:9px;margin-bottom:12px;line-height:1.35}.kop-kecil{font-size:11px;font-weight:bold;letter-spacing:1px}.kop-utama{font-size:17px;font-weight:bold}.kop-sekolah{font-size:15px;font-weight:bold}.kop-alamat{font-size:10px}h2,p{text-align:center;margin:5px}h2{font-size:15px}table{border-collapse:collapse;width:100%;font-size:9px;margin-top:18px}th,td{border:1px solid #555;padding:5px;text-align:center}th{background:#e8f2eb}.meta{margin-top:12px;text-align:left}@page{size:landscape;margin:10mm}@media print{button{display:none}}</style></head><body><div class="kop"><div class="kop-kecil">LEMBAGA PENDIDIKAN ISLAM</div><div class="kop-utama">PONDOK PESANTREN DARUL ULUM SUMBER KUNING</div><div class="kop-sekolah">${String(f).toUpperCase()==="MI"?"MADRASAH IBTIDAIYAH DARUL ULUM SUMBER KUNING":"SMP DARUL ULUM SUMBER KUNING"}</div><div class="kop-alamat">Desa Tlambah, Kecamatan Karangpenang, Kabupaten Sampang</div></div><h2>RIWAYAT PENILAIAN SISWA</h2><p class="meta">Lembaga: ${esc(f)} | Kelas: ${esc(tampilKelasRiwayat(document.getElementById("riwayatNilaiKelas").value||"Semua"))} | Mata Pelajaran: ${esc(document.getElementById("riwayatNilaiMapel").value||"Semua")} | Tahun Ajaran: ${esc(document.getElementById("riwayatNilaiTahun").value||"Semua")} | Semester: ${esc(document.getElementById("riwayatNilaiSemester").value||"Semua")}</p><table><thead><tr>${headers.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table><p style="text-align:right;margin-top:30px">Guru Mata Pelajaran,</p><p style="text-align:right;margin-top:55px">(${esc(profil?.full_name||"")})</p><script>window.onload=()=>window.print();<\/script></body></html>`);
+ w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Riwayat Penilaian Siswa</title><style>body{font-family:Arial,sans-serif;padding:18px;color:#111}.kop{text-align:center;border-bottom:3px double #111;padding-bottom:9px;margin-bottom:12px;line-height:1.35}.kop-kecil{font-size:11px;font-weight:bold;letter-spacing:1px}.kop-utama{font-size:17px;font-weight:bold}.kop-sekolah{font-size:15px;font-weight:bold}.kop-alamat{font-size:10px}h2,p{text-align:center;margin:5px}h2{font-size:15px}table{border-collapse:collapse;width:100%;font-size:9px;margin-top:18px}th,td{border:1px solid #555;padding:5px;text-align:center}th{background:#e8f2eb}.meta{margin-top:12px;text-align:left}@page{size:landscape;margin:10mm}@media print{button{display:none}}</style></head><body><div class="kop"><div class="kop-kecil">LEMBAGA PENDIDIKAN ISLAM</div><div class="kop-utama">PONDOK PESANTREN DARUL ULUM SUMBER KUNING</div><div class="kop-sekolah">${String(f).toUpperCase()==="MI"?"MADRASAH IBTIDAIYAH DARUL ULUM SUMBER KUNING":"SMP DARUL ULUM SUMBER KUNING"}</div><div class="kop-alamat">Desa Tlambah, Kecamatan Karangpenang, Kabupaten Sampang</div></div><h2>RIWAYAT PENILAIAN SISWA</h2><p class="meta">Lembaga: ${esc(f)} | Kelas: ${esc(document.getElementById("riwayatNilaiKelas").value||"Semua")} | Mata Pelajaran: ${esc(document.getElementById("riwayatNilaiMapel").value||"Semua")} | Tahun Ajaran: ${esc(document.getElementById("riwayatNilaiTahun").value||"Semua")} | Semester: ${esc(document.getElementById("riwayatNilaiSemester").value||"Semua")}</p><table><thead><tr>${headers.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table><p style="text-align:right;margin-top:30px">Guru Mata Pelajaran,</p><p style="text-align:right;margin-top:55px">(${esc(profil?.full_name||"")})</p><script>window.onload=()=>window.print();<\/script></body></html>`);
  w.document.close();
 }
 
@@ -2113,13 +2122,6 @@ async function absenIzin(){
  }catch(e){alert("Gagal menyimpan: "+e.message);}
 }
 
-function tampilKelasRiwayat(value){
- const teks=String(value??"").trim();
- const bagian=teks.split(/\s+-\s+/);
- // Jika nama kelas tersimpan sebagai "Kelas 1 - Kelas 1", tampilkan sekali saja.
- if(bagian.length===2 && bagian[0].trim().toLowerCase()===bagian[1].trim().toLowerCase()) return bagian[0].trim();
- return teks;
-}
 function aman(s){
  return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
