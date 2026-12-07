@@ -889,10 +889,10 @@ border-radius:10px;margin-bottom:15px">
 <h3>📚 Riwayat Penilaian Siswa</h3>
 <p>Lihat kembali nilai yang telah disimpan oleh akun Guru ini. Data dibatasi sesuai hak akses akun.</p>
 <div class="cards">
- <div class="card"><label for="riwayatNilaiLembaga">Lembaga</label><select id="riwayatNilaiLembaga"><option value="">Semua MI/SMP</option><option value="MI">MI</option><option value="SMP">SMP</option></select></div>
- <div class="card"><label for="riwayatNilaiKelas">Kelas</label><input id="riwayatNilaiKelas" type="text" placeholder="Kosongkan untuk semua kelas"></div>
- <div class="card"><label for="riwayatNilaiMapel">Mata Pelajaran</label><input id="riwayatNilaiMapel" type="text" placeholder="Kosongkan untuk semua mapel"></div>
- <div class="card"><label for="riwayatNilaiTahun">Tahun Ajaran</label><input id="riwayatNilaiTahun" type="text" placeholder="Contoh: 2026/2027"></div>
+ <div class="card"><label for="riwayatNilaiLembaga">Lembaga</label><select id="riwayatNilaiLembaga" onchange="muatPilihanFilterRiwayat(true)"><option value="">Semua MI/SMP</option><option value="MI">MI</option><option value="SMP">SMP</option></select></div>
+ <div class="card"><label for="riwayatNilaiKelas">Kelas</label><select id="riwayatNilaiKelas" onchange="muatPilihanMapelRiwayat()"><option value="">Semua kelas</option></select></div>
+ <div class="card"><label for="riwayatNilaiMapel">Mata Pelajaran</label><select id="riwayatNilaiMapel" onchange="muatPilihanTahunRiwayat()"><option value="">Semua mata pelajaran</option></select></div>
+ <div class="card"><label for="riwayatNilaiTahun">Tahun Ajaran</label><select id="riwayatNilaiTahun"><option value="">Semua tahun ajaran</option></select></div>
  <div class="card"><label for="riwayatNilaiSemester">Semester</label><select id="riwayatNilaiSemester"><option value="">Semua Semester</option><option value="1">Semester 1</option><option value="2">Semester 2</option></select></div>
 </div>
 <button class="primary" type="button" onclick="muatRiwayatPenilaian()">🔎 TAMPILKAN RIWAYAT</button>
@@ -1168,13 +1168,69 @@ async function simpanNilaiSiswa(){
  if(error){pesan.textContent="Gagal menyimpan nilai: "+error.message;return;}
  pesan.textContent=`Berhasil menyimpan nilai ${rows.length} siswa.`;
  await muatNilaiSiswa();
+ await muatPilihanFilterRiwayat(false);
 }
 
 let dataRiwayatPenilaian=[];
+let sumberPilihanRiwayat=[];
+function isiSelectRiwayat(id, values, labelSemua, currentValue=""){
+ const el=document.getElementById(id);
+ const unique=[...new Set(values.filter(v=>v!==null&&v!==undefined&&String(v).trim()!=="").map(v=>String(v).trim()))].sort((a,b)=>a.localeCompare(b,"id",{numeric:true}));
+ el.innerHTML=`<option value="">${labelSemua}</option>`+unique.map(v=>`<option value="${aman(v)}">${aman(v)}</option>`).join("");
+ if(unique.includes(currentValue))el.value=currentValue;
+ else if(unique.length===1)el.value=unique[0];
+ return unique;
+}
+async function ambilSumberPilihanRiwayat(){
+ if(!pengguna)return [];
+ const {data,error}=await db.from("student_assessments").select("institution,class_name,subject,academic_year,semester").eq("teacher_id",pengguna.id);
+ if(error){document.getElementById("pesanRiwayatPenilaian").textContent="Gagal memuat pilihan filter: "+error.message;return [];}
+ sumberPilihanRiwayat=data||[];
+ return sumberPilihanRiwayat;
+}
+async function muatPilihanFilterRiwayat(reset=false){
+ const data=await ambilSumberPilihanRiwayat();
+ const lembagaEl=document.getElementById("riwayatNilaiLembaga");
+ const kelasEl=document.getElementById("riwayatNilaiKelas");
+ const mapelEl=document.getElementById("riwayatNilaiMapel");
+ const tahunEl=document.getElementById("riwayatNilaiTahun");
+ const oldT=reset?"":tahunEl.value;
+ const oldL=lembagaEl.value;
+ const lembagaList=[...new Set(data.map(x=>x.institution).filter(Boolean))].sort();
+ // Lembaga tetap dibatasi pada MI dan SMP.
+ isiSelectRiwayat("riwayatNilaiLembaga",lembagaList,"Semua MI/SMP",oldL);
+ const l=lembagaEl.value;
+ const rows=data.filter(x=>!l||x.institution===l);
+ const oldK=reset?"":kelasEl.value;
+ isiSelectRiwayat("riwayatNilaiKelas",rows.map(x=>x.class_name),"Semua kelas",oldK);
+ const k=kelasEl.value;
+ const oldM=reset?"":mapelEl.value;
+ isiSelectRiwayat("riwayatNilaiMapel",rows.filter(x=>!k||String(x.class_name)===k).map(x=>x.subject),"Semua mata pelajaran",oldM);
+ await muatPilihanTahunRiwayat(oldT);
+}
+async function muatPilihanMapelRiwayat(){
+ const data=sumberPilihanRiwayat.length?sumberPilihanRiwayat:await ambilSumberPilihanRiwayat();
+ const l=document.getElementById("riwayatNilaiLembaga").value;
+ const k=document.getElementById("riwayatNilaiKelas").value;
+ const rows=data.filter(x=>(!l||x.institution===l)&&(!k||String(x.class_name)===k));
+ isiSelectRiwayat("riwayatNilaiMapel",rows.map(x=>x.subject),"Semua mata pelajaran","");
+ await muatPilihanTahunRiwayat("");
+}
+async function muatPilihanTahunRiwayat(currentValue){
+ const data=sumberPilihanRiwayat.length?sumberPilihanRiwayat:await ambilSumberPilihanRiwayat();
+ const l=document.getElementById("riwayatNilaiLembaga").value;
+ const k=document.getElementById("riwayatNilaiKelas").value;
+ const m=document.getElementById("riwayatNilaiMapel").value;
+ const rows=data.filter(x=>(!l||x.institution===l)&&(!k||String(x.class_name)===k)&&(!m||String(x.subject)===m));
+ const tahunEl=document.getElementById("riwayatNilaiTahun");
+ const old=currentValue===undefined?tahunEl.value:currentValue;
+ isiSelectRiwayat("riwayatNilaiTahun",rows.map(x=>x.academic_year),"Semua tahun ajaran",old);
+}
 async function muatRiwayatPenilaian(){
  const pesan=document.getElementById("pesanRiwayatPenilaian");
  const tbody=document.getElementById("tabelRiwayatPenilaian");
  if(!pengguna||!profil||profil.role!=="guru"){pesan.textContent="Riwayat hanya tersedia pada akun Guru.";return;}
+ await muatPilihanFilterRiwayat(false);
  let q=db.from("student_assessments").select("*").eq("teacher_id",pengguna.id).order("institution").order("class_name").order("subject");
  const lembaga=document.getElementById("riwayatNilaiLembaga").value;
  const kelas=document.getElementById("riwayatNilaiKelas").value.trim();
