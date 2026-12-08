@@ -1254,8 +1254,21 @@ async function muatRiwayatPenilaian(){
  tbody.innerHTML='<tr><td colspan="16">Memuat riwayat penilaian...</td></tr>';
  const {data,error}=await q;
  if(error){dataRiwayatPenilaian=[];tbody.innerHTML=`<tr><td colspan="16">Gagal memuat riwayat: ${aman(error.message)}</td></tr>`;pesan.textContent="Periksa izin baca tabel student_assessments.";return;}
- dataRiwayatPenilaian=data||[];
- if(!dataRiwayatPenilaian.length){tbody.innerHTML='<tr><td colspan="16">Belum ada nilai tersimpan sesuai filter.</td></tr>';pesan.textContent="Tidak ada data.";return;}
+ const dataMentah=data||[];
+ if(!dataMentah.length){dataRiwayatPenilaian=[];tbody.innerHTML='<tr><td colspan="16">Belum ada nilai tersimpan sesuai filter.</td></tr>';pesan.textContent="Tidak ada data.";return;}
+ // Gabungkan catatan ganda untuk siswa/mapel yang sama (misalnya "ski" dan "Ski").
+ const gabungan=new Map();
+ const kolomNilai=["sumatif_1","sumatif_2","sumatif_3","sumatif_4","sumatif_5","sumatif_6","nilai_akhir_sumatif","non_tes","tes","na","nilai_raport","tp_1","tp_2","tp_3","tp_4","tp_5","tp_6"];
+ for(const item of dataMentah){
+  const k=[item.student_id,item.institution,item.class_name,String(item.subject||"").trim().toLocaleLowerCase("id"),item.academic_year,item.semester].join("|");
+  if(!gabungan.has(k)){gabungan.set(k,{...item});continue;}
+  const tujuan=gabungan.get(k);
+  for(const kolom of kolomNilai){
+   const lama=tujuan[kolom],baru=item[kolom];
+   if((lama===null||lama===undefined||lama==="")&&baru!==null&&baru!==undefined&&baru!=="")tujuan[kolom]=baru;
+  }
+ }
+ dataRiwayatPenilaian=[...gabungan.values()];
  const ids=[...new Set(dataRiwayatPenilaian.map(x=>x.student_id).filter(Boolean))];
  const {data:siswa,error:errSiswa}=await db.from("students").select("id,full_name").in("id",ids);
  if(errSiswa){tbody.innerHTML=`<tr><td colspan="16">Nilai ditemukan, tetapi nama siswa gagal dimuat: ${aman(errSiswa.message)}</td></tr>`;pesan.textContent="Periksa izin baca data siswa.";return;}
@@ -1263,7 +1276,7 @@ async function muatRiwayatPenilaian(){
  dataRiwayatPenilaian.forEach(x=>{x.full_name=nama.get(x.student_id)||"Siswa";});
  dataRiwayatPenilaian.sort((a,b)=>(a.institution||"").localeCompare(b.institution||"")||(a.class_name||"").localeCompare(b.class_name||"")||(nama.get(a.student_id)||"").localeCompare(nama.get(b.student_id)||""));
  tbody.innerHTML=dataRiwayatPenilaian.map((r,i)=>`<tr><td>${i+1}</td><td>${aman(nama.get(r.student_id)||"Siswa")}</td><td>${aman(r.institution)}</td><td>${aman(r.class_name)}</td><td>${aman(r.subject)}</td>`+[1,2,3,4,5,6].map(n=>`<td>${r["sumatif_"+n]??"-"}</td>`).join("")+`<td>${r.nilai_akhir_sumatif??"-"}</td><td>${r.non_tes??"-"}</td><td>${r.tes??"-"}</td><td>${r.na??"-"}</td><td>${r.nilai_raport??"-"}</td></tr>`).join("");
- pesan.textContent=`Menampilkan ${dataRiwayatPenilaian.length} catatan penilaian.`;
+ pesan.textContent=`Menampilkan ${dataRiwayatPenilaian.length} siswa/mapel (duplikasi digabung).`;
 }
 function cetakRiwayatPenilaianPDF(){
  if(!dataRiwayatPenilaian.length){alert("Tampilkan riwayat penilaian terlebih dahulu.");return;}
